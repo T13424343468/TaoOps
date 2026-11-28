@@ -78,11 +78,38 @@ jobs:
             curl.exe -k -s -o NUL -w "https code=%{http_code}\n" --max-time 8 https://localhost:5241/ ; Write-Host "curl exit=$LASTEXITCODE"
             Write-Host "--- curl http ---"
             curl.exe -s -o NUL -w "http code=%{http_code}\n" --max-time 8 http://localhost:5241/ ; Write-Host "curl exit=$LASTEXITCODE"
-            Write-Host "--- event log ---"
-            Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-10)} -MaxEvents 40 -ErrorAction SilentlyContinue |
-              Where-Object { $_.Message -match "TaoOps|\.NET Runtime" } |
-              ForEach-Object { Write-Host "[$($_.TimeCreated)] $($_.ProviderName): $($_.Message)"; Write-Host "----" }
-            throw "panel not reachable on 5241 after 60s"
+            Write-Host "--- pfx check ---"
+            $pfx = "$env:ProgramData\TaoOps\data\server.pfx"
+            Write-Host "pfx exists: $(Test-Path $pfx)"
+            if (Test-Path $pfx) {
+              try {
+                $c = [System.Security.Cryptography.X509Certificates.X509CertificateLoader]::LoadPkcs12FromFile($pfx, "taoops-local")
+                Write-Host "pfx subject=$($c.Subject) thumb=$($c.Thumbprint) hasKey=$($c.HasPrivateKey)"
+              } catch { Write-Host "pfx load failed: $_" }
+            }
+            Write-Host "--- curl verbose ---"
+            curl.exe -k -v --max-time 8 https://127.0.0.1:5241/ 2>&1 | Select-Object -First 25 | Out-String | Write-Host
+            Write-Host "--- openssl s_client ---"
+            $ossl = "C:\Program Files\Git\mingw64\bin\openssl.exe"
+            if (Test-Path $ossl) {
+              $out = echo "" | & $ossl s_client -connect 127.0.0.1:5241 -brief 2>&1 | Out-String
+              Write-Host $out
+            } else { Write-Host "openssl not found" }
+            Write-Host "--- restart service and retry ---"
+            sc.exe stop TaoOps | Out-String | Write-Host
+            Start-Sleep -Seconds 5
+            sc.exe start TaoOps | Out-String | Write-Host
+            Start-Sleep -Seconds 10
+            $ok2 = $false
+            for ($i = 0; $i -lt 15; $i++) {
+              Start-Sleep -Seconds 2
+              try {
+                $res = Invoke-WebRequest -Uri "https://localhost:5241/" -SkipCertificateCheck -UseBasicParsing -TimeoutSec 5
+                if ($res.StatusCode -eq 200) { $ok2 = $true; break }
+              } catch { Write-Host "retry waiting: $_" }
+            }
+            if ($ok2) { Write-Host "PANEL-OK-AFTER-RESTART (first-start TLS broken, restart path OK)" }
+            throw "panel not reachable on 5241 after 60s (okAfterRestart=$ok2)"
           }
           Write-Host "PANEL-OK status=200"
           $qc = sc.exe qc TaoOps | Out-String

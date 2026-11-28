@@ -27,7 +27,10 @@ public class CertManager
 
         var cert = CreateSelfSigned();
         File.WriteAllBytes(_pfxPath, cert.Export(X509ContentType.Pkcs12, PfxPassword));
-        return cert;
+        // 首启也走 PFX 回载，与重启路径完全一致：服务上下文下内存私钥（CopyWithPrivateKey
+        // 临时密钥）直接交 Kestrel 曾出现 TLS 握手被服务端立即复位（installer-live
+        // run 46138964276 诊断：端口监听正常但 curl exit 35/IWR EOF），回载后消除差异。
+        return X509CertificateLoader.LoadPkcs12FromFile(_pfxPath, PfxPassword);
     }
 
     /// <summary>PFX 文件路径（E2E 断言与运维排查用）。</summary>
