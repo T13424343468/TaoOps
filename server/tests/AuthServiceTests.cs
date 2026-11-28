@@ -128,4 +128,23 @@ public class AuthServiceTests : IDisposable
         // TokenStore 默认 TTL 8h；直接构造过期场景：校验时刻远晚于签发。
         Assert.Null(Tokens.Validate(expired.Token, StartMs + 8 * 3600 * 1000 + 1));
     }
+
+    [Fact]
+    public void TokenStore_RevokeUser_OnlyTargetUserSessions()
+    {
+        // 同用户两个 token + 他人一个 token：删号即吊销只摘目标用户（老板 2026-11-28 令）。
+        var t1 = Tokens.Issue("victim", UserRole.Operator, StartMs);
+        var t2 = Tokens.Issue("victim", UserRole.Operator, StartMs);
+        var other = Tokens.Issue("admin", UserRole.Admin, StartMs);
+
+        var revoked = Tokens.RevokeUser("victim");
+        Assert.Equal(2, revoked);
+        Assert.Null(Tokens.Validate(t1.Token, StartMs + 1));
+        Assert.Null(Tokens.Validate(t2.Token, StartMs + 1));
+        Assert.NotNull(Tokens.Validate(other.Token, StartMs + 1));
+
+        // 未知用户 / 重复吊销 → 0（foreach 空匹配与 TryRemove false 臂）。
+        Assert.Equal(0, Tokens.RevokeUser("ghost"));
+        Assert.Equal(0, Tokens.RevokeUser("victim"));
+    }
 }

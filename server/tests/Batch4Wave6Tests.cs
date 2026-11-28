@@ -145,14 +145,14 @@ public class Batch4Wave6AuthTests
     }
 
     [Fact]
-    public async Task ChangePassword_UserDeleted_TokenStillValid_Returns404()
+    public async Task ChangePassword_UserDeleted_TokenRevoked_Returns401()
     {
         var known = $"w6-del-{Guid.NewGuid():N}".ToLowerInvariant()[..22];
         var password = "p4ssw0rd-w6del";
         await CreateUserWithPassword("Operator", known, password);
         var token = await LoginAs(known, password);
 
-        // 管理员删号（UserStore.Remove 不吊销会话）→ 旧 token 仍可达端点 → 404 臂。
+        // 管理员删号（删号即吊销，老板 2026-11-28 令）→ 旧 token 立刻失效 → 中间件 401。
         await AsAdmin();
         var del = await _client.DeleteAsync($"/api/auth/users/{known}");
         Assert.True(del.IsSuccessStatusCode, await del.Content.ReadAsStringAsync());
@@ -161,7 +161,7 @@ public class Batch4Wave6AuthTests
         userClient.DefaultRequestHeaders.Authorization = new("Bearer", token);
         var res = await userClient.PostAsJsonAsync("/api/auth/change-password",
             new { oldPassword = password, newPassword = "p4ssw0rd-new9" });
-        Assert.Equal(HttpStatusCode.NotFound, res.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, res.StatusCode);
     }
 
     // ---- 外接配置：保存成功臂（合法 endpoint，缺 whitelist/apiKey 兜底） ----

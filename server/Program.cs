@@ -316,8 +316,12 @@ app.MapPost("/api/auth/users", (CreateUserRequest req, UserStore users) =>
     }
     catch (InvalidOperationException ex) { return Results.BadRequest(new { error = ex.Message }); }
 });
-app.MapDelete("/api/auth/users/{username}", (string username, UserStore users) =>
-    users.Remove(username) ? Results.Ok() : Results.NotFound());
+app.MapDelete("/api/auth/users/{username}", (string username, UserStore users, TokenStore tokens) =>
+{
+    if (!users.Remove(username)) return Results.NotFound();
+    tokens.RevokeUser(username); // 删号即吊销：该用户全部会话立刻失效（老板 2026-11-28 令）
+    return Results.Ok();
+});
 app.MapGet("/api/auth/lockouts", (AuthService auth) =>
     Results.Json(auth.Lockouts(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())));
 

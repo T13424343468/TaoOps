@@ -59,6 +59,17 @@ public sealed class TokenStore
 
     public bool Revoke(string token) => _sessions.TryRemove(token, out _);
 
+    /// <summary>吊销某用户全部会话（删号即吊销，老板 2026-11-28 令），返回吊销数量。</summary>
+    public int RevokeUser(string username)
+    {
+        var count = 0;
+        foreach (var (token, session) in _sessions)
+        {
+            if (session.Username == username && _sessions.TryRemove(token, out _)) count++;
+        }
+        return count;
+    }
+
     private static string Base64Url(byte[] bytes) =>
         Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 }
