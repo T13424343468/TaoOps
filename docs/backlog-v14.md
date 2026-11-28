@@ -60,3 +60,11 @@ A → B1（回归修复）→ B2 → C → D → B3 → F → E。
 - G3 ✅ 安装器与卸载脚本：installer/windows/taops.iss（默认 D:\Program Files\TaoOps 可改；装服务自启+防火墙放行；卸载六项全清：服务/自启/注册表/防火墙/文件/数据目录可选保留）+ scripts/publish-windows.sh 发布脚本。
 - G4 ✅ Windows 真机验证（2026-11-28 收口，run 46060760859 全绿）：GitHub windows-latest 云端实弹——安装注册服务并自启（AUTOSTART-OK）、面板 HTTPS 可达（PANEL-OK status=200）、界面自带分发核查（BUNDLED-WEB-OK）、卸载六项全清+残留核查（UNINSTALL-CLEAN-OK：服务/注册表/防火墙无残留）。三轮实弹：run 46035064952 抓出 CertManager 私钥持久化缺陷（修：手动签发+CopyWithPrivateKey 内存持有，225fc8b）；run 46039079141 抓出 LoadPkcs12 回读后私钥进 Windows 临时密钥库二次导出仍报错（修：直接返回 CopyWithPrivateKey 结果，da3e14d）；run 46059798141 四项实过但收尾 netsh 无匹配规则退出码 1 假红（修：归零 LASTEXITCODE+exit 0，80669b9）。第四轮全绿清账。
 - G5 ✅ 真实 Inno 安装包云上实弹（2026-11-28 收口，run 46145197337 全绿）：windows-installer-live 工作流——ISCC 编译出包（TaoOps-Setup-1.0.0.exe，41.5 MB）→ 静默安装（服务注册/自启/面板 HTTPS 可达/界面自带/数据目录）→ 静默卸载默认保留数据（RETAIN-DATA-OK：ci-marker 保留）→ 重装接续（REINSTALL-CONTINUE-OK：面板可达、卸载前数据原样）。七轮实弹抓出四真缺陷一管道坑：①taops.iss 字符串拼接缺 `+`（ISCC 编译错，run 46131959587，修 f8510df）；②iss 缺 UTF-8 BOM 致 Inno 6 按 ANSI 误读中文（修 f8510df）；③RegWriteString 应为 RegWriteStringValue（run 46137326759，修 06a488e）；④**服务上下文首启 TLS 握手被服务端复位**——内存私钥证书（CopyWithPrivateKey）直接交 Kestrel 在真实安装器路径稳定复现（run 46138102871/46138964276 诊断：端口监听正常、curl exit 35/IWR EOF），修：首启签发后统一从 PFX 回载（fa00335，G4 模拟路径未暴露此雷）；⑤CI 管道：sc start 1056（已在运行）需容忍 + pwsh 包装器按 LASTEXITCODE 退出需显式 exit 0（修 0069a80/f694383）。
+
+## H. v1.4 补齐宝塔差距（2026-11-28 深夜老板令：全部补齐不依赖自有服务器的；拍板不做全部取消；三路并进全速推进）
+
+- H0 ✅ P0 基础修复（2026-11-28 收口，两笔提交 d458a6e/3a906fc 远端核验一致）：
+  - 实弹四缺陷修复：①fw toInt 兼容字符串端口（服务端 "port=22" 文本下发口径，与 lb 模块对齐）；②ModuleWhitelist 补 tamper.guard（防篡改页 400 清零）；③lb 前端 health_mode 改 PascalCase（绑定失败清零）；④cron writeCrontab 补行尾换行（missing newline before EOF 清零）。
+  - 删号即吊销：DELETE /api/auth/users 注入 TokenStore.RevokeUser，吊销令牌立即 401（含 AuthServiceTests/Batch4Wave6 测试）。
+  - 验证：服务端全量 895/895 全绿（-m:1）；Go fw/cron 模块测试绿；前端 vitest 33/33 绿 + vite 构建通过。
+- H1 PRD v1.4 草案 v0.2（docs/prd-v14-parity.md，42 项功能需求，9d03cf1）：未过三路评审未编码；范围=可纯本地实现差距项全量+原拍板不做项转正（对象存储备份/挂载、自建邮局、Compose 编排、网络与存储卷）。
