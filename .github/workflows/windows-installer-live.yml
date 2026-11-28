@@ -160,6 +160,7 @@ jobs:
           if (-not $ok) { throw "panel not reachable after reinstall" }
           if (-not (Test-Path "$env:ProgramData\TaoOps\data\ci-marker.txt")) { throw "marker lost after reinstall - continuation broken" }
           Write-Host "REINSTALL-CONTINUE-OK: panel serving, pre-uninstall data intact"
+          exit 0
 
       - name: 收尾清理
         run: |
