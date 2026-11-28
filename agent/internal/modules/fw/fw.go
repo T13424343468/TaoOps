@@ -244,6 +244,13 @@ func toInt(v any) (int, bool) {
 		return int(t), true
 	case float64:
 		return int(t), true
+	case string:
+		// 服务端 FwOpArgs.Build 以 "port=22" 文本拼接下发，args 值为字符串；与 lb 模块口径一致。
+		n, err := strconv.Atoi(strings.TrimSpace(t))
+		if err != nil {
+			return 0, false
+		}
+		return n, true
 	}
 	return 0, false
 }

@@ -94,8 +94,8 @@ export default function LbPage() {
   const add = async (values: { name: string; host: string; port: number; weight?: number; healthMode: string; healthPath?: string }) => {
     await run({
       op: "add", name: values.name, host: values.host, port: values.port,
-      weight: values.weight ?? 1, health_mode: values.healthMode,
-      health_path: values.healthPath,
+      weight: values.weight ?? 1, healthMode: values.healthMode,
+      healthPath: values.healthPath,
     }, "后端已加入上游组（nginx -t 校验通过后生效）");
   };
 

@@ -68,6 +68,10 @@ func (m *Manager) readCrontab() (string, error) {
 }
 
 func (m *Manager) writeCrontab(content string) error {
+	// crontab - 要求最后一个条目以换行结尾，否则报 missing newline before EOF。
+	if content != "" && !strings.HasSuffix(content, "\n") {
+		content += "\n"
+	}
 	_, stderr, err := m.Run("crontab", []string{"-"}, content)
 	if err != nil {
 		return fmt.Errorf("cron: crontab - failed: %s", stderr)
