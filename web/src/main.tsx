@@ -1,10 +1,11 @@
-import { StrictMode } from "react";
+import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createHashRouter, RouterProvider } from "react-router-dom";
-import { ConfigProvider } from "antd";
+import { ConfigProvider, theme as antdTheme } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import AppShell, { useAuthGate } from "./App";
 import LoginPage from "./pages/Login";
+import { DEFAULT_THEME, fetchServerTheme, isValidHexColor, loadLocalTheme, ThemeContext, type ThemeSettings } from "./theme";
 import AiPage from "./pages/Ai";
 import NodesPage from "./pages/Nodes";
 import DashPage from "./pages/Dash";
@@ -71,15 +72,29 @@ const router = createHashRouter([
 ]);
 
 // Gate: login page until /api/auth/me succeeds; AppShell needs the real user.
+// 主题（FR-B10-3）：先以 localStorage 缓存即时套用，登录后与后端 /api/themes 对齐。
 function Root() {
   const { state, user, refresh } = useAuthGate();
+  const [theme, setTheme] = useState<ThemeSettings>(() => loadLocalTheme());
+
+  useEffect(() => {
+    if (state !== "authed") return;
+    fetchServerTheme().then(setTheme).catch(() => { /* 后端不可达时保留本地缓存 */ });
+  }, [state]);
+
   if (state === "loading") return null;
   if (state === "anon" || !user) return <LoginPage onLogin={refresh} />;
   return (
-    <ConfigProvider locale={zhCN}>
-      <RouterProvider router={createHashRouter([
-        { path: "/", element: <AppShell user={user} onLogout={refresh} />, children: router.routes[0].children },
-      ])} />
+    <ConfigProvider locale={zhCN}
+      theme={{
+        token: { colorPrimary: isValidHexColor(theme.theme_color) ? theme.theme_color : DEFAULT_THEME.theme_color },
+        algorithm: theme.dark_mode ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
+      }}>
+      <ThemeContext.Provider value={{ theme, setTheme }}>
+        <RouterProvider router={createHashRouter([
+          { path: "/", element: <AppShell user={user} onLogout={refresh} />, children: router.routes[0].children },
+        ])} />
+      </ThemeContext.Provider>
     </ConfigProvider>
   );
 }

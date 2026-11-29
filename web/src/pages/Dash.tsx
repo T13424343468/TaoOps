@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { Card, Col, Row, Statistic, Table, Tag, Typography } from "antd";
+import { Button, Card, Col, ColorPicker, Form, Modal, Row, Statistic, Switch, Table, Tag, Typography, message } from "antd";
 import { api } from "../api/client";
+import { saveServerTheme, useTheme, type ThemeSettings } from "../theme";
 
 // FR-A22：节点健康表真连 /api/nodes，展示连接状态与最近在线时间；
 // 断连告警由面板后台巡检（NodeOfflineMonitor），此处仅展示。
@@ -63,7 +64,10 @@ export default function DashPage() {
 
   return (
     <div>
-      <Typography.Title level={4}>总览</Typography.Title>
+      <Typography.Title level={4}>
+        总览
+        <ThemeSettingsEntry />
+      </Typography.Title>
       <Row gutter={16}>
         <Col span={6}><Card><Statistic title="节点总数" value={nodes.length} /></Card></Col>
         <Col span={6}><Card><Statistic title="在线" value={online} valueStyle={{ color: "#3f8600" }} /></Card></Col>
@@ -116,5 +120,59 @@ export default function DashPage() {
         </Card>
       )}
     </div>
+  );
+}
+
+// 主题设置入口（FR-B10-3）：dash 页弹窗，主题色 + 暗色模式，PUT /api/themes 落盘。
+function ThemeSettingsEntry() {
+  const { theme, setTheme } = useTheme();
+  const [open, setOpen] = useState(false);
+  const [color, setColor] = useState<string>(theme.theme_color);
+  const [dark, setDark] = useState<boolean>(theme.dark_mode);
+  const [busy, setBusy] = useState(false);
+
+  const openModal = () => {
+    setColor(theme.theme_color);
+    setDark(theme.dark_mode);
+    setOpen(true);
+  };
+
+  const save = async () => {
+    setBusy(true);
+    try {
+      const next: ThemeSettings = { theme_color: color, dark_mode: dark };
+      const saved = await saveServerTheme(next);
+      setTheme(saved); // 即时套用（ConfigProvider 重渲染）
+      message.success("主题已保存并生效");
+      setOpen(false);
+    } catch (e) {
+      message.error(e instanceof Error ? e.message : "保存失败");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <Button type="link" size="small" style={{ marginLeft: 12 }} onClick={openModal}>主题设置</Button>
+      <Modal
+        title="主题设置"
+        open={open}
+        onOk={save}
+        confirmLoading={busy}
+        onCancel={() => setOpen(false)}
+        okText="保存"
+        destroyOnHidden
+      >
+        <Form layout="vertical">
+          <Form.Item label="主题色">
+            <ColorPicker value={color} onChange={(c) => setColor(c.toHexString())} showText />
+          </Form.Item>
+          <Form.Item label="暗色模式">
+            <Switch checked={dark} onChange={setDark} />
+          </Form.Item>
+        </Form>
+      </Modal>
+    </>
   );
 }

@@ -55,6 +55,8 @@ builder.Services.AddSingleton<Push.PushLogStore>(_ => new Push.PushLogStore(wafD
 builder.Services.AddSingleton<Push.PushDispatcher>();
 // 系统设置存储（backlog F4）：告警阈值等落盘 dataDir/settings.json。
 builder.Services.AddSingleton<SettingsStore>(_ => new SettingsStore(wafDataDir));
+// 主题定制（FR-B10-3）：主题色/暗色模式落盘 dataDir/theme.json。
+builder.Services.AddSingleton<TaoOps.Server.Settings.ThemeStore>(_ => new TaoOps.Server.Settings.ThemeStore(wafDataDir));
 // S3 备份目标（B2-4①）：凭据 AES-GCM 密文落盘（dataDir/secret.key），客户端仅备份子集。
 builder.Services.AddSingleton<byte[]>(_ => Security.SecretCipher.LoadOrCreateKey(wafDataDir));
 builder.Services.AddSingleton<S3Backup.S3TargetStore>(sp =>
@@ -415,6 +417,26 @@ app.MapPut("/api/settings/alerts", (AlertThresholdSettings req, HttpContext http
         Result = $"critical={req.DiskCriticalPct} reset={req.DiskResetPct}" });
     return Results.Json(new { disk_critical_pct = alerts.DiskCriticalPct, disk_reset_pct = alerts.DiskResetPct,
         note = "阈值已落盘并即时生效" });
+});
+
+// 主题定制（FR-B10-3）：GET 回显（登录即可），PUT 落盘（Admin only）。
+app.MapGet("/api/themes", (TaoOps.Server.Settings.ThemeStore store) =>
+    Results.Json(new { theme_color = store.Load().ThemeColor, dark_mode = store.Load().DarkMode }));
+app.MapPut("/api/themes", (TaoOps.Server.Settings.ThemeSettings req, HttpContext http,
+    TaoOps.Server.Settings.ThemeStore store, AuditStore audit) =>
+{
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || role != UserRole.Admin)
+        return Results.Json(new { error = "admin role required" }, statusCode: 403);
+    if (!System.Text.RegularExpressions.Regex.IsMatch(req.ThemeColor, @"^#[0-9a-fA-F]{6}$"))
+        return Results.Json(new { error = "theme_color 须为 #rrggbb 六位十六进制" }, statusCode: 400);
+    store.Save(req);
+    audit.Append(new AuditEvent { User = http.AuthUser(), Role = roleStr,
+        Action = "settings.theme", Target = "theme",
+        Ip = http.ClientIp(),
+        Result = $"color={req.ThemeColor} dark={req.DarkMode}" });
+    return Results.Json(new { theme_color = req.ThemeColor, dark_mode = req.DarkMode,
+        note = "主题已落盘，刷新后全局生效" });
 });
 
 // ---- 审计（FR-D4：留痕/哈希链/查询/导出）----

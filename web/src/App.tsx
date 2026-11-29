@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Form, Input, Layout, Menu, Modal, Typography, Button, message } from "antd";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api, logout, me, type AuthUser } from "./api/client";
+import { useTheme } from "./theme";
 
 const { Header, Sider, Content } = Layout;
 
@@ -110,12 +111,13 @@ export default function AppShell({ user, onLogout }: { user: AuthUser; onLogout:
   const loc = useLocation();
   const [collapsed, setCollapsed] = useState(false);
   const [pwdOpen, setPwdOpen] = useState(false);
+  const { theme } = useTheme();
 
   return (
     <Layout style={{ minHeight: "100vh" }}>
       <Sider collapsible collapsed={collapsed} onCollapse={setCollapsed}>
         <div style={{ color: "#fff", textAlign: "center", padding: 16, fontWeight: 700 }}>TaoOps</div>
-        <Menu theme="dark" mode="inline" selectedKeys={[loc.pathname]} items={NAV}
+        <Menu theme={theme.dark_mode ? "dark" : "light"} mode="inline" selectedKeys={[loc.pathname]} items={NAV}
           onClick={({ key }) => { if (String(key).startsWith("/")) nav(String(key)); }} />
       </Sider>
       <Layout>
