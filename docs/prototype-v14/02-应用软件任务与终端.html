@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TaoOps v1.4 原型 · 册二 应用软件任务与终端</title>
 <!--
-原型准入信息：册二 v1.0 —— 新页 apps（B9-1 统一软件管理 / B9-2 任务管理器 / B9-4 工具箱）
+原型准入信息：册二 v1.1 —— 新页 apps（B9-1 统一软件管理 / B9-2 任务管理器 / B9-4 工具箱）+ 新页 ssh（B9-5 SSH 管理面：端口与访问 / 密钥管理 / 登录日志 / 二次认证）
 + 既有 cron 页扩展（B9-6 脚本库侧栏）+ 既有 term 页扩展（B7-1 终端录像 / B7-3 端口转发 / B7-4 命令库）
 令牌、字号档、状态切换器、深浅主题与册一一致（语义令牌 + 水墨主色纯白 + 禁内联 hex）。
 -->
@@ -112,6 +112,7 @@ tr:last-child td{border-bottom:none}
   <a href="#p-apps" aria-current="page">统一软件管理</a>
   <a href="#p-cron">计划任务</a>
   <a href="#p-term">终端</a>
+  <a href="#p-ssh">SSH 管理面</a>
 </nav>
 
 <!-- ============ 页面一：统一软件管理（新页 apps：B9-1/2/4） ============ -->
@@ -334,6 +335,85 @@ tr:last-child td{border-bottom:none}
       <li>字号：页题 20 / 卡题 16 / 终端 13（等宽）/ 辅助 12；侧栏项高 32px 落 8 网格。</li>
       <li>四态+空/加载/失败齐备（切换器）；深/浅两主题。</li>
       <li>需求覆盖：FR-B7-1（录制/标记/回放/哈希链）、FR-B7-3（端口转发 tab：方向/启停/冲突校验）、FR-B7-4（命令库侧栏：注入不回车+参数占位符）逐条在场。</li>
+    </ul>
+  </div>
+</main>
+
+<!-- ============ 页面四：SSH 管理面（新页 ssh：B9-5） ============ -->
+<main id="p-ssh" class="page hidden">
+  <div class="page-head">
+    <h1>SSH 管理面</h1>
+    <span class="sub">承接 FR-B9-5 SSH 管理面 · 新页 ssh：端口 / 密钥 / 登录日志 / 二次认证四区块</span>
+  </div>
+
+  <div class="card" data-state="normal">
+    <h2>端口与访问 <span class="badge">FR-B9-5</span></h2>
+    <table>
+      <thead><tr><th>配置项</th><th>当前值</th><th>说明</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr><td>SSH 端口</td><td class="mono">22</td><td class="muted">修改后自动放行防火墙并保留旧端口回退通道 10 分钟</td><td><button class="btn sm">修改</button></td></tr>
+        <tr><td>root 直接登录</td><td><span class="tag-warn">允许</span></td><td class="muted">建议改为「仅密钥」</td><td><button class="btn sm">收紧</button></td></tr>
+        <tr><td>密码认证</td><td><span class="tag-warn">开启</span></td><td class="muted">配置密钥后可关闭</td><td><button class="btn sm">关闭</button></td></tr>
+        <tr><td>允许用户</td><td class="mono">root, ops01, deploy</td><td class="muted">白名单外用户一律拒绝</td><td><button class="btn sm">编辑</button></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card" data-state="normal">
+    <h2>密钥管理 <span class="badge">FR-B9-5</span></h2>
+    <table>
+      <thead><tr><th>名称</th><th>类型</th><th>指纹</th><th>绑定用户</th><th>添加时间</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr><td>ops01-笔记本</td><td class="mono">ed25519</td><td class="mono">SHA256:9x2f…aQ</td><td class="mono">ops01</td><td class="muted">2026-11-12</td><td><button class="btn sm">测试</button> <button class="btn sm danger">吊销</button></td></tr>
+        <tr><td>deploy-CI</td><td class="mono">ed25519</td><td class="mono">SHA256:k8Lp…mE</td><td class="mono">deploy</td><td class="muted">2026-11-20</td><td><button class="btn sm">测试</button> <button class="btn sm danger">吊销</button></td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:8px"><button class="btn sm primary">＋ 添加公钥</button> <span class="muted">粘贴公钥自动校验格式与指纹；吊销即时生效并写入操作日志。</span></p>
+  </div>
+
+  <div class="card" data-state="normal">
+    <h2>登录日志 <span class="badge">FR-B9-5</span></h2>
+    <table>
+      <thead><tr><th>时间</th><th>来源</th><th>用户</th><th>方式</th><th>结果</th></tr></thead>
+      <tbody>
+        <tr><td class="muted">2026-11-29 09:12</td><td class="mono">192.168.1.8</td><td class="mono">ops01</td><td>密钥</td><td><span class="tag-ok">成功</span></td></tr>
+        <tr><td class="muted">2026-11-29 08:40</td><td class="mono">203.0.113.7</td><td class="mono">admin</td><td>密码</td><td><span class="tag-danger">失败 · 连续 5 次</span></td></tr>
+        <tr><td class="muted">2026-11-28 22:03</td><td class="mono">192.168.1.8</td><td class="mono">root</td><td>密钥+二次认证</td><td><span class="tag-ok">成功</span></td></tr>
+      </tbody>
+    </table>
+    <p class="muted" style="margin-top:8px">失败连续 ≥5 次自动封禁来源 IP 30 分钟并推送告警；日志保留 90 天可导出。</p>
+  </div>
+
+  <div class="card" data-state="normal">
+    <h2>二次认证 <span class="badge">FR-B9-5</span></h2>
+    <p style="display:flex;gap:24px;align-items:center;flex-wrap:wrap">
+      <label><input type="radio" name="2fa" checked> 关闭</label>
+      <label><input type="radio" name="2fa"> TOTP 动态口令</label>
+      <label><input type="radio" name="2fa"> 面板扫码确认</label>
+    </p>
+    <p class="muted" style="margin-top:8px">开启后 SSH 登录需在面板确认动态口令；root 与白名单外用户强制开启。</p>
+  </div>
+
+  <div class="card hidden" data-state="empty">
+    <h2>密钥管理 <span class="badge">空态</span></h2>
+    <div class="state-box"><div class="big">🔑</div><p>还没有添加任何公钥</p><p class="muted">添加公钥后可关闭密码认证，登录更安全</p><p style="margin-top:12px"><button class="btn primary">＋ 添加公钥</button></p></div>
+  </div>
+  <div class="card hidden" data-state="loading">
+    <h2>登录日志 <span class="badge">加载态</span></h2>
+    <div class="state-box"><span class="spin"></span><p style="margin-top:8px">正在读取 SSH 登录日志…</p></div>
+  </div>
+  <div class="card hidden" data-state="error">
+    <h2>SSH 管理面 <span class="badge">失败态</span></h2>
+    <div class="state-box"><div class="big">⚠️</div><p>读取失败：sshd 配置文件权限异常（需 root）</p><p style="margin-top:12px"><button class="btn primary">重试</button> <button class="btn">查看修复指引</button></p></div>
+  </div>
+
+  <div class="spec">
+    <h2>验收规格（随稿走 · 本页）</h2>
+    <ul>
+      <li>令牌：成功 <code>cin/cinw</code>、失败/告警 <code>danger/dangerw</code>、建议项 <code>gold/goldw</code>、表线 <code>line</code>；无内联 hex。</li>
+      <li>字号：页题 20 / 卡题 16 / 正文 14 / 辅助 12；表格行高 40px、间距 8/12/16 落 4/8 网格。</li>
+      <li>四态+空/加载/失败齐备（切换器）；深/浅两主题（主题切换器）。</li>
+      <li>需求覆盖：FR-B9-5（端口与访问：修改回退通道/白名单；密钥：添加校验/指纹/吊销即时生效；登录日志：失败封禁+告警+导出；二次认证：TOTP/面板扫码，root 强制）逐条在场。</li>
     </ul>
   </div>
 </main>
