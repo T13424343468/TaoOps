@@ -5,10 +5,13 @@ using TaoOps.Server.Alerts;
 using TaoOps.Server.Audit;
 using TaoOps.Server.Auth;
 using Push = TaoOps.Server.Push;
+using S3Backup = TaoOps.Server.Services.S3Backup;
+using Security = TaoOps.Server.Security;
 using TaoOps.Server.Relay;
 using TaoOps.Server.Sec;
 using TaoOps.Server.Services;
 using TaoOps.Server.Services.K8s;
+using TaoOps.Server.Services.S3Backup;
 using TaoOps.Server.Settings;
 using TaoOps.Server.Waf;
 
@@ -50,6 +53,12 @@ builder.Services.AddSingleton<Push.PushLogStore>(_ => new Push.PushLogStore(wafD
 builder.Services.AddSingleton<Push.PushDispatcher>();
 // 系统设置存储（backlog F4）：告警阈值等落盘 dataDir/settings.json。
 builder.Services.AddSingleton<SettingsStore>(_ => new SettingsStore(wafDataDir));
+// S3 备份目标（B2-4①）：凭据 AES-GCM 密文落盘（dataDir/secret.key），客户端仅备份子集。
+builder.Services.AddSingleton<byte[]>(_ => Security.SecretCipher.LoadOrCreateKey(wafDataDir));
+builder.Services.AddSingleton<S3Backup.S3TargetStore>(sp =>
+    new S3Backup.S3TargetStore(wafDataDir, sp.GetRequiredService<byte[]>()));
+builder.Services.AddSingleton<S3Backup.S3Client>(_ =>
+    new S3Backup.S3Client(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }));
 builder.Services.AddSingleton<AlertCenter>(sp =>
 {
     var push = new Push.PushDispatcher(
@@ -403,6 +412,31 @@ app.MapPost("/api/alerts/read-all", (AlertStore store) => Results.Json(new { mar
 
 // ---- 节点间备份中转流量统计（FR-A13，契约 §7）----
 app.MapGet("/api/relay/stats", (TaoOps.Server.Relay.RelayHub relay) => Results.Json(relay.Stats()));
+
+// ---- S3 备份目标（B2-4①，契约 /api/backup/targets/s3 CRUD）：凭据密文落盘，接口只回脱敏指纹 ----
+app.MapGet("/api/backup/targets/s3", (S3Backup.S3TargetStore store) =>
+    Results.Json(store.Load().Select(t => new
+    {
+        t.Id, t.Name, t.Endpoint, t.Bucket, t.Region, t.PathStyle, t.CreatedAt,
+        AkMask = store.MaskAccessKey(t),
+    })));
+app.MapPost("/api/backup/targets/s3", (S3TargetReq req, S3Backup.S3TargetStore store) =>
+{
+    try
+    {
+        var t = store.Add(req.Name ?? "", req.Endpoint ?? "", req.Bucket ?? "",
+            req.Region ?? "us-east-1", req.PathStyle, req.AccessKey ?? "", req.SecretKey ?? "");
+        return Results.Json(new
+        {
+            t.Id, t.Name, t.Endpoint, t.Bucket, t.Region, t.PathStyle, t.CreatedAt,
+            AkMask = store.MaskAccessKey(t),
+        });
+    }
+    catch (ArgumentException ex) { return Results.BadRequest(new { error = ex.Message }); }
+});
+app.MapDelete("/api/backup/targets/s3/{id}", (int id, S3Backup.S3TargetStore store) =>
+    store.Remove(id) ? Results.Ok() : Results.NotFound());
+
 
 // ---- 自定义告警推送（FR-A20，契约 §9）：渠道/白名单/测试/日志，全部 Admin ----
 app.MapGet("/api/push/channels", (Push.PushChannelStore store) => Results.Json(store.List()));
@@ -1119,6 +1153,8 @@ public partial class Program
 
 // ---- 请求模型（M3 安全班）----
 public sealed record LoginRequest(string? Username, string? Password);
+public sealed record S3TargetReq(string? Name, string? Endpoint, string? Bucket,
+    string? Region, bool PathStyle, string? AccessKey, string? SecretKey);
 public sealed record ToggleEnabled(bool Enabled);
 public sealed record BootstrapRequest(string? Username, string? Password);
 public sealed record CreateUserRequest(string? Username, string? Password, string? Role);
