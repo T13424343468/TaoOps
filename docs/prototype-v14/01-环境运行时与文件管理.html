@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaoOps v1.4 原型 · 册一 环境运行时与文件管理</title>
+<!--
+原型准入信息（按《视觉模型比对与评分制度-20261126》+《设计规范 v3.1》第八章）：
+- 册一 v1.0（全套高保真原型）：env 页扩展（B1-1/2/3）+ 新页 runtime（B1-4/7、B9-3）+ files 页扩展（B4-1~6、B7-2）
+- 全保真：真实尺寸、真实文案、真实数据、状态齐备（默认/焦点/按下/禁用 + 空/加载/失败）
+- 语义令牌：paper=#FFFFFF(水墨主色纯白) card=#FFFFFF ink=#1F2329 ink2=#4E5969 ink3=#86909C
+  azure=#165DFF deep=#0E42D2 cin=#00B42A cinw=#E8FFEA danger=#F53F3F dangerw=#FFECE8 gold=#D25F00 line=#E5E6EB
+- 字号档位：32/24/20/16/14/12；间距全落 4/8 网格；禁内联 hex（规格标注黑底区除外）
+- 状态演示：右上「状态」切换器切 正常/空/加载/失败；「主题」切换器切 深/浅 两主题（截图取证清单要求）
+- 焦点态：键盘 Tab 可达，:focus-visible 2px 描边
+-->
+<style>
+:root{
+  --paper:#FFFFFF; --card:#FFFFFF; --ink:#1F2329; --ink2:#4E5969; --ink3:#86909C;
+  --azure:#165DFF; --deep:#0E42D2; --cin:#00B42A; --cinw:#E8FFEA;
+  --danger:#F53F3F; --dangerw:#FFECE8; --gold:#D25F00; --goldw:#FFF3E8;
+  --line:#E5E6EB; --fill:#F2F3F5; --fill2:#F7F8FA;
+  --fs32:32px; --fs24:24px; --fs20:20px; --fs16:16px; --fs14:14px; --fs12:12px;
+  --r:6px; --r-lg:10px;
+}
+html[data-theme="dark"]{
+  --paper:#111318; --card:#1A1D24; --ink:#E8EAED; --ink2:#A8B0BC; --ink3:#6B7280;
+  --azure:#4080FF; --deep:#165DFF; --cin:#23C343; --cinw:#0F2E1B;
+  --danger:#F76560; --dangerw:#3A1210; --gold:#F7A552; --goldw:#37230E;
+  --line:#33363D; --fill:#26282E; --fill2:#1E2026;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--fill2);color:var(--ink);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-size:var(--fs14);line-height:1.6}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit}
+:focus-visible{outline:2px solid var(--azure);outline-offset:2px}
+/* ===== 原型外壳 ===== */
+.proto-bar{background:var(--ink);color:var(--paper);padding:10px 24px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.proto-bar b{font-size:var(--fs14);font-weight:600}
+.proto-bar .tag{font-size:var(--fs12);background:rgba(128,128,128,.25);padding:2px 8px;border-radius:4px}
+.proto-bar .states{margin-left:auto;display:flex;gap:6px;align-items:center;font-size:var(--fs12);flex-wrap:wrap}
+.proto-bar .states button{background:rgba(128,128,128,.25);border:1px solid rgba(128,128,128,.5);color:inherit;border-radius:4px;padding:3px 10px;font-size:var(--fs12)}
+.proto-bar .states button[aria-pressed="true"]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.nav{background:var(--paper);border-bottom:1px solid var(--line);padding:0 24px;display:flex;gap:4px;overflow-x:auto}
+.nav a{display:block;padding:10px 16px;color:var(--ink2);text-decoration:none;font-size:var(--fs14);border-bottom:2px solid transparent;white-space:nowrap}
+.nav a[aria-current="page"]{color:var(--azure);border-bottom-color:var(--azure);font-weight:600}
+.page{max-width:1200px;margin:0 auto;padding:24px}
+.page-head{display:flex;align-items:baseline;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.page-head h1{font-size:var(--fs20);font-weight:600}
+.page-head .sub{font-size:var(--fs12);color:var(--ink3)}
+/* ===== 通用组件 ===== */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;margin-bottom:16px}
+.card h2{font-size:var(--fs16);font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.card h2 .badge{font-size:var(--fs12);font-weight:400;color:var(--azure);background:var(--fill);border-radius:4px;padding:1px 8px}
+.btn{border:1px solid var(--line);background:var(--paper);color:var(--ink2);border-radius:var(--r);padding:5px 14px;font-size:var(--fs14)}
+.btn:hover{border-color:var(--azure);color:var(--azure)}
+.btn:active{background:var(--fill)}
+.btn.primary{background:var(--azure);border-color:var(--azure);color:#fff}
+.btn.primary:hover{background:var(--deep)}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+.btn.sm{padding:2px 10px;font-size:var(--fs12)}
+.btn[disabled]{color:var(--ink3);background:var(--fill);border-color:var(--line);cursor:not-allowed}
+table{width:100%;border-collapse:collapse;font-size:var(--fs14)}
+th{text-align:left;color:var(--ink3);font-weight:400;font-size:var(--fs12);padding:8px;border-bottom:1px solid var(--line)}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+.st-dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.st-run{background:var(--cin)}.st-stop{background:var(--ink3)}.st-warn{background:var(--gold)}
+.tag-ok{color:var(--cin);background:var(--cinw);border-radius:4px;padding:1px 8px;font-size:var(--fs12)}
+.tag-warn{color:var(--gold);background:var(--goldw);border-radius:4px;padding:1px 8px;font-size:var(--fs12)}
+.tag-danger{color:var(--danger);background:var(--dangerw);border-radius:4px;padding:1px 8px;font-size:var(--fs12)}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.muted{color:var(--ink3);font-size:var(--fs12)}
+.tabs{display:flex;gap:20px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.tabs button{background:none;border:none;padding:8px 2px;font-size:var(--fs14);color:var(--ink2);border-bottom:2px solid transparent}
+.tabs button[aria-selected="true"]{color:var(--azure);border-bottom-color:var(--azure);font-weight:600}
+/* 状态演示区 */
+.state-box{border:1px dashed var(--line);border-radius:var(--r);padding:40px 16px;text-align:center;color:var(--ink3)}
+.state-box .big{font-size:var(--fs24);margin-bottom:8px}
+.spin{display:inline-block;width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--azure);border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* 上传队列 */
+.uprow{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.uprow:last-child{border-bottom:none}
+.bar{flex:1;height:6px;background:var(--fill);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--azure);border-radius:3px}
+/* 编辑器 */
+.editor{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.editor textarea{border:none;padding:12px;font-family:ui-monospace,Consolas,monospace;font-size:13px;resize:vertical;min-height:180px;color:var(--ink);background:var(--paper)}
+.editor .preview{padding:12px;border-left:1px solid var(--line);background:var(--fill2)}
+.editor .preview h3{font-size:var(--fs16);margin:4px 0 8px}
+.editor .preview ul{margin:0 0 8px 20px}
+/* 弹窗 */
+.modal-mask{position:fixed;inset:0;background:rgba(31,35,41,.45);display:flex;align-items:center;justify-content:center;z-index:50}
+.modal{background:var(--card);border-radius:var(--r-lg);width:520px;max-width:92vw;padding:20px 24px;box-shadow:0 8px 32px rgba(0,0,0,.18)}
+.modal h3{font-size:var(--fs16);margin-bottom:12px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:var(--fs12);color:var(--ink2);margin-bottom:4px}
+.field input,.field select{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:var(--r);font-size:var(--fs14);background:var(--paper);color:var(--ink)}
+/* 规格标注 */
+.spec{background:var(--ink);color:#D6D6D6;border-radius:var(--r-lg);padding:16px;margin-top:24px}
+.spec h2{color:var(--paper);font-size:var(--fs14);margin-bottom:8px}
+.spec code{color:#8CE99A}
+.spec li{margin:2px 0 2px 18px;font-size:var(--fs12)}
+@media (max-width:720px){.editor{grid-template-columns:1fr}.editor .preview{border-left:none;border-top:1px solid var(--line)}}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="proto-bar">
+  <b>TaoOps v1.4 原型</b><span class="tag">册一 · 环境运行时与文件管理</span><span class="tag">全套高保真 v1.0 · 状态齐备 · 规格随稿</span>
+  <div class="states" role="group" aria-label="状态与主题演示切换">
+    <span class="tag">状态：</span>
+    <button aria-pressed="true" data-st="normal">正常</button>
+    <button aria-pressed="false" data-st="empty">空态</button>
+    <button aria-pressed="false" data-st="loading">加载</button>
+    <button aria-pressed="false" data-st="error">失败</button>
+    <span class="tag">主题：</span>
+    <button aria-pressed="true" data-theme-btn="light">浅色</button>
+    <button aria-pressed="false" data-theme-btn="dark">深色</button>
+  </div>
+</div>
+<nav class="nav" aria-label="原型页面">
+  <a href="#p-env" aria-current="page">环境与运行时</a>
+  <a href="#p-runtime">运行时项目与进程守护</a>
+  <a href="#p-files">文件管理</a>
+</nav>
+
+<!-- ============ 页面一：环境与运行时（Env 页扩展：B1-1/2/3） ============ -->
+<main id="p-env" class="page">
+  <div class="page-head">
+    <h1>环境与运行时</h1>
+    <span class="sub">承接 FR-B1-1 Web服务器管理 / FR-B1-2 PHP多版本与扩展 / FR-B1-3 phpMyAdmin 集成 · 承接页：既有 Env 页页内扩展</span>
+  </div>
+
+  <div class="card" data-state="normal">
+    <h2>Web 服务器管理 <span class="badge">FR-B1-1</span></h2>
+    <table>
+      <thead><tr><th>软件</th><th>版本</th><th>状态</th><th>已运行</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="st-dot st-run"></span>Nginx</td><td class="mono">1.24.0</td><td><span class="tag-ok">运行中</span></td><td class="muted">3 天 14 小时</td>
+          <td><button class="btn sm">重载</button> <button class="btn sm">停止</button> <button class="btn sm">配置校验</button> <button class="btn sm">切换版本</button></td>
+        </tr>
+        <tr>
+          <td><span class="st-dot st-stop"></span>Apache</td><td class="mono">2.4.58</td><td><span class="muted">未安装</span></td><td class="muted">—</td>
+          <td><button class="btn sm primary">安装</button></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="muted" style="margin-top:8px">配置校验 = nginx -t 实时回显；版本切换前自动备份当前配置。</p>
+  </div>
+
+  <div class="card" data-state="normal">
+    <h2>PHP 多版本与扩展 <span class="badge">FR-B1-2</span></h2>
+    <table>
+      <thead><tr><th>版本</th><th>状态</th><th>扩展数</th><th>fpm</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">8.3.7</td><td><span class="tag-ok">运行中</span></td><td>23</td><td class="mono">active</td><td><button class="btn sm">扩展管理</button> <button class="btn sm">设为默认</button> <button class="btn sm">卸载</button></td></tr>
+        <tr><td class="mono">8.2.14</td><td><span class="tag-ok">运行中</span></td><td>21</td><td class="mono">active</td><td><button class="btn sm">扩展管理</button> <button class="btn sm">设为默认</button> <button class="btn sm">卸载</button></td></tr>
+        <tr><td class="mono">7.4.33</td><td><span class="tag-warn">已停止</span></td><td>18</td><td class="mono">stopped</td><td><button class="btn sm">启动</button> <button class="btn sm">扩展管理</button> <button class="btn sm danger">卸载</button></td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top:12px;padding:12px;background:var(--fill2);border-radius:var(--r)">
+      <p style="font-weight:600;margin-bottom:8px">8.3.7 扩展管理 <span class="muted">（点「扩展管理」展开的弹窗内区）</span></p>
+      <p style="margin:4px 0"><span class="tag-ok">opcache</span> <span class="tag-ok">redis</span> <span class="tag-ok">zip</span> <span class="tag-ok">pdo_mysql</span> <span class="tag-ok">curl</span> <span class="tag-ok">mbstring</span> <span class="tag-warn">imap 未安装</span> <span class="tag-warn">pgsql 未安装</span></p>
+      <p class="muted">未安装扩展点即装，安装进度与日志实时回显；卸载需二次确认。</p>
+    </div>
+  </div>
+
+  <div class="card" data-state="normal">
+    <h2>phpMyAdmin <span class="badge">FR-B1-3</span></h2>
+    <p style="margin-bottom:8px"><span class="tag-ok">已安装 5.2.1</span>　<span class="muted mono">访问路径 /phpmyadmin · 仅限本机与管理员白名单 IP</span></p>
+    <p><button class="btn primary">打开 phpMyAdmin</button> <button class="btn">升级</button> <button class="btn danger">卸载</button></p>
+    <p class="muted" style="margin-top:8px">数据库页（册三）提供同款入口；两处指向同一安装实例，单一真相。</p>
+  </div>
+
+  <div class="card hidden" data-state="empty">
+    <h2>Web 服务器管理 <span class="badge">FR-B1-1 · 空态</span></h2>
+    <div class="state-box"><div class="big">📦</div><p>尚未安装任何 Web 服务器</p><p class="muted">安装 Nginx 或 Apache 后在此管理启停与版本</p><p style="margin-top:12px"><button class="btn primary">安装 Nginx</button> <button class="btn">安装 Apache</button></p></div>
+  </div>
+  <div class="card hidden" data-state="loading">
+    <h2>PHP 多版本 <span class="badge">FR-B1-2 · 加载态</span></h2>
+    <div class="state-box"><span class="spin"></span><p style="margin-top:8px">正在检测已安装的 PHP 版本与扩展…</p></div>
+  </div>
+  <div class="card hidden" data-state="error">
+    <h2>phpMyAdmin <span class="badge">FR-B1-3 · 失败态</span></h2>
+    <div class="state-box"><div class="big">⚠️</div><p>安装失败：依赖 php8.3-fpm 未就绪</p><p class="muted">可重试或查看安装日志定位</p><p style="margin-top:12px"><button class="btn primary">重试</button> <button class="btn">查看日志</button></p></div>
+  </div>
+
+  <div class="spec">
+    <h2>验收规格（随稿走 · 本页）</h2>
+    <ul>
+      <li>颜色语义令牌：页面底 <code>fill2</code>、卡片 <code>card</code>=纯白、主按钮 <code>azure</code>、成功 <code>cin/cinw</code>、警示 <code>gold/goldw</code>、危险 <code>danger/dangerw</code>、分隔线 <code>line</code>；无内联 hex。</li>
+      <li>字号档位：页题 20 / 卡题 16 / 正文 14 / 辅助 12；间距 8/12/16/24 全落 4/8 网格。</li>
+      <li>四态：按钮 hover 描边 azure、active 底 fill、disabled 灰；焦点态键盘 Tab 2px 描边可达。</li>
+      <li>状态齐备：本页含 正常/空/加载/失败 四态演示（右上切换器）；深/浅两主题（主题切换器）。</li>
+      <li>需求覆盖：FR-B1-1（Web 服务器表）、FR-B1-2（PHP 多版本+扩展+fpm 弹窗）、FR-B1-3（phpMyAdmin 入口）逐条在场。</li>
+    </ul>
+  </div>
+</main>
+
+<!-- ============ 页面二：运行时项目与进程守护（新页 runtime：B1-4/7、B9-3） ============ -->
+<main id="p-runtime" class="page hidden">
+  <div class="page-head">
+    <h1>运行时项目与进程守护</h1>
+    <span class="sub">承接 FR-B1-4 运行时项目管理 / FR-B1-7 通用进程托管 / FR-B9-3 进程守护 · 新页 runtime</span>
+  </div>
+  <div class="card" data-state="normal">
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true">项目列表</button>
+      <button role="tab" aria-selected="false">进程守护</button>
+    </div>
+    <table>
+      <thead><tr><th>项目</th><th>类型</th><th>启动文件</th><th>端口</th><th>状态</th><th>开机自启</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr><td>demo-api</td><td><span class="tag-ok">Node</span></td><td class="mono">/www/wwwroot/demo-api/dist/main.js</td><td class="mono">3000</td><td><span class="tag-ok">运行中</span></td><td><span class="tag-ok">已开启</span></td><td><button class="btn sm">重启</button> <button class="btn sm">日志</button> <button class="btn sm">负载方案</button> <button class="btn sm danger">停止</button></td></tr>
+        <tr><td>legacy-billing</td><td><span class="tag-warn">Java</span></td><td class="mono">/opt/billing/billing.jar</td><td class="mono">8080</td><td><span class="tag-ok">运行中</span></td><td><span class="muted">未开启</span></td><td><button class="btn sm">重启</button> <button class="btn sm">日志</button> <button class="btn sm">负载方案</button> <button class="btn sm danger">停止</button></td></tr>
+        <tr><td>report-worker</td><td><span class="tag-ok">Python</span></td><td class="mono">/opt/report/worker.py</td><td class="muted">—</td><td><span class="tag-danger">异常退出</span></td><td><span class="tag-ok">已开启</span></td><td><button class="btn sm primary">拉起</button> <button class="btn sm">日志</button> <button class="btn sm">负载方案</button></td></tr>
+        <tr><td>sync-tool</td><td><span class="tag-ok">Go</span></td><td class="mono">/usr/local/bin/sync-tool</td><td class="muted">—</td><td><span class="tag-ok">运行中</span></td><td><span class="muted">未开启</span></td><td><button class="btn sm">重启</button> <button class="btn sm">日志</button> <button class="btn sm danger">停止</button></td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:12px"><button class="btn primary">＋ 添加项目</button> <span class="muted">支持 Java / Node / Go / Python / .NET；填启动文件与端口即可，负载方案可选「守护拉起 / 崩溃告警 / 自动重启」</span></p>
+  </div>
+  <div class="card hidden" data-state="empty">
+    <h2>运行时项目 <span class="badge">空态</span></h2>
+    <div class="state-box"><div class="big">🚀</div><p>还没有运行时项目</p><p class="muted">添加 Java/Node/Go/Python/.NET 项目后在此统一启停与守护</p><p style="margin-top:12px"><button class="btn primary">＋ 添加项目</button></p></div>
+  </div>
+  <div class="card hidden" data-state="loading">
+    <h2>运行时项目 <span class="badge">加载态</span></h2>
+    <div class="state-box"><span class="spin"></span><p style="margin-top:8px">正在读取项目与进程状态…</p></div>
+  </div>
+  <div class="card hidden" data-state="error">
+    <h2>运行时项目 <span class="badge">失败态</span></h2>
+    <div class="state-box"><div class="big">⚠️</div><p>读取失败：节点连接中断</p><p style="margin-top:12px"><button class="btn primary">重连</button></p></div>
+  </div>
+  <div class="spec">
+    <h2>验收规格（随稿走 · 本页）</h2>
+    <ul>
+      <li>令牌：状态点 运行<code>cin</code>/停止<code>ink3</code>/异常<code>danger</code>；标签底 <code>cinw/goldw</code>；表格线 <code>line</code>。</li>
+      <li>字号：页题 20 / 表头 12 / 正文 14；行高 40px 落 8 网格。</li>
+      <li>四态+空/加载/失败齐备（切换器）；「拉起」按钮为异常退出行专属主操作。</li>
+      <li>需求覆盖：FR-B1-4（项目列表/启停/自启/日志/负载方案）、FR-B1-7+FR-B9-3（进程守护：异常退出自动拉起口径在场）。</li>
+    </ul>
+  </div>
+</main>
+
+<!-- ============ 页面三：文件管理（Files 页扩展：B4-1~6、B7-2） ============ -->
+<main id="p-files" class="page hidden">
+  <div class="page-head">
+    <h1>文件管理</h1>
+    <span class="sub">承接 FR-B4-1 上传下载 / FR-B4-2 回收站 / FR-B4-3 搜索 / FR-B4-4 外链分享 / FR-B4-5 批量上传 / FR-B4-6 编辑器增强 / FR-B7-2 SFTP 连接 · 承接页：既有 Files 页页内扩展</span>
+  </div>
+  <div class="card" data-state="normal">
+    <p style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <button class="btn primary">⬆ 上传文件</button>
+      <button class="btn">⬇ 下载选中</button>
+      <input type="search" placeholder="按文件名或内容搜索…" style="flex:1;min-width:200px;padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)">
+      <button class="btn">🗑 回收站 <span class="tag-warn">3</span></button>
+      <button class="btn" id="btn-sftp">🔗 SFTP 连接</button>
+    </p>
+    <p class="muted" style="margin-bottom:8px">搜索双模式：默认按文件名；输入以引号开头（如 "timeout）自动切换为内容全文检索，结果高亮命中片段。</p>
+    <table>
+      <thead><tr><th><input type="checkbox" aria-label="全选"></th><th>文件名</th><th>大小</th><th>修改时间</th><th>权限</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr><td><input type="checkbox" aria-label="选中 wwwroot"></td><td>📁 wwwroot</td><td class="muted">—</td><td class="muted">2026-11-28 18:42</td><td class="mono">755</td><td><button class="btn sm">分享</button> <button class="btn sm">重命名</button></td></tr>
+        <tr><td><input type="checkbox" aria-label="选中 nginx.conf"></td><td>📄 nginx.conf</td><td>3.2 KB</td><td class="muted">2026-11-28 21:07</td><td class="mono">644</td><td><button class="btn sm">编辑</button> <button class="btn sm">分享</button> <button class="btn sm">下载</button> <button class="btn sm danger">删除</button></td></tr>
+        <tr><td><input type="checkbox" aria-label="选中 backup-1128.tar.gz"></td><td>📦 backup-1128.tar.gz</td><td>412 MB</td><td class="muted">2026-11-28 03:00</td><td class="mono">600</td><td><button class="btn sm">下载</button> <button class="btn sm">分享</button> <button class="btn sm danger">删除</button></td></tr>
+        <tr><td><input type="checkbox" aria-label="选中 README.md"></td><td>📝 README.md</td><td>1.8 KB</td><td class="muted">2026-11-27 16:20</td><td class="mono">644</td><td><button class="btn sm">编辑</button> <button class="btn sm">分享</button> <button class="btn sm danger">删除</button></td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top:16px;padding:12px;background:var(--fill2);border-radius:var(--r)">
+      <p style="font-weight:600;margin-bottom:8px">上传队列 <span class="muted">（FR-B4-5 批量上传 · 断点续传）</span></p>
+      <div class="uprow"><span class="mono">site-backup.zip</span><div class="bar"><i style="width:68%"></i></div><span class="muted">68% · 2.1/3.1 MB</span><button class="btn sm">暂停</button></div>
+      <div class="uprow"><span class="mono">logo.png</span><div class="bar"><i style="width:100%;background:var(--cin)"></i></div><span class="tag-ok">已完成</span></div>
+      <div class="uprow"><span class="mono">dump.sql</span><div class="bar"><i style="width:30%;background:var(--gold)"></i></div><span class="tag-warn">已暂停 · 断点已存</span><button class="btn sm">继续</button></div>
+    </div>
+    <div style="margin-top:16px;padding:12px;background:var(--fill2);border-radius:var(--r)">
+      <p style="font-weight:600;margin-bottom:8px">在线编辑 · README.md <span class="muted">（FR-B4-6 编辑器增强 · 大文本分块加载 + Markdown 实时预览）</span></p>
+      <div class="editor">
+        <textarea aria-label="Markdown 源码"># demo-site
+
+## 部署说明
+- 环境要求：PHP 8.3 / MySQL 8.0
+- 启动：`systemctl start php8.3-fpm`
+
+> 由 TaoOps 面板在线编辑</textarea>
+        <div class="preview"><h3>demo-site</h3><ul><li>环境要求：PHP 8.3 / MySQL 8.0</li><li>启动：<code class="mono">systemctl start php8.3-fpm</code></li></ul><p>由 TaoOps 面板在线编辑</p></div>
+      </div>
+      <p class="muted" style="margin-top:8px">超过 5 MB 的文件自动分块加载，仅加载可视区域；保存前自动备份原文件。</p>
+    </div>
+    <div style="margin-top:16px;padding:12px;background:var(--fill2);border-radius:var(--r)">
+      <p style="font-weight:600;margin-bottom:8px">外链分享 <span class="muted">（FR-B4-4 · 本地生成，不经第三方）</span></p>
+      <p class="mono" style="background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:8px 12px">https://panel.taoops.local/s/8fK2xQ · 有效期 24 小时 · 下载次数上限 50</p>
+      <p class="muted" style="margin-top:4px">到期自动失效；可随时在「分享记录」中撤销。</p>
+    </div>
+    <div style="margin-top:16px;padding:12px;background:var(--fill2);border-radius:var(--r)">
+      <p style="font-weight:600;margin-bottom:8px">回收站 <span class="muted">（FR-B4-2 · 点「回收站」进入）</span></p>
+      <table>
+        <thead><tr><th>原路径</th><th>删除时间</th><th>剩余保留</th><th>操作</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">/www/wwwroot/old-site/config.php</td><td class="muted">2026-11-27 09:15</td><td class="muted">13 天</td><td><button class="btn sm">恢复</button> <button class="btn sm danger">彻底删除</button></td></tr>
+          <tr><td class="mono">/tmp/debug.log</td><td class="muted">2026-11-26 22:40</td><td class="muted">12 天</td><td><button class="btn sm">恢复</button> <button class="btn sm danger">彻底删除</button></td></tr>
+        </tbody>
+      </table>
+      <p class="muted" style="margin-top:8px">回收站保留 15 天后自动清空；彻底删除需二次确认且不可恢复。</p>
+    </div>
+  </div>
+  <div class="card hidden" data-state="empty">
+    <h2>文件列表 <span class="badge">空态</span></h2>
+    <div class="state-box"><div class="big">🗂</div><p>此目录为空</p><p class="muted">上传文件或切换到其他目录</p><p style="margin-top:12px"><button class="btn primary">⬆ 上传文件</button></p></div>
+  </div>
+  <div class="card hidden" data-state="loading">
+    <h2>文件列表 <span class="badge">加载态</span></h2>
+    <div class="state-box"><span class="spin"></span><p style="margin-top:8px">正在读取目录…</p></div>
+  </div>
+  <div class="card hidden" data-state="error">
+    <h2>文件列表 <span class="badge">失败态</span></h2>
+    <div class="state-box"><div class="big">⚠️</div><p>读取失败：权限不足（当前账号无该目录读权限）</p><p style="margin-top:12px"><button class="btn primary">切换账号</button></p></div>
+  </div>
+  <div class="spec">
+    <h2>验收规格（随稿走 · 本页）</h2>
+    <ul>
+      <li>令牌：主按钮 <code>azure</code>、成功进度 <code>cin</code>、暂停 <code>gold</code>、删除 <code>danger</code>、面板底 <code>fill2</code>。</li>
+      <li>字号：页题 20 / 正文 14 / 辅助 12；上传行高 40px、表格行高 40px，落 8 网格。</li>
+      <li>四态+空/加载/失败齐备（切换器）；上传队列含 进行中/完成/暂停三态真实演示。</li>
+      <li>SFTP 弹窗（FR-B7-2）：点工具条「SFTP 连接」演示，字段齐备见弹窗规格。</li>
+      <li>需求覆盖：FR-B4-1（上传下载）、B4-2（回收站：保留期+恢复+彻底删除）、B4-3（搜索双模式）、B4-4（外链：有效期+次数上限+撤销）、B4-5（批量队列断点续传）、B4-6（大文本分块+MD 预览）、B7-2（SFTP 连接弹窗）逐条在场。</li>
+    </ul>
+  </div>
+</main>
+
+<!-- ============ SFTP 连接弹窗（FR-B7-2） ============ -->
+<div class="modal-mask hidden" id="m-sftp">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="sftp-title">
+    <h3 id="sftp-title">SFTP 连接 <span class="muted">FR-B7-2</span></h3>
+    <div class="field"><label for="sftp-host">主机地址</label><input id="sftp-host" value="192.168.1.20"></div>
+    <div class="field"><label for="sftp-port">端口</label><input id="sftp-port" value="22"></div>
+    <div class="field"><label for="sftp-user">用户名</label><input id="sftp-user" value="root"></div>
+    <div class="field"><label for="sftp-auth">认证方式</label><select id="sftp-auth"><option>密码</option><option selected>私钥</option></select></div>
+    <div class="field"><label for="sftp-key">私钥路径</label><input id="sftp-key" value="~/.ssh/id_ed25519"></div>
+    <p style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+      <button class="btn" onclick="document.getElementById('m-sftp').classList.add('hidden')">取消</button>
+      <button class="btn primary" onclick="document.getElementById('m-sftp').classList.add('hidden')">测试连接</button>
+      <button class="btn primary" onclick="document.getElementById('m-sftp').classList.add('hidden')">保存并连接</button>
+    </p>
+    <p class="muted" style="margin-top:8px">连接成功后远端目录以只读标签挂入文件列表；测试连接超时 5 秒并给出可读错误。</p>
+  </div>
+</div>
+
+<script>
+// 页面切换
+document.querySelectorAll('.nav a').forEach(a=>{
+  a.addEventListener('click',e=>{
+    e.preventDefault();
+    document.querySelectorAll('.nav a').forEach(x=>x.removeAttribute('aria-current'));
+    a.setAttribute('aria-current','page');
+    document.querySelectorAll('main').forEach(m=>m.classList.add('hidden'));
+    document.querySelector(a.getAttribute('href')).classList.remove('hidden');
+  });
+});
+// 状态演示切换
+const cards = document.querySelectorAll('.card[data-state]');
+function setState(st){
+  document.querySelectorAll('.states button[data-st]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.st===st)));
+  cards.forEach(c=>c.classList.toggle('hidden', c.dataset.state!==st));
+}
+document.querySelectorAll('.states button[data-st]').forEach(b=>b.addEventListener('click',()=>setState(b.dataset.st)));
+// 主题切换（深/浅两主题取证）
+document.querySelectorAll('.states button[data-theme-btn]').forEach(b=>b.addEventListener('click',()=>{
+  const t=b.dataset.themeBtn;
+  document.documentElement.setAttribute('data-theme', t==='dark'?'dark':'light');
+  document.querySelectorAll('.states button[data-theme-btn]').forEach(x=>x.setAttribute('aria-pressed', String(x.dataset.themeBtn===t)));
+}));
+// SFTP 弹窗
+document.getElementById('btn-sftp').addEventListener('click',()=>document.getElementById('m-sftp').classList.remove('hidden'));
+</script>
+</body>
+</html>

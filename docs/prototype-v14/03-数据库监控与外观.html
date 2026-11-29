@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaoOps v1.4 原型 · 册三 数据库监控与外观</title>
+<!--
+原型准入信息：册三 v1.0 —— 既有 db 页扩展（B1-3 phpMyAdmin 入口 / B2-1 多数据库类型选择器含 SQLite 库文件管理口径
+/ B2-2 binlog 增量备份+时间点恢复 / B2-3 配额+告警）+ 既有 monitor 页扩展（B8-1 趋势 tab / B8-2 日报 tab）
++ 既有 dash 页扩展（B10-3 主题定制弹窗，非独立页）。
+令牌、字号档、状态切换器、深浅主题与册一一致。
+-->
+<style>
+:root{
+  --paper:#FFFFFF; --card:#FFFFFF; --ink:#1F2329; --ink2:#4E5969; --ink3:#86909C;
+  --azure:#165DFF; --deep:#0E42D2; --cin:#00B42A; --cinw:#E8FFEA;
+  --danger:#F53F3F; --dangerw:#FFECE8; --gold:#D25F00; --goldw:#FFF3E8;
+  --line:#E5E6EB; --fill:#F2F3F5; --fill2:#F7F8FA;
+  --fs32:32px; --fs24:24px; --fs20:20px; --fs16:16px; --fs14:14px; --fs12:12px;
+  --r:6px; --r-lg:10px;
+}
+html[data-theme="dark"]{
+  --paper:#111318; --card:#1A1D24; --ink:#E8EAED; --ink2:#A8B0BC; --ink3:#6B7280;
+  --azure:#4080FF; --deep:#165DFF; --cin:#23C343; --cinw:#0F2E1B;
+  --danger:#F76560; --dangerw:#3A1210; --gold:#F7A552; --goldw:#37230E;
+  --line:#33363D; --fill:#26282E; --fill2:#1E2026;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--fill2);color:var(--ink);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-size:var(--fs14);line-height:1.6}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit}
+:focus-visible{outline:2px solid var(--azure);outline-offset:2px}
+.proto-bar{background:var(--ink);color:var(--paper);padding:10px 24px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.proto-bar b{font-size:var(--fs14);font-weight:600}
+.proto-bar .tag{font-size:var(--fs12);background:rgba(128,128,128,.25);padding:2px 8px;border-radius:4px}
+.proto-bar .states{margin-left:auto;display:flex;gap:6px;align-items:center;font-size:var(--fs12);flex-wrap:wrap}
+.proto-bar .states button{background:rgba(128,128,128,.25);border:1px solid rgba(128,128,128,.5);color:inherit;border-radius:4px;padding:3px 10px;font-size:var(--fs12)}
+.proto-bar .states button[aria-pressed="true"]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.nav{background:var(--paper);border-bottom:1px solid var(--line);padding:0 24px;display:flex;gap:4px;overflow-x:auto}
+.nav a{display:block;padding:10px 16px;color:var(--ink2);text-decoration:none;font-size:var(--fs14);border-bottom:2px solid transparent;white-space:nowrap}
+.nav a[aria-current="page"]{color:var(--azure);border-bottom-color:var(--azure);font-weight:600}
+.page{max-width:1200px;margin:0 auto;padding:24px}
+.page-head{display:flex;align-items:baseline;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.page-head h1{font-size:var(--fs20);font-weight:600}
+.page-head .sub{font-size:var(--fs12);color:var(--ink3)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;margin-bottom:16px}
+.card h2{font-size:var(--fs16);font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.card h2 .badge{font-size:var(--fs12);font-weight:400;color:var(--azure);background:var(--fill);border-radius:4px;padding:1px 8px}
+.btn{border:1px solid var(--line);background:var(--paper);color:var(--ink2);border-radius:var(--r);padding:5px 14px;font-size:var(--fs14)}
+.btn:hover{border-color:var(--azure);color:var(--azure)}
+.btn:active{background:var(--fill)}
+.btn.primary{background:var(--azure);border-color:var(--azure);color:#fff}
+.btn.primary:hover{background:var(--deep)}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+.btn.sm{padding:2px 10px;font-size:var(--fs12)}
+.btn[disabled]{color:var(--ink3);background:var(--fill);border-color:var(--line);cursor:not-allowed}
+table{width:100%;border-collapse:collapse;font-size:var(--fs14)}
+th{text-align:left;color:var(--ink3);font-weight:400;font-size:var(--fs12);padding:8px;border-bottom:1px solid var(--line)}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+.st-dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.st-run{background:var(--cin)}.st-stop{background:var(--ink3)}.st-warn{background:var(--gold)}
+.tag-ok{color:var(--cin);background:var(--cinw);border-radius:4px;padding:1px 8px;font-size:var(--fs12)}
+.tag-warn{color:var(--gold);background:var(--goldw);border-radius:4px;padding:1px 8px;font-size:var(--fs12)}
+.tag-danger{color:var(--danger);background:var(--dangerw);border-radius:4px;padding:1px 8px;font-size:var(--fs12)}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.muted{color:var(--ink3);font-size:var(--fs12)}
+.tabs{display:flex;gap:20px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.tabs button{background:none;border:none;padding:8px 2px;font-size:var(--fs14);color:var(--ink2);border-bottom:2px solid transparent}
+.tabs button[aria-selected="true"]{color:var(--azure);border-bottom-color:var(--azure);font-weight:600}
+.state-box{border:1px dashed var(--line);border-radius:var(--r);padding:40px 16px;text-align:center;color:var(--ink3)}
+.state-box .big{font-size:var(--fs24);margin-bottom:8px}
+.spin{display:inline-block;width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--azure);border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.bar{flex:1;height:6px;background:var(--fill);border-radius:3px;overflow:hidden;min-width:120px}
+.bar i{display:block;height:100%;background:var(--azure);border-radius:3px}
+.bar i.warn{background:var(--gold)}.bar i.danger{background:var(--danger)}
+/* 趋势图（SVG，令牌取色） */
+.chart{width:100%;height:180px;background:var(--fill2);border:1px solid var(--line);border-radius:var(--r)}
+/* 弹窗 */
+.modal-mask{position:fixed;inset:0;background:rgba(31,35,41,.45);display:flex;align-items:center;justify-content:center;z-index:50}
+.modal{background:var(--card);border-radius:var(--r-lg);width:560px;max-width:92vw;padding:20px 24px;box-shadow:0 8px 32px rgba(0,0,0,.18)}
+.modal h3{font-size:var(--fs16);margin-bottom:12px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:var(--fs12);color:var(--ink2);margin-bottom:4px}
+.field input,.field select{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:var(--r);font-size:var(--fs14);background:var(--paper);color:var(--ink)}
+.swatch{display:inline-block;width:28px;height:28px;border-radius:6px;border:1px solid var(--line);margin-right:8px;vertical-align:middle}
+.swatch[aria-pressed="true"]{outline:2px solid var(--azure);outline-offset:2px}
+.spec{background:var(--ink);color:#D6D6D6;border-radius:var(--r-lg);padding:16px;margin-top:24px}
+.spec h2{color:var(--paper);font-size:var(--fs14);margin-bottom:8px}
+.spec code{color:#8CE99A}
+.spec li{margin:2px 0 2px 18px;font-size:var(--fs12)}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="proto-bar">
+  <b>TaoOps v1.4 原型</b><span class="tag">册三 · 数据库监控与外观</span><span class="tag">全套高保真 v1.0 · 状态齐备 · 规格随稿</span>
+  <div class="states" role="group" aria-label="状态与主题演示切换">
+    <span class="tag">状态：</span>
+    <button aria-pressed="true" data-st="normal">正常</button>
+    <button aria-pressed="false" data-st="empty">空态</button>
+    <button aria-pressed="false" data-st="loading">加载</button>
+    <button aria-pressed="false" data-st="error">失败</button>
+    <span class="tag">主题：</span>
+    <button aria-pressed="true" data-theme-btn="light">浅色</button>
+    <button aria-pressed="false" data-theme-btn="dark">深色</button>
+  </div>
+</div>
+<nav class="nav" aria-label="原型页面">
+  <a href="#p-db" aria-current="page">数据库</a>
+  <a href="#p-monitor">监控</a>
+  <a href="#p-dash">仪表盘</a>
+</nav>
+
+<!-- ============ 页面一：数据库（既有 db 页扩展：B1-3、B2-1、B2-2、B2-3） ============ -->
+<main id="p-db" class="page">
+  <div class="page-head">
+    <h1>数据库</h1>
+    <span class="sub">承接 FR-B1-3 phpMyAdmin 入口 / FR-B2-1 多数据库类型 / FR-B2-2 binlog 增量备份与时间点恢复 / FR-B2-3 配额与告警 · 承接页：既有 DB 页页内扩展</span>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>数据库类型 <span class="badge">FR-B2-1</span></h2>
+    <p style="margin-bottom:12px">数据库类型选择器：<button class="btn">MySQL</button><button class="btn">PostgreSQL</button><button class="btn">Redis</button><button class="btn primary">SQLite</button> <span class="muted">（选中 SQLite 时切换为库文件管理口径）</span></p>
+    <table>
+      <thead><tr><th>库名</th><th>大小</th><th>字符集</th><th>备份</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">demo_site.db</td><td>2.4 MB</td><td class="muted">UTF-8</td><td><span class="tag-ok">每日 03:00</span></td><td><button class="btn sm">备份</button> <button class="btn sm">恢复</button> <button class="btn sm">完整性检查</button> <button class="btn sm danger">删除</button></td></tr>
+        <tr><td class="mono">blog.db</td><td>860 KB</td><td class="muted">UTF-8</td><td><span class="muted">未配置</span></td><td><button class="btn sm">备份</button> <button class="btn sm">恢复</button> <button class="btn sm">完整性检查</button> <button class="btn sm danger">删除</button></td></tr>
+      </tbody>
+    </table>
+    <p class="muted" style="margin-top:8px">SQLite 为库文件管理口径：建/删库文件、备份恢复、PRAGMA integrity_check 完整性检查；无服务进程可装。</p>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>MySQL · binlog 增量备份与时间点恢复 <span class="badge">FR-B2-2</span></h2>
+    <p style="margin-bottom:8px"><span class="tag-ok">binlog 已开启</span>　<span class="muted mono">格式 ROW · 保留 7 天 · 当前位点 mysql-bin.000142:8842</span></p>
+    <table>
+      <thead><tr><th>增量备份</th><th>位点区间</th><th>大小</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr><td class="muted">2026-11-29 03:00 增量</td><td class="mono">000141:4 → 000142:8842</td><td>18 MB</td><td><button class="btn sm">下载</button> <button class="btn sm">校验</button></td></tr>
+        <tr><td class="muted">2026-11-28 03:00 增量</td><td class="mono">000139:2 → 000141:4</td><td>22 MB</td><td><button class="btn sm">下载</button> <button class="btn sm">校验</button></td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top:12px;padding:12px;background:var(--fill2);border-radius:var(--r)">
+      <p style="font-weight:600;margin-bottom:8px">时间点恢复向导</p>
+      <p style="margin:4px 0"><span class="muted">第 1 步</span> 选择基准备份：<button class="btn sm">全量 2026-11-29 03:00</button>　<span class="muted">第 2 步</span> 目标时间点：<input type="text" value="2026-11-29 14:32:00" style="padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)" aria-label="目标时间点">　<span class="muted">第 3 步</span> <button class="btn sm primary">预演（PITR 干跑）</button> <button class="btn sm primary">执行恢复</button></p>
+      <p class="muted" style="margin-top:8px">执行恢复前强制预演；恢复到临时库验证后由用户确认切换，全程记录操作日志。</p>
+    </div>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>配额与告警 <span class="badge">FR-B2-3</span></h2>
+    <table>
+      <thead><tr><th>实例</th><th>已用 / 配额</th><th>占用</th><th>告警阈值</th><th>状态</th></tr></thead>
+      <tbody>
+        <tr><td>MySQL 8.0</td><td class="mono">6.8 / 20 GB</td><td><div class="bar"><i style="width:34%"></i></div></td><td class="mono">80%</td><td><span class="tag-ok">正常</span></td></tr>
+        <tr><td>Redis 7.2</td><td class="mono">4.3 / 5 GB</td><td><div class="bar"><i class="warn" style="width:86%"></i></div></td><td class="mono">80%</td><td><span class="tag-warn">已触发告警</span></td></tr>
+      </tbody>
+    </table>
+    <p class="muted" style="margin-top:8px">超过阈值推送站内 + 已配置的消息渠道（册五 push 页）；配额可在实例编辑中调整。</p>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>phpMyAdmin <span class="badge">FR-B1-3</span></h2>
+    <p><button class="btn primary">打开 phpMyAdmin</button> <span class="muted mono">/phpmyadmin · 与环境页同款入口，指向同一安装实例</span></p>
+  </div>
+  <div class="card hidden" data-state="empty">
+    <h2>数据库 <span class="badge">空态</span></h2>
+    <div class="state-box"><div class="big">🗄</div><p>还没有数据库</p><p class="muted">选择类型后创建：MySQL / PostgreSQL / Redis / SQLite</p><p style="margin-top:12px"><button class="btn primary">＋ 创建数据库</button></p></div>
+  </div>
+  <div class="card hidden" data-state="loading">
+    <h2>数据库 <span class="badge">加载态</span></h2>
+    <div class="state-box"><span class="spin"></span><p style="margin-top:8px">正在读取实例与库列表…</p></div>
+  </div>
+  <div class="card hidden" data-state="error">
+    <h2>数据库 <span class="badge">失败态</span></h2>
+    <div class="state-box"><div class="big">⚠️</div><p>连接失败：MySQL 实例无响应（可能已停止）</p><p style="margin-top:12px"><button class="btn primary">启动实例</button> <button class="btn">查看日志</button></p></div>
+  </div>
+  <div class="spec">
+    <h2>验收规格（随稿走 · 本页）</h2>
+    <ul>
+      <li>令牌：类型选择器选中 <code>azure</code>、binlog 开启 <code>cin/cinw</code>、告警触发 <code>gold/goldw</code>、占用条 <code>azure/gold</code>。</li>
+      <li>字号：页题 20 / 卡题 16 / 正文 14 / 辅助 12；表格行高 40px 落 8 网格。</li>
+      <li>四态+空/加载/失败齐备（切换器）；深/浅两主题。</li>
+      <li>需求覆盖：FR-B1-3（phpMyAdmin 入口）、FR-B2-1（类型选择器+SQLite 库文件管理口径）、FR-B2-2（binlog 增量+PITR 三步向导+强制预演）、FR-B2-3（配额+阈值告警）逐条在场。</li>
+    </ul>
+  </div>
+</main>
+
+<!-- ============ 页面二：监控（既有 monitor 页扩展：B8-1、B8-2） ============ -->
+<main id="p-monitor" class="page hidden">
+  <div class="page-head">
+    <h1>监控</h1>
+    <span class="sub">承接 FR-B8-1 趋势监控 / FR-B8-2 日报 · 承接页：既有 Monitor 页页内扩展</span>
+  </div>
+  <div class="card" data-state="normal">
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true">趋势</button>
+      <button role="tab" aria-selected="false">日报</button>
+    </div>
+    <h2>资源趋势 <span class="badge">FR-B8-1</span></h2>
+    <p style="margin-bottom:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button class="btn sm">近 1 小时</button><button class="btn sm primary">近 24 小时</button><button class="btn sm">近 7 天</button><button class="btn sm">近 30 天</button>
+      <span class="muted">五曲线：CPU / 内存 / 磁盘 IO / 网络 ↓ / 网络 ↑</span>
+    </p>
+    <svg class="chart" viewBox="0 0 1000 180" role="img" aria-label="近 24 小时资源趋势五曲线示意">
+      <polyline points="0,120 100,116 200,110 300,104 400,98 500,90 600,86 700,92 800,100 900,108 1000,112" fill="none" stroke="var(--azure)" stroke-width="2"/>
+      <polyline points="0,140 100,138 200,132 300,130 400,124 500,120 600,118 700,116 800,114 900,112 1000,110" fill="none" stroke="var(--cin)" stroke-width="2"/>
+      <polyline points="0,150 100,148 200,146 300,144 400,142 500,140 600,138 700,136 800,134 900,132 1000,130" fill="none" stroke="var(--gold)" stroke-width="2"/>
+      <polyline points="0,160 100,158 200,152 300,148 400,150 500,144 600,146 700,140 800,142 900,138 1000,136" fill="none" stroke="var(--danger)" stroke-width="2"/>
+      <polyline points="0,166 100,164 200,162 300,160 400,158 500,156 600,154 700,152 800,150 900,148 1000,146" fill="none" stroke="var(--ink3)" stroke-width="2"/>
+    </svg>
+    <p class="muted" style="margin-top:8px">图例：— CPU（azure）· — 内存（cin）· — 磁盘 IO（gold）· — 网络 ↓（danger）· — 网络 ↑（ink3）；悬停显示逐点数值。</p>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>每日汇总日报 <span class="badge">FR-B8-2</span></h2>
+    <table>
+      <thead><tr><th>日期</th><th>CPU 峰值</th><th>内存峰值</th><th>异常事件</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr><td>2026-11-29</td><td class="mono">71%（14:20）</td><td class="mono">86%（03:10 备份窗口）</td><td><span class="tag-warn">2 项：Redis 配额告警 / report-worker 异常退出</span></td><td><button class="btn sm">查看详情</button> <button class="btn sm">导出</button></td></tr>
+        <tr><td>2026-11-28</td><td class="mono">48%（11:02）</td><td class="mono">64%</td><td><span class="tag-ok">无异常</span></td><td><button class="btn sm">查看详情</button> <button class="btn sm">导出</button></td></tr>
+        <tr><td>2026-11-27</td><td class="mono">92%（09:41）</td><td class="mono">78%</td><td><span class="tag-danger">1 项：CPU 持续高于 90% 达 12 分钟</span></td><td><button class="btn sm">查看详情</button> <button class="btn sm">导出</button></td></tr>
+      </tbody>
+    </table>
+    <p class="muted" style="margin-top:8px">日报每日 00:30 自动生成并归档；异常事件在列表中标注并可跳转到对应时间点的趋势曲线。</p>
+  </div>
+  <div class="card hidden" data-state="empty">
+    <h2>监控 <span class="badge">空态</span></h2>
+    <div class="state-box"><div class="big">📈</div><p>暂无监控数据</p><p class="muted">采集器启动 5 分钟后开始出图</p></div>
+  </div>
+  <div class="card hidden" data-state="loading">
+    <h2>监控 <span class="badge">加载态</span></h2>
+    <div class="state-box"><span class="spin"></span><p style="margin-top:8px">正在拉取趋势数据…</p></div>
+  </div>
+  <div class="card hidden" data-state="error">
+    <h2>监控 <span class="badge">失败态</span></h2>
+    <div class="state-box"><div class="big">⚠️</div><p>读取失败：时序库写入延迟过高</p><p style="margin-top:12px"><button class="btn primary">重试</button> <button class="btn">查看采集器状态</button></p></div>
+  </div>
+  <div class="spec">
+    <h2>验收规格（随稿走 · 本页）</h2>
+    <ul>
+      <li>令牌：五曲线取 <code>azure/cin/gold/danger/ink3</code>；异常标注 <code>gold/goldw</code> 与 <code>danger/dangerw</code>；图底 <code>fill2</code>。</li>
+      <li>字号：页题 20 / 卡题 16 / 正文 14 / 辅助 12；时间范围按钮高 28px 落 4 网格。</li>
+      <li>四态+空/加载/失败齐备（切换器）；深/浅两主题。</li>
+      <li>需求覆盖：FR-B8-1（趋势 tab：五曲线+四档时间范围）、FR-B8-2（日报 tab：每日汇总+异常标注+导出）逐条在场。</li>
+    </ul>
+  </div>
+</main>
+
+<!-- ============ 页面三：仪表盘（既有 dash 页扩展：B10-3 主题定制弹窗，非独立页） ============ -->
+<main id="p-dash" class="page hidden">
+  <div class="page-head">
+    <h1>仪表盘</h1>
+    <span class="sub">承接 FR-B10-3 主题定制 · 承接页：既有 Dash 页设置入口弹窗（非独立页）</span>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>概览 <span class="badge">既有能力</span></h2>
+    <p style="display:flex;gap:16px;flex-wrap:wrap">
+      <span>站点 <strong>6</strong></span><span>运行时项目 <strong>4</strong></span><span>数据库 <strong>3</strong></span><span>今日请求 <strong class="mono">128,432</strong></span>
+    </p>
+    <p style="margin-top:16px"><button class="btn primary" id="btn-theme">🎨 主题定制</button> <span class="muted">FR-B10-3 · 入口在本页设置区，弹窗承载，非独立页</span></p>
+  </div>
+  <div class="card hidden" data-state="empty">
+    <h2>概览 <span class="badge">空态</span></h2>
+    <div class="state-box"><div class="big">🏠</div><p>暂无站点与项目数据</p><p class="muted">创建站点或运行时项目后此处展示概览</p></div>
+  </div>
+  <div class="card hidden" data-state="loading">
+    <h2>概览 <span class="badge">加载态</span></h2>
+    <div class="state-box"><span class="spin"></span><p style="margin-top:8px">正在汇总…</p></div>
+  </div>
+  <div class="card hidden" data-state="error">
+    <h2>概览 <span class="badge">失败态</span></h2>
+    <div class="state-box"><div class="big">⚠️</div><p>汇总读取失败</p><p style="margin-top:12px"><button class="btn primary">重试</button></p></div>
+  </div>
+  <div class="spec">
+    <h2>验收规格（随稿走 · 本页）</h2>
+    <ul>
+      <li>令牌：弹窗内色板仅列令牌名（azure/cin/gold/danger/ink），不出现裸 hex；对比演示区用令牌成对展示。</li>
+      <li>字号：页题 20 / 弹窗题 16 / 正文 14 / 辅助 12。</li>
+      <li>四态+空/加载/失败齐备（切换器）；深/浅两主题。</li>
+      <li>需求覆盖：FR-B10-3（主题定制弹窗：主题色选择+暗色开关+两套主题对比预览）在场；弹窗非独立页，入口在 dash 页设置区。</li>
+    </ul>
+  </div>
+</main>
+
+<!-- ============ 主题定制弹窗（FR-B10-3） ============ -->
+<div class="modal-mask hidden" id="m-theme">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="theme-title">
+    <h3 id="theme-title">主题定制 <span class="muted">FR-B10-3</span></h3>
+    <div class="field">
+      <label>主题色（语义令牌）</label>
+      <button class="swatch" style="background:var(--azure)" aria-pressed="true" aria-label="主色 azure"></button>
+      <button class="swatch" style="background:var(--cin)" aria-pressed="false" aria-label="成功色 cin"></button>
+      <button class="swatch" style="background:var(--gold)" aria-pressed="false" aria-label="警示色 gold"></button>
+      <button class="swatch" style="background:var(--danger)" aria-pressed="false" aria-label="危险色 danger"></button>
+    </div>
+    <div class="field">
+      <label for="th-dark">暗色模式</label>
+      <select id="th-dark"><option>跟随系统</option><option>浅色</option><option>深色</option></select>
+    </div>
+    <div class="field">
+      <label>两套主题对比预览</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div style="border:1px solid var(--line);border-radius:var(--r);padding:12px;background:var(--fill2)">
+          <p class="muted" style="margin-bottom:8px">当前主题</p>
+          <button class="btn sm primary">主按钮</button> <button class="btn sm">次按钮</button>
+          <p style="margin-top:8px"><span class="tag-ok">成功</span> <span class="tag-warn">警示</span> <span class="tag-danger">危险</span></p>
+        </div>
+        <div style="border:1px solid var(--line);border-radius:var(--r);padding:12px;background:var(--fill2)">
+          <p class="muted" style="margin-bottom:8px">候选主题（切换色板实时预览）</p>
+          <button class="btn sm primary">主按钮</button> <button class="btn sm">次按钮</button>
+          <p style="margin-top:8px"><span class="tag-ok">成功</span> <span class="tag-warn">警示</span> <span class="tag-danger">危险</span></p>
+        </div>
+      </div>
+    </div>
+    <p style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+      <button class="btn" onclick="document.getElementById('m-theme').classList.add('hidden')">取消</button>
+      <button class="btn primary" onclick="document.getElementById('m-theme').classList.add('hidden')">保存</button>
+    </p>
+  </div>
+</div>
+
+<script>
+document.querySelectorAll('.nav a').forEach(a=>{
+  a.addEventListener('click',e=>{
+    e.preventDefault();
+    document.querySelectorAll('.nav a').forEach(x=>x.removeAttribute('aria-current'));
+    a.setAttribute('aria-current','page');
+    document.querySelectorAll('main').forEach(m=>m.classList.add('hidden'));
+    document.querySelector(a.getAttribute('href')).classList.remove('hidden');
+  });
+});
+const cards = document.querySelectorAll('.card[data-state]');
+function setState(st){
+  document.querySelectorAll('.states button[data-st]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.st===st)));
+  cards.forEach(c=>c.classList.toggle('hidden', c.dataset.state!==st));
+}
+document.querySelectorAll('.states button[data-st]').forEach(b=>b.addEventListener('click',()=>setState(b.dataset.st)));
+document.querySelectorAll('.states button[data-theme-btn]').forEach(b=>b.addEventListener('click',()=>{
+  const t=b.dataset.themeBtn;
+  document.documentElement.setAttribute('data-theme', t==='dark'?'dark':'light');
+  document.querySelectorAll('.states button[data-theme-btn]').forEach(x=>x.setAttribute('aria-pressed', String(x.dataset.themeBtn===t)));
+}));
+document.getElementById('btn-theme').addEventListener('click',()=>document.getElementById('m-theme').classList.remove('hidden'));
+</script>
+</body>
+</html>

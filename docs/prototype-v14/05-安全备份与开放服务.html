@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaoOps v1.4 原型 · 册五 安全备份与开放服务</title>
+<!--
+原型准入信息：册五 v1.0 —— 新页 sec-center（B5-1 加固 / B5-2 报告导出 / B5-3 违规词 / B5-4 WAF 细粒度 / B5-5 GEO 地区限制）
++ 新页 backup-cloud（B2-4 S3 备份目标 + FUSE 挂载）+ 新页 openapi（B10-2）+ 新页 mail（B11-1）
++ 既有 push 页扩展（B10-1 渠道扩展+模板变量编辑器）。
+令牌、字号档、状态切换器、深浅主题与册一一致。
+-->
+<style>
+:root{
+  --paper:#FFFFFF; --card:#FFFFFF; --ink:#1F2329; --ink2:#4E5969; --ink3:#86909C;
+  --azure:#165DFF; --deep:#0E42D2; --cin:#00B42A; --cinw:#E8FFEA;
+  --danger:#F53F3F; --dangerw:#FFECE8; --gold:#D25F00; --goldw:#FFF3E8;
+  --line:#E5E6EB; --fill:#F2F3F5; --fill2:#F7F8FA;
+  --fs32:32px; --fs24:24px; --fs20:20px; --fs16:16px; --fs14:14px; --fs12:12px;
+  --r:6px; --r-lg:10px;
+}
+html[data-theme="dark"]{
+  --paper:#111318; --card:#1A1D24; --ink:#E8EAED; --ink2:#A8B0BC; --ink3:#6B7280;
+  --azure:#4080FF; --deep:#165DFF; --cin:#23C343; --cinw:#0F2E1B;
+  --danger:#F76560; --dangerw:#3A1210; --gold:#F7A552; --goldw:#37230E;
+  --line:#33363D; --fill:#26282E; --fill2:#1E2026;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--fill2);color:var(--ink);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-size:var(--fs14);line-height:1.6}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit}
+:focus-visible{outline:2px solid var(--azure);outline-offset:2px}
+.proto-bar{background:var(--ink);color:var(--paper);padding:10px 24px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.proto-bar b{font-size:var(--fs14);font-weight:600}
+.proto-bar .tag{font-size:var(--fs12);background:rgba(128,128,128,.25);padding:2px 8px;border-radius:4px}
+.proto-bar .states{margin-left:auto;display:flex;gap:6px;align-items:center;font-size:var(--fs12);flex-wrap:wrap}
+.proto-bar .states button{background:rgba(128,128,128,.25);border:1px solid rgba(128,128,128,.5);color:inherit;border-radius:4px;padding:3px 10px;font-size:var(--fs12)}
+.proto-bar .states button[aria-pressed="true"]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.nav{background:var(--paper);border-bottom:1px solid var(--line);padding:0 24px;display:flex;gap:4px;overflow-x:auto}
+.nav a{display:block;padding:10px 16px;color:var(--ink2);text-decoration:none;font-size:var(--fs14);border-bottom:2px solid transparent;white-space:nowrap}
+.nav a[aria-current="page"]{color:var(--azure);border-bottom-color:var(--azure);font-weight:600}
+.page{max-width:1200px;margin:0 auto;padding:24px}
+.page-head{display:flex;align-items:baseline;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.page-head h1{font-size:var(--fs20);font-weight:600}
+.page-head .sub{font-size:var(--fs12);color:var(--ink3)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;margin-bottom:16px}
+.card h2{font-size:var(--fs16);font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.card h2 .badge{font-size:var(--fs12);font-weight:400;color:var(--azure);background:var(--fill);border-radius:4px;padding:1px 8px}
+.btn{border:1px solid var(--line);background:var(--paper);color:var(--ink2);border-radius:var(--r);padding:5px 14px;font-size:var(--fs14)}
+.btn:hover{border-color:var(--azure);color:var(--azure)}
+.btn:active{background:var(--fill)}
+.btn.primary{background:var(--azure);border-color:var(--azure);color:#fff}
+.btn.primary:hover{background:var(--deep)}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+.btn.sm{padding:2px 10px;font-size:var(--fs12)}
+.btn[disabled]{color:var(--ink3);background:var(--fill);border-color:var(--line);cursor:not-allowed}
+table{width:100%;border-collapse:collapse;font-size:var(--fs14)}
+th{text-align:left;color:var(--ink3);font-weight:400;font-size:var(--fs12);padding:8px;border-bottom:1px solid var(--line)}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+.st-dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.st-run{background:var(--cin)}.st-stop{background:var(--ink3)}.st-warn{background:var(--gold)}
+.tag-ok{color:var(--cin);background:var(--cinw);border-radius:4px;padding:1px 8px;font-size:var(--fs12)}
+.tag-warn{color:var(--gold);background:var(--goldw);border-radius:4px;padding:1px 8px;font-size:var(--fs12)}
+.tag-danger{color:var(--danger);background:var(--dangerw);border-radius:4px;padding:1px 8px;font-size:var(--fs12)}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.muted{color:var(--ink3);font-size:var(--fs12)}
+.tabs{display:flex;gap:20px;border-bottom:1px solid var(--line);margin-bottom:16px;flex-wrap:wrap}
+.tabs button{background:none;border:none;padding:8px 2px;font-size:var(--fs14);color:var(--ink2);border-bottom:2px solid transparent}
+.tabs button[aria-selected="true"]{color:var(--azure);border-bottom-color:var(--azure);font-weight:600}
+.state-box{border:1px dashed var(--line);border-radius:var(--r);padding:40px 16px;text-align:center;color:var(--ink3)}
+.state-box .big{font-size:var(--fs24);margin-bottom:8px}
+.spin{display:inline-block;width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--azure);border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:var(--fs12);color:var(--ink2);margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:var(--r);font-size:var(--fs14);background:var(--paper);color:var(--ink)}
+.bar{flex:1;height:6px;background:var(--fill);border-radius:3px;overflow:hidden;min-width:120px}
+.bar i{display:block;height:100%;background:var(--azure);border-radius:3px}
+.bar i.warn{background:var(--gold)}.bar i.danger{background:var(--danger)}
+.spec{background:var(--ink);color:#D6D6D6;border-radius:var(--r-lg);padding:16px;margin-top:24px}
+.spec h2{color:var(--paper);font-size:var(--fs14);margin-bottom:8px}
+.spec code{color:#8CE99A}
+.spec li{margin:2px 0 2px 18px;font-size:var(--fs12)}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="proto-bar">
+  <b>TaoOps v1.4 原型</b><span class="tag">册五 · 安全备份与开放服务</span><span class="tag">全套高保真 v1.0 · 状态齐备 · 规格随稿</span>
+  <div class="states" role="group" aria-label="状态与主题演示切换">
+    <span class="tag">状态：</span>
+    <button aria-pressed="true" data-st="normal">正常</button>
+    <button aria-pressed="false" data-st="empty">空态</button>
+    <button aria-pressed="false" data-st="loading">加载</button>
+    <button aria-pressed="false" data-st="error">失败</button>
+    <span class="tag">主题：</span>
+    <button aria-pressed="true" data-theme-btn="light">浅色</button>
+    <button aria-pressed="false" data-theme-btn="dark">深色</button>
+  </div>
+</div>
+<nav class="nav" aria-label="原型页面">
+  <a href="#p-sec" aria-current="page">安全中心</a>
+  <a href="#p-backup">云端备份</a>
+  <a href="#p-openapi">开放 API</a>
+  <a href="#p-mail">邮件服务</a>
+  <a href="#p-push">消息推送</a>
+</nav>
+
+<!-- ============ 页面一：安全中心（新页 sec-center：B5-1~5） ============ -->
+<main id="p-sec" class="page">
+  <div class="page-head">
+    <h1>安全中心</h1>
+    <span class="sub">承接 FR-B5-1 安全加固 / FR-B5-2 报告导出 / FR-B5-3 违规词检测 / FR-B5-4 WAF 细粒度 / FR-B5-5 GEO 地区限制 · 新页 sec-center</span>
+  </div>
+  <div class="card" data-state="normal">
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true">加固</button>
+      <button role="tab" aria-selected="false">WAF</button>
+      <button role="tab" aria-selected="false">违规词</button>
+      <button role="tab" aria-selected="false">地区限制</button>
+      <button role="tab" aria-selected="false">报告</button>
+    </div>
+    <h2>安全加固 <span class="badge">FR-B5-1</span></h2>
+    <table>
+      <thead><tr><th>检查项</th><th>结果</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr><td>SSH 端口默认 22</td><td><span class="tag-warn">建议修改</span></td><td><button class="btn sm primary">一键加固</button></td></tr>
+        <tr><td>防火墙未放行多余端口</td><td><span class="tag-ok">通过</span></td><td class="muted">—</td></tr>
+        <tr><td>root 远程登录已禁用</td><td><span class="tag-ok">通过</span></td><td class="muted">—</td></tr>
+        <tr><td>失败登录锁定（5 次锁定 10 分钟）</td><td><span class="tag-ok">已开启</span></td><td><button class="btn sm">调整</button></td></tr>
+      </tbody>
+    </table>
+    <p class="muted" style="margin-top:8px">一键加固逐项执行并回显结果；涉及远程连接的项先确认不会断开当前会话。</p>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>WAF 细粒度规则 <span class="badge">FR-B5-4</span></h2>
+    <table>
+      <thead><tr><th>规则</th><th>作用对象</th><th>动作</th><th>近 24h 拦截</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr><td>SQL 注入拦截</td><td>全部站点</td><td><span class="tag-danger">阻断</span></td><td class="mono">1,204</td><td><button class="btn sm">编辑</button> <button class="btn sm">停用</button></td></tr>
+        <tr><td>路径扫描拦截</td><td>全部站点</td><td><span class="tag-danger">阻断</span></td><td class="mono">317</td><td><button class="btn sm">编辑</button> <button class="btn sm">停用</button></td></tr>
+        <tr><td>登录接口限速</td><td class="mono">demo.taoops.local/wp-login.php</td><td><span class="tag-warn">限速 5 次/分</span></td><td class="mono">42</td><td><button class="btn sm">编辑</button> <button class="btn sm">停用</button></td></tr>
+        <tr><td>URL 白名单放行</td><td class="mono">demo.taoops.local/api/callback</td><td><span class="tag-ok">放行</span></td><td class="muted">—</td><td><button class="btn sm">编辑</button> <button class="btn sm danger">删除</button></td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:12px"><button class="btn primary">＋ 新建规则</button> <span class="muted">细粒度到「站点 × 路径 × 参数」；规则按从上到下匹配，可拖拽排序。</span></p>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>违规词检测 <span class="badge">FR-B5-3</span></h2>
+    <p style="margin-bottom:8px">词库：<span class="tag-ok">默认词库 1,842 词</span> <span class="tag-ok">自定义 26 词</span>　<button class="btn sm">管理词库</button> <button class="btn sm">导入</button></p>
+    <p class="muted">检测范围：站点静态内容与上传文本；命中内容生成待处理列表，支持标记误报。</p>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>GEO 地区限制 <span class="badge">FR-B5-5</span></h2>
+    <p style="margin-bottom:8px">模式：<span class="tag-warn">黑名单</span>　限制地区：<span class="mono">KP, RU</span>　<button class="btn sm">切换白名单模式</button></p>
+    <p class="muted">基于 IP 地理库（本地离线库，每月更新）；命中限制返回 403 并记录来源地区。</p>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>安全报告导出 <span class="badge">FR-B5-2</span></h2>
+    <p><button class="btn primary">生成报告</button> <span class="muted">范围：加固检查 + WAF 拦截统计 + 违规词命中 + 地区拦截；格式 PDF / HTML，本地生成不经第三方。</span></p>
+  </div>
+  <div class="card hidden" data-state="empty">
+    <h2>安全中心 <span class="badge">空态</span></h2>
+    <div class="state-box"><div class="big">🛡</div><p>还没有安全数据</p><p class="muted">运行首次安全检查后此处展示加固项与拦截统计</p><p style="margin-top:12px"><button class="btn primary">开始检查</button></p></div>
+  </div>
+  <div class="card hidden" data-state="loading">
+    <h2>安全中心 <span class="badge">加载态</span></h2>
+    <div class="state-box"><span class="spin"></span><p style="margin-top:8px">正在执行安全检查…</p></div>
+  </div>
+  <div class="card hidden" data-state="error">
+    <h2>安全中心 <span class="badge">失败态</span></h2>
+    <div class="state-box"><div class="big">⚠️</div><p>检查失败：IP 地理库文件损坏</p><p style="margin-top:12px"><button class="btn primary">重新下载地理库</button> <button class="btn">跳过此项</button></p></div>
+  </div>
+  <div class="spec">
+    <h2>验收规格（随稿走 · 本页）</h2>
+    <ul>
+      <li>令牌：通过 <code>cin/cinw</code>、建议/限速 <code>gold/goldw</code>、阻断 <code>danger/dangerw</code>、tab 选中 <code>azure</code>。</li>
+      <li>字号：页题 20 / 卡题 16 / 正文 14 / 辅助 12；表格行高 40px 落 8 网格。</li>
+      <li>四态+空/加载/失败齐备（切换器）；深/浅两主题。</li>
+      <li>需求覆盖：FR-B5-1（加固检查+一键加固）、FR-B5-2（报告导出）、FR-B5-3（违规词库+命中处理）、FR-B5-4（WAF 细粒度：站点×路径×参数+排序）、FR-B5-5（GEO 黑白名单）逐条在场。</li>
+    </ul>
+  </div>
+</main>
+
+<!-- ============ 页面二：云端备份（新页 backup-cloud：B2-4） ============ -->
+<main id="p-backup" class="page">
+  <div class="page-head">
+    <h1>云端备份</h1>
+    <span class="sub">承接 FR-B2-4 S3 兼容备份目标 + FUSE 挂载 · 新页 backup-cloud</span>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>S3 备份目标 <span class="badge">FR-B2-4 · 子项 1</span></h2>
+    <table>
+      <thead><tr><th>目标名</th><th>Endpoint</th><th>桶</th><th>连通性</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr><td>minio-local</td><td class="mono">http://10.0.0.5:9000</td><td class="mono">taops-backup</td><td><span class="tag-ok">正常 · 128 ms</span></td><td><button class="btn sm">测试</button> <button class="btn sm">编辑</button> <button class="btn sm danger">删除</button></td></tr>
+        <tr><td>oss-hangzhou</td><td class="mono">oss-cn-hangzhou.aliyuncs.com</td><td class="mono">taops-dr</td><td><span class="tag-ok">正常 · 46 ms</span></td><td><button class="btn sm">测试</button> <button class="btn sm">编辑</button> <button class="btn sm danger">删除</button></td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:12px"><button class="btn primary">＋ 添加 S3 目标</button> <span class="muted">兼容 S3 协议：MinIO / 阿里云 OSS / AWS S3 / Cloudflare R2；凭据脱敏存储。</span></p>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>FUSE 挂载 <span class="badge">FR-B2-4 · 子项 2</span></h2>
+    <table>
+      <thead><tr><th>挂载点</th><th>来源</th><th>状态</th><th>缓存</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">/mnt/backup-cloud</td><td>minio-local / taops-backup</td><td><span class="tag-ok">已挂载</span></td><td class="mono">512 MB（磁盘）</td><td><button class="btn sm">卸载</button> <button class="btn sm">编辑</button></td></tr>
+        <tr><td class="mono">/mnt/dr-archive</td><td>oss-hangzhou / taops-dr</td><td><span class="tag-warn">已停止</span></td><td class="mono">256 MB（磁盘）</td><td><button class="btn sm primary">挂载</button> <button class="btn sm">编辑</button> <button class="btn sm danger">删除</button></td></tr>
+      </tbody>
+    </table>
+    <p class="muted" style="margin-top:8px">挂载后可在文件管理中直接浏览云端备份；断网时读缓存降级并提示只读。</p>
+  </div>
+  <div class="card hidden" data-state="empty">
+    <h2>云端备份 <span class="badge">空态</span></h2>
+    <div class="state-box"><div class="big">☁️</div><p>还没有备份目标</p><p class="muted">添加 S3 兼容目标后可推送备份或挂载为本地目录</p><p style="margin-top:12px"><button class="btn primary">＋ 添加 S3 目标</button></p></div>
+  </div>
+  <div class="card hidden" data-state="loading">
+    <h2>云端备份 <span class="badge">加载态</span></h2>
+    <div class="state-box"><span class="spin"></span><p style="margin-top:8px">正在测试目标连通性…</p></div>
+  </div>
+  <div class="card hidden" data-state="error">
+    <h2>云端备份 <span class="badge">失败态</span></h2>
+    <div class="state-box"><div class="big">⚠️</div><p>连通测试失败：minio-local 桶不存在或无写权限（S3 403）</p><p style="margin-top:12px"><button class="btn primary">重新测试</button> <button class="btn">查看凭据</button></p></div>
+  </div>
+  <div class="spec">
+    <h2>验收规格（随稿走 · 本页）</h2>
+    <ul>
+      <li>令牌：正常 <code>cin/cinw</code>、已停止 <code>gold/goldw</code>、失败 <code>danger/dangerw</code>、主按钮 <code>azure</code>。</li>
+      <li>字号：页题 20 / 卡题 16 / 正文 14 / 辅助 12。</li>
+      <li>四态+空/加载/失败齐备（切换器）；深/浅两主题。</li>
+      <li>需求覆盖：FR-B2-4（S3 目标 CRUD+连通测试；FUSE 挂载/卸载/缓存/降级）逐条在场。</li>
+    </ul>
+  </div>
+</main>
+
+<!-- ============ 页面三：开放 API（新页 openapi：B10-2） ============ -->
+<main id="p-openapi" class="page">
+  <div class="page-head">
+    <h1>开放 API</h1>
+    <span class="sub">承接 FR-B10-2 Token 管理 + 权限分级 + 调用示例 · 新页 openapi</span>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>Token 管理 <span class="badge">FR-B10-2</span></h2>
+    <table>
+      <thead><tr><th>Token 名</th><th>权限级别</th><th>过期时间</th><th>最近使用</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr><td>ci-deploy</td><td><span class="tag-danger">读写</span></td><td class="muted">2026-12-31</td><td class="muted">2026-11-29 13:02</td><td><button class="btn sm">编辑</button> <button class="btn sm">吊销</button></td></tr>
+        <tr><td>grafana-reader</td><td><span class="tag-ok">只读</span></td><td class="muted">永不过期</td><td class="muted">2026-11-29 12:40</td><td><button class="btn sm">编辑</button> <button class="btn sm">吊销</button></td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:12px"><button class="btn primary">＋ 生成 Token</button> <span class="muted">Token 仅在生成时完整显示一次，此后脱敏；权限分级：只读 / 读写 / 管理员。</span></p>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>调用示例 <span class="badge">FR-B10-2</span></h2>
+    <pre class="mono" style="background:var(--fill2);border:1px solid var(--line);border-radius:var(--r);padding:12px;overflow:auto">curl -H "Authorization: Bearer &lt;token&gt;" \
+  https://panel.taoops.local/api/v1/sites</pre>
+    <p class="muted" style="margin-top:8px">限速：默认 60 次/分钟；超限返回 429 并附 Retry-After 头。</p>
+  </div>
+  <div class="card hidden" data-state="empty">
+    <h2>Token <span class="badge">空态</span></h2>
+    <div class="state-box"><div class="big">🔑</div><p>还没有 Token</p><p class="muted">生成 Token 后可通过 HTTP API 操作面板</p><p style="margin-top:12px"><button class="btn primary">＋ 生成 Token</button></p></div>
+  </div>
+  <div class="card hidden" data-state="loading">
+    <h2>Token <span class="badge">加载态</span></h2>
+    <div class="state-box"><span class="spin"></span><p style="margin-top:8px">正在读取 Token 列表…</p></div>
+  </div>
+  <div class="card hidden" data-state="error">
+    <h2>Token <span class="badge">失败态</span></h2>
+    <div class="state-box"><div class="big">⚠️</div><p>生成失败：权限不足（需要管理员级别）</p><p style="margin-top:12px"><button class="btn primary">切换账号</button></p></div>
+  </div>
+  <div class="spec">
+    <h2>验收规格（随稿走 · 本页）</h2>
+    <ul>
+      <li>令牌：只读 <code>cin/cinw</code>、读写 <code>danger/dangerw</code>、示例代码底 <code>fill2</code>。</li>
+      <li>字号：页题 20 / 卡题 16 / 正文 14 / 辅助 12；代码 13 等宽。</li>
+      <li>四态+空/加载/失败齐备（切换器）；深/浅两主题。</li>
+      <li>需求覆盖：FR-B10-2（Token CRUD+脱敏显示、权限三级、调用示例+限速口径）逐条在场。</li>
+    </ul>
+  </div>
+</main>
+
+<!-- ============ 页面四：邮件服务（新页 mail：B11-1） ============ -->
+<main id="p-mail" class="page">
+  <div class="page-head">
+    <h1>邮件服务</h1>
+    <span class="sub">承接 FR-B11-1 自建邮件：账号管理 / DKIM-SPF-DMARC / Web 收发 / 反垃圾 · 新页 mail</span>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>邮箱账号 <span class="badge">FR-B11-1 · 账号管理</span></h2>
+    <table>
+      <thead><tr><th>账号</th><th>配额</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">admin@taoops.local</td><td class="mono">5 GB · 已用 1.2 GB</td><td><span class="tag-ok">正常</span></td><td><button class="btn sm">改密</button> <button class="btn sm">配额</button> <button class="btn sm danger">停用</button></td></tr>
+        <tr><td class="mono">noreply@taoops.local</td><td class="mono">1 GB · 已用 0.1 GB</td><td><span class="tag-ok">正常</span></td><td><button class="btn sm">改密</button> <button class="btn sm">配额</button> <button class="btn sm danger">停用</button></td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:12px"><button class="btn primary">＋ 新建账号</button></p>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>域名认证（DKIM / SPF / DMARC） <span class="badge">FR-B11-1</span></h2>
+    <table>
+      <thead><tr><th>记录</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr><td>DKIM</td><td><span class="tag-ok">已配置 · 密钥 2048 位</span></td><td><button class="btn sm">查看 DNS 记录</button> <button class="btn sm">重新生成</button></td></tr>
+        <tr><td>SPF</td><td><span class="tag-ok">已配置 · v=spf1 mx -all</span></td><td><button class="btn sm">查看 DNS 记录</button></td></tr>
+        <tr><td>DMARC</td><td><span class="tag-warn">策略 quarantine（建议逐步收紧到 reject）</span></td><td><button class="btn sm">调整策略</button></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>Web 收发 <span class="badge">FR-B11-1</span></h2>
+    <p style="margin-bottom:8px"><button class="btn primary">写信</button> <button class="btn">收件箱 <span class="tag-warn">2 未读</span></button> <button class="btn">已发送</button></p>
+    <table>
+      <thead><tr><th>发件人</th><th>主题</th><th>时间</th><th>垃圾判定</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">ci-bot@taoops.local</td><td>部署完成：demo-site #482</td><td class="muted">2026-11-29 13:05</td><td><span class="tag-ok">正常</span></td></tr>
+        <tr><td class="mono">unknown@spam.example</td><td>恭喜您中奖…</td><td class="muted">2026-11-29 09:44</td><td><span class="tag-danger">已拦截（反垃圾 · 得分 8.2）</span></td></tr>
+      </tbody>
+    </table>
+    <p class="muted" style="margin-top:8px">反垃圾：SpamAssassin 规则 + RBL 实时黑名单；拦截邮件进隔离区，可申诉放行。</p>
+  </div>
+  <div class="card hidden" data-state="empty">
+    <h2>邮件服务 <span class="badge">空态</span></h2>
+    <div class="state-box"><div class="big">✉️</div><p>邮件服务未初始化</p><p class="muted">选择域名并完成 DKIM/SPF/DMARC 配置后开始收发</p><p style="margin-top:12px"><button class="btn primary">初始化邮件服务</button></p></div>
+  </div>
+  <div class="card hidden" data-state="loading">
+    <h2>邮件服务 <span class="badge">加载态</span></h2>
+    <div class="state-box"><span class="spin"></span><p style="margin-top:8px">正在连接邮件队列…</p></div>
+  </div>
+  <div class="card hidden" data-state="error">
+    <h2>邮件服务 <span class="badge">失败态</span></h2>
+    <div class="state-box"><div class="big">⚠️</div><p>发送失败：25 端口被运营商封禁</p><p class="muted">可配置中继（Relay）经 465 端口外发</p><p style="margin-top:12px"><button class="btn primary">配置中继</button> <button class="btn">查看日志</button></p></div>
+  </div>
+  <div class="spec">
+    <h2>验收规格（随稿走 · 本页）</h2>
+    <ul>
+      <li>令牌：正常 <code>cin/cinw</code>、建议/未读 <code>gold/goldw</code>、拦截 <code>danger/dangerw</code>。</li>
+      <li>字号：页题 20 / 卡题 16 / 正文 14 / 辅助 12。</li>
+      <li>四态+空/加载/失败齐备（切换器）；深/浅两主题。</li>
+      <li>需求覆盖：FR-B11-1（账号管理、DKIM/SPF/DMARC、Web 收发、反垃圾与隔离区）逐条在场。</li>
+    </ul>
+  </div>
+</main>
+
+<!-- ============ 页面五：消息推送（既有 push 页扩展：B10-1） ============ -->
+<main id="p-push" class="page">
+  <div class="page-head">
+    <h1>消息推送</h1>
+    <span class="sub">承接 FR-B10-1 渠道扩展（微信/钉钉/邮件）+ 模板变量编辑器 · 承接页：既有 Push 页页内扩展</span>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>通知渠道 <span class="badge">FR-B10-1</span></h2>
+    <table>
+      <thead><tr><th>渠道</th><th>类型</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr><td>运维值班群</td><td><span class="tag-ok">钉钉机器人</span></td><td><span class="tag-ok">正常</span></td><td><button class="btn sm">测试</button> <button class="btn sm">编辑</button> <button class="btn sm danger">删除</button></td></tr>
+        <tr><td>面板助手</td><td><span class="tag-ok">微信（Server酱）</span></td><td><span class="tag-ok">正常</span></td><td><button class="btn sm">测试</button> <button class="btn sm">编辑</button> <button class="btn sm danger">删除</button></td></tr>
+        <tr><td>admin 邮箱</td><td><span class="tag-ok">邮件</span></td><td><span class="tag-warn">未测试</span></td><td><button class="btn sm primary">测试</button> <button class="btn sm">编辑</button> <button class="btn sm danger">删除</button></td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:12px"><button class="btn primary">＋ 添加渠道</button> <span class="muted">支持：微信 / 钉钉 / 邮件（v1.4 新增）；渠道凭据脱敏存储。</span></p>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>模板变量编辑器 <span class="badge">FR-B10-1</span></h2>
+    <div class="field"><label for="pt-tpl">告警模板</label>
+      <textarea id="pt-tpl" rows="3">【{level}】{event}
+主机：{host}
+时间：{time}
+详情：{detail}</textarea>
+    </div>
+    <p class="muted" style="margin-bottom:8px">可用变量：<span class="mono">{level} {event} {host} {time} {detail} {site} {ip}</span>　<button class="btn sm">插入变量</button></p>
+    <p><button class="btn sm primary">保存模板</button> <button class="btn sm">发送测试消息</button></p>
+  </div>
+  <div class="card hidden" data-state="empty">
+    <h2>通知渠道 <span class="badge">空态</span></h2>
+    <div class="state-box"><div class="big">🔔</div><p>还没有通知渠道</p><p class="muted">添加微信 / 钉钉 / 邮件渠道后接收告警与日报</p><p style="margin-top:12px"><button class="btn primary">＋ 添加渠道</button></p></div>
+  </div>
+  <div class="card hidden" data-state="loading">
+    <h2>通知渠道 <span class="badge">加载态</span></h2>
+    <div class="state-box"><span class="spin"></span><p style="margin-top:8px">正在读取渠道…</p></div>
+  </div>
+  <div class="card hidden" data-state="error">
+    <h2>通知渠道 <span class="badge">失败态</span></h2>
+    <div class="state-box"><div class="big">⚠️</div><p>测试发送失败：钉钉机器人签名校验不通过</p><p style="margin-top:12px"><button class="btn primary">重新配置</button></p></div>
+  </div>
+  <div class="spec">
+    <h2>验收规格（随稿走 · 本页）</h2>
+    <ul>
+      <li>令牌：正常 <code>cin/cinw</code>、未测试 <code>gold/goldw</code>、删除 <code>danger</code>、模板编辑器底 <code>fill2</code>。</li>
+      <li>字号：页题 20 / 卡题 16 / 正文 14 / 辅助 12。</li>
+      <li>四态+空/加载/失败齐备（切换器）；深/浅两主题。</li>
+      <li>需求覆盖：FR-B10-1（渠道扩展微信/钉钉/邮件 + 模板变量编辑器：变量插入/测试发送）逐条在场。</li>
+    </ul>
+  </div>
+</main>
+
+<script>
+document.querySelectorAll('.nav a').forEach(a=>{
+  a.addEventListener('click',e=>{
+    e.preventDefault();
+    document.querySelectorAll('.nav a').forEach(x=>x.removeAttribute('aria-current'));
+    a.setAttribute('aria-current','page');
+    document.querySelectorAll('main').forEach(m=>m.classList.add('hidden'));
+    document.querySelector(a.getAttribute('href')).classList.remove('hidden');
+  });
+});
+const cards = document.querySelectorAll('.card[data-state]');
+function setState(st){
+  document.querySelectorAll('.states button[data-st]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.st===st)));
+  cards.forEach(c=>c.classList.toggle('hidden', c.dataset.state!==st));
+}
+document.querySelectorAll('.states button[data-st]').forEach(b=>b.addEventListener('click',()=>setState(b.dataset.st)));
+document.querySelectorAll('.states button[data-theme-btn]').forEach(b=>b.addEventListener('click',()=>{
+  const t=b.dataset.themeBtn;
+  document.documentElement.setAttribute('data-theme', t==='dark'?'dark':'light');
+  document.querySelectorAll('.states button[data-theme-btn]').forEach(x=>x.setAttribute('aria-pressed', String(x.dataset.themeBtn===t)));
+}));
+</script>
+</body>
+</html>

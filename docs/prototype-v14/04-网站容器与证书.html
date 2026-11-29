@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaoOps v1.4 原型 · 册四 网站容器与证书</title>
+<!--
+原型准入信息：册四 v1.0 —— 新页 docker（B3-1 网络 / B3-2 卷 / B3-3 编排 / B3-4 建站，B3-4 双入口单一真相）
++ 新页 site-settings（B1-6 分区块）+ 新页 proxy（B1-5）+ 既有 ssl 页扩展（B6-1 DNS API 签发向导 pebble 口径 / B6-2 自动部署开关）。
+令牌、字号档、状态切换器、深浅主题与册一一致。
+-->
+<style>
+:root{
+  --paper:#FFFFFF; --card:#FFFFFF; --ink:#1F2329; --ink2:#4E5969; --ink3:#86909C;
+  --azure:#165DFF; --deep:#0E42D2; --cin:#00B42A; --cinw:#E8FFEA;
+  --danger:#F53F3F; --dangerw:#FFECE8; --gold:#D25F00; --goldw:#FFF3E8;
+  --line:#E5E6EB; --fill:#F2F3F5; --fill2:#F7F8FA;
+  --fs32:32px; --fs24:24px; --fs20:20px; --fs16:16px; --fs14:14px; --fs12:12px;
+  --r:6px; --r-lg:10px;
+}
+html[data-theme="dark"]{
+  --paper:#111318; --card:#1A1D24; --ink:#E8EAED; --ink2:#A8B0BC; --ink3:#6B7280;
+  --azure:#4080FF; --deep:#165DFF; --cin:#23C343; --cinw:#0F2E1B;
+  --danger:#F76560; --dangerw:#3A1210; --gold:#F7A552; --goldw:#37230E;
+  --line:#33363D; --fill:#26282E; --fill2:#1E2026;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--fill2);color:var(--ink);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-size:var(--fs14);line-height:1.6}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit}
+:focus-visible{outline:2px solid var(--azure);outline-offset:2px}
+.proto-bar{background:var(--ink);color:var(--paper);padding:10px 24px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.proto-bar b{font-size:var(--fs14);font-weight:600}
+.proto-bar .tag{font-size:var(--fs12);background:rgba(128,128,128,.25);padding:2px 8px;border-radius:4px}
+.proto-bar .states{margin-left:auto;display:flex;gap:6px;align-items:center;font-size:var(--fs12);flex-wrap:wrap}
+.proto-bar .states button{background:rgba(128,128,128,.25);border:1px solid rgba(128,128,128,.5);color:inherit;border-radius:4px;padding:3px 10px;font-size:var(--fs12)}
+.proto-bar .states button[aria-pressed="true"]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.nav{background:var(--paper);border-bottom:1px solid var(--line);padding:0 24px;display:flex;gap:4px;overflow-x:auto}
+.nav a{display:block;padding:10px 16px;color:var(--ink2);text-decoration:none;font-size:var(--fs14);border-bottom:2px solid transparent;white-space:nowrap}
+.nav a[aria-current="page"]{color:var(--azure);border-bottom-color:var(--azure);font-weight:600}
+.page{max-width:1200px;margin:0 auto;padding:24px}
+.page-head{display:flex;align-items:baseline;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.page-head h1{font-size:var(--fs20);font-weight:600}
+.page-head .sub{font-size:var(--fs12);color:var(--ink3)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;margin-bottom:16px}
+.card h2{font-size:var(--fs16);font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.card h2 .badge{font-size:var(--fs12);font-weight:400;color:var(--azure);background:var(--fill);border-radius:4px;padding:1px 8px}
+.btn{border:1px solid var(--line);background:var(--paper);color:var(--ink2);border-radius:var(--r);padding:5px 14px;font-size:var(--fs14)}
+.btn:hover{border-color:var(--azure);color:var(--azure)}
+.btn:active{background:var(--fill)}
+.btn.primary{background:var(--azure);border-color:var(--azure);color:#fff}
+.btn.primary:hover{background:var(--deep)}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+.btn.sm{padding:2px 10px;font-size:var(--fs12)}
+.btn[disabled]{color:var(--ink3);background:var(--fill);border-color:var(--line);cursor:not-allowed}
+table{width:100%;border-collapse:collapse;font-size:var(--fs14)}
+th{text-align:left;color:var(--ink3);font-weight:400;font-size:var(--fs12);padding:8px;border-bottom:1px solid var(--line)}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+.st-dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.st-run{background:var(--cin)}.st-stop{background:var(--ink3)}.st-warn{background:var(--gold)}
+.tag-ok{color:var(--cin);background:var(--cinw);border-radius:4px;padding:1px 8px;font-size:var(--fs12)}
+.tag-warn{color:var(--gold);background:var(--goldw);border-radius:4px;padding:1px 8px;font-size:var(--fs12)}
+.tag-danger{color:var(--danger);background:var(--dangerw);border-radius:4px;padding:1px 8px;font-size:var(--fs12)}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.muted{color:var(--ink3);font-size:var(--fs12)}
+.tabs{display:flex;gap:20px;border-bottom:1px solid var(--line);margin-bottom:16px;flex-wrap:wrap}
+.tabs button{background:none;border:none;padding:8px 2px;font-size:var(--fs14);color:var(--ink2);border-bottom:2px solid transparent}
+.tabs button[aria-selected="true"]{color:var(--azure);border-bottom-color:var(--azure);font-weight:600}
+.state-box{border:1px dashed var(--line);border-radius:var(--r);padding:40px 16px;text-align:center;color:var(--ink3)}
+.state-box .big{font-size:var(--fs24);margin-bottom:8px}
+.spin{display:inline-block;width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--azure);border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:var(--fs12);color:var(--ink2);margin-bottom:4px}
+.field input,.field select{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:var(--r);font-size:var(--fs14);background:var(--paper);color:var(--ink)}
+.steps{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.steps span{font-size:var(--fs12);padding:4px 12px;border-radius:12px;background:var(--fill);color:var(--ink2)}
+.steps span.on{background:var(--azure);color:#fff}
+.spec{background:var(--ink);color:#D6D6D6;border-radius:var(--r-lg);padding:16px;margin-top:24px}
+.spec h2{color:var(--paper);font-size:var(--fs14);margin-bottom:8px}
+.spec code{color:#8CE99A}
+.spec li{margin:2px 0 2px 18px;font-size:var(--fs12)}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="proto-bar">
+  <b>TaoOps v1.4 原型</b><span class="tag">册四 · 网站容器与证书</span><span class="tag">全套高保真 v1.0 · 状态齐备 · 规格随稿</span>
+  <div class="states" role="group" aria-label="状态与主题演示切换">
+    <span class="tag">状态：</span>
+    <button aria-pressed="true" data-st="normal">正常</button>
+    <button aria-pressed="false" data-st="empty">空态</button>
+    <button aria-pressed="false" data-st="loading">加载</button>
+    <button aria-pressed="false" data-st="error">失败</button>
+    <span class="tag">主题：</span>
+    <button aria-pressed="true" data-theme-btn="light">浅色</button>
+    <button aria-pressed="false" data-theme-btn="dark">深色</button>
+  </div>
+</div>
+<nav class="nav" aria-label="原型页面">
+  <a href="#p-docker" aria-current="page">容器编排</a>
+  <a href="#p-site">站点设置</a>
+  <a href="#p-proxy">反向代理</a>
+  <a href="#p-ssl">SSL 证书</a>
+</nav>
+
+<!-- ============ 页面一：容器编排（新页 docker：B3-1~4） ============ -->
+<main id="p-docker" class="page">
+  <div class="page-head">
+    <h1>容器编排</h1>
+    <span class="sub">承接 FR-B3-1 网络 / FR-B3-2 卷 / FR-B3-3 编排 / FR-B3-4 建站（双入口单一真相） · 新页 docker</span>
+  </div>
+  <div class="card" data-state="normal">
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true">容器</button>
+      <button role="tab" aria-selected="false">网络</button>
+      <button role="tab" aria-selected="false">卷</button>
+      <button role="tab" aria-selected="false">编排</button>
+      <button role="tab" aria-selected="false">建站</button>
+    </div>
+    <h2>网络管理 <span class="badge">FR-B3-1</span></h2>
+    <table>
+      <thead><tr><th>网络名</th><th>驱动</th><th>子网</th><th>容器数</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">bridge</td><td class="mono">bridge</td><td class="mono">172.17.0.0/16</td><td>3</td><td><span class="muted">内置</span></td></tr>
+        <tr><td class="mono">taops-net</td><td class="mono">bridge</td><td class="mono">172.20.0.0/16</td><td>5</td><td><button class="btn sm">编辑</button> <button class="btn sm danger">删除</button></td></tr>
+        <tr><td class="mono">macvlan-prod</td><td class="mono">macvlan</td><td class="mono">192.168.8.0/24</td><td>2</td><td><button class="btn sm">编辑</button> <button class="btn sm danger">删除</button></td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:12px"><button class="btn primary">＋ 创建网络</button> <span class="muted">删除前校验：有容器接入的网络不可删。</span></p>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>卷管理 <span class="badge">FR-B3-2</span></h2>
+    <table>
+      <thead><tr><th>卷名</th><th>挂载点</th><th>大小</th><th>被引用</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">mysql-data</td><td class="mono">/var/lib/docker/volumes/mysql-data</td><td>6.8 GB</td><td>mysql 容器</td><td><button class="btn sm">浏览</button> <button class="btn sm danger">删除</button></td></tr>
+        <tr><td class="mono">redis-data</td><td class="mono">/var/lib/docker/volumes/redis-data</td><td>1.2 GB</td><td>redis 容器</td><td><button class="btn sm">浏览</button> <button class="btn sm danger">删除</button></td></tr>
+        <tr><td class="mono">orphan-vol-01</td><td class="mono">/var/lib/docker/volumes/orphan-vol-01</td><td>40 MB</td><td><span class="tag-warn">无引用</span></td><td><button class="btn sm">浏览</button> <button class="btn sm danger">删除</button></td></tr>
+      </tbody>
+    </table>
+    <p class="muted" style="margin-top:8px">无引用卷可批量清理；删除需二次确认。</p>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>编排（Compose） <span class="badge">FR-B3-3</span></h2>
+    <table>
+      <thead><tr><th>项目</th><th>服务数</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">blog-stack</td><td>3（web / php / mysql）</td><td><span class="tag-ok">运行中</span></td><td><button class="btn sm">编辑 YAML</button> <button class="btn sm">重建</button> <button class="btn sm">日志</button> <button class="btn sm danger">下线</button></td></tr>
+        <tr><td class="mono">monitor-stack</td><td>2（prometheus / grafana）</td><td><span class="tag-warn">配置变更未生效</span></td><td><button class="btn sm primary">应用变更</button> <button class="btn sm">编辑 YAML</button> <button class="btn sm">日志</button></td></tr>
+      </tbody>
+    </table>
+    <p class="muted" style="margin-top:8px">compose 前置检查：YAML 语法校验 + 端口/卷冲突检测，未通过不允许部署。</p>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>容器建站 <span class="badge">FR-B3-4 · 主入口</span></h2>
+    <table>
+      <thead><tr><th>站点</th><th>镜像</th><th>域名</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr><td>hexo-blog <span class="tag-ok">容器来源</span></td><td class="mono">hexo:5.4</td><td class="mono">blog.taoops.local</td><td><span class="tag-ok">运行中</span></td><td><button class="btn sm">管理</button> <button class="btn sm">日志</button></td></tr>
+        <tr><td>uptime-kuma <span class="tag-ok">容器来源</span></td><td class="mono">kuma:1.23</td><td class="mono">status.taoops.local</td><td><span class="tag-ok">运行中</span></td><td><button class="btn sm">管理</button> <button class="btn sm">日志</button></td></tr>
+      </tbody>
+    </table>
+    <p class="muted" style="margin-top:8px">单一真相：容器建站数据以本页为主入口；站点列表页（网站页）同样展示这些站点并带「容器来源」标记，两处指向同一份数据，任一处操作实时同步。</p>
+  </div>
+  <div class="card hidden" data-state="empty">
+    <h2>容器 <span class="badge">空态</span></h2>
+    <div class="state-box"><div class="big">🐳</div><p>没有运行中的容器</p><p class="muted">从编排或建站创建，或拉取镜像运行</p><p style="margin-top:12px"><button class="btn primary">＋ 运行容器</button></p></div>
+  </div>
+  <div class="card hidden" data-state="loading">
+    <h2>容器 <span class="badge">加载态</span></h2>
+    <div class="state-box"><span class="spin"></span><p style="margin-top:8px">正在读取 Docker 状态…</p></div>
+  </div>
+  <div class="card hidden" data-state="error">
+    <h2>容器 <span class="badge">失败态</span></h2>
+    <div class="state-box"><div class="big">⚠️</div><p>连接失败：Docker 守护进程未运行</p><p style="margin-top:12px"><button class="btn primary">启动 Docker</button> <button class="btn">查看日志</button></p></div>
+  </div>
+  <div class="spec">
+    <h2>验收规格（随稿走 · 本页）</h2>
+    <ul>
+      <li>令牌：tab 选中 <code>azure</code>、运行中 <code>cin/cinw</code>、变更未生效/无引用 <code>gold/goldw</code>、删除 <code>danger</code>。</li>
+      <li>字号：页题 20 / 卡题 16 / 正文 14 / 辅助 12；表格行高 40px 落 8 网格。</li>
+      <li>四态+空/加载/失败齐备（切换器）；深/浅两主题。</li>
+      <li>需求覆盖：FR-B3-1（网络 tab）、FR-B3-2（卷 tab）、FR-B3-3（编排 tab+前置检查）、FR-B3-4（建站 tab+双入口单一真相标记）逐条在场。</li>
+    </ul>
+  </div>
+</main>
+
+<!-- ============ 页面二：站点设置（新页 site-settings：B1-6） ============ -->
+<main id="p-site" class="page">
+  <div class="page-head">
+    <h1>站点设置</h1>
+    <span class="sub">承接 FR-B1-6 站点高级设置（分区块） · 新页 site-settings · 当前站点：demo.taoops.local</span>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>伪静态与重定向 <span class="badge">FR-B1-6 · 区块 1</span></h2>
+    <div class="field"><label for="ss-rewrite">伪静态模板</label>
+      <select id="ss-rewrite"><option>WordPress</option><option selected>ThinkPHP</option><option>Laravel</option><option>自定义</option></select>
+    </div>
+    <div class="field"><label for="ss-redirect">重定向规则</label>
+      <input id="ss-redirect" value="http://demo.taoops.local → https://demo.taoops.local（301 永久）">
+    </div>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>防盗链与 HTTP2 <span class="badge">FR-B1-6 · 区块 2</span></h2>
+    <p style="margin-bottom:8px">防盗链：<span class="tag-ok">已开启</span>　白名单：<span class="mono">*.taoops.local, taoops.local</span>　空 Referer：<span class="tag-warn">允许</span></p>
+    <p>HTTP2：<span class="tag-ok">已开启</span>（需 HTTPS 证书生效后可用）　gzip：<span class="tag-ok">已开启 · 等级 5</span></p>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>超时与目录保护 <span class="badge">FR-B1-6 · 区块 3</span></h2>
+    <p style="margin-bottom:8px">超时：连接 <span class="mono">60s</span> · 读 <span class="mono">300s</span> · 写 <span class="mono">300s</span>　<span class="muted">（修改后自动 reload 并校验配置）</span></p>
+    <table>
+      <thead><tr><th>目录</th><th>保护方式</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">/admin</td><td><span class="tag-ok">密码访问</span>（basic auth）</td><td><button class="btn sm">编辑</button> <button class="btn sm danger">移除</button></td></tr>
+        <tr><td class="mono">/uploads</td><td><span class="tag-warn">配额 10 GB · 已用 3.2 GB</span></td><td><button class="btn sm">编辑</button></td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:12px"><button class="btn primary">保存全部</button> <button class="btn">恢复默认</button></p>
+  </div>
+  <div class="card hidden" data-state="empty">
+    <h2>站点设置 <span class="badge">空态</span></h2>
+    <div class="state-box"><div class="big">🌐</div><p>尚未选择站点</p><p class="muted">从站点列表选择一个站点后在此配置高级选项</p></div>
+  </div>
+  <div class="card hidden" data-state="loading">
+    <h2>站点设置 <span class="badge">加载态</span></h2>
+    <div class="state-box"><span class="spin"></span><p style="margin-top:8px">正在读取站点配置…</p></div>
+  </div>
+  <div class="card hidden" data-state="error">
+    <h2>站点设置 <span class="badge">失败态</span></h2>
+    <div class="state-box"><div class="big">⚠️</div><p>保存失败：nginx 配置校验未通过（line 42: unexpected "}"）</p><p class="muted">已回滚到保存前配置</p><p style="margin-top:12px"><button class="btn primary">查看差异</button> <button class="btn">重新编辑</button></p></div>
+  </div>
+  <div class="spec">
+    <h2>验收规格（随稿走 · 本页）</h2>
+    <ul>
+      <li>令牌：开启项 <code>cin/cinw</code>、允许空 Referer/配额提醒 <code>gold/goldw</code>、保存失败回滚 <code>danger/dangerw</code>。</li>
+      <li>字号：页题 20 / 卡题 16 / 正文 14 / 辅助 12；区块间距 16px 落 4/8 网格。</li>
+      <li>四态+空/加载/失败齐备（切换器）；深/浅两主题。</li>
+      <li>需求覆盖：FR-B1-6（伪静态/重定向/防盗链/HTTP2/gzip/超时/目录保护/密码访问/配额，分三区块呈现）逐条在场。</li>
+    </ul>
+  </div>
+</main>
+
+<!-- ============ 页面三：反向代理（新页 proxy：B1-5） ============ -->
+<main id="p-proxy" class="page">
+  <div class="page-head">
+    <h1>反向代理</h1>
+    <span class="sub">承接 FR-B1-5 反向代理规则管理 · 新页 proxy</span>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>反代规则 <span class="badge">FR-B1-5</span></h2>
+    <table>
+      <thead><tr><th>规则名</th><th>入口路径</th><th>上游</th><th>缓存</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr><td>api-gateway</td><td class="mono">/api/*</td><td class="mono">http://127.0.0.1:3000</td><td><span class="muted">关闭</span></td><td><span class="tag-ok">启用</span></td><td><button class="btn sm">编辑</button> <button class="btn sm">日志</button> <button class="btn sm danger">停用</button></td></tr>
+        <tr><td>static-cdn</td><td class="mono">/static/*</td><td class="mono">http://10.0.0.8:8080</td><td><span class="tag-ok">缓存 1 小时</span></td><td><span class="tag-ok">启用</span></td><td><button class="btn sm">编辑</button> <button class="btn sm">日志</button> <button class="btn sm danger">停用</button></td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:12px"><button class="btn primary">＋ 新建规则</button></p>
+    <div style="margin-top:16px;padding:12px;background:var(--fill2);border-radius:var(--r)">
+      <p style="font-weight:600;margin-bottom:8px">编辑规则 · api-gateway <span class="muted">（点「编辑」展开）</span></p>
+      <div class="field"><label for="px-up">上游地址（可多个，负载均衡）</label><input id="px-up" value="http://127.0.0.1:3000, http://127.0.0.1:3001"></div>
+      <div class="field"><label for="px-cache">缓存策略</label><select id="px-cache"><option>关闭</option><option selected>1 小时</option><option>24 小时</option><option>自定义</option></select></div>
+      <div class="field"><label for="px-hdr">头改写</label><input id="px-hdr" value="X-Real-IP $remote_addr; X-Forwarded-Proto https"></div>
+      <p><button class="btn sm primary">保存</button> <button class="btn sm">测试连通</button></p>
+    </div>
+  </div>
+  <div class="card hidden" data-state="empty">
+    <h2>反代规则 <span class="badge">空态</span></h2>
+    <div class="state-box"><div class="big">🔀</div><p>还没有反代规则</p><p class="muted">新建规则将指定路径的请求转发到上游服务</p><p style="margin-top:12px"><button class="btn primary">＋ 新建规则</button></p></div>
+  </div>
+  <div class="card hidden" data-state="loading">
+    <h2>反代规则 <span class="badge">加载态</span></h2>
+    <div class="state-box"><span class="spin"></span><p style="margin-top:8px">正在读取规则…</p></div>
+  </div>
+  <div class="card hidden" data-state="error">
+    <h2>反代规则 <span class="badge">失败态</span></h2>
+    <div class="state-box"><div class="big">⚠️</div><p>上游连通测试失败：127.0.0.1:3001 连接被拒绝</p><p style="margin-top:12px"><button class="btn primary">重新测试</button> <button class="btn">移除该上游</button></p></div>
+  </div>
+  <div class="spec">
+    <h2>验收规格（随稿走 · 本页）</h2>
+    <ul>
+      <li>令牌：启用 <code>cin/cinw</code>、缓存开启 <code>cin/cinw</code>、停用/失败 <code>danger/dangerw</code>、编辑面板底 <code>fill2</code>。</li>
+      <li>字号：页题 20 / 卡题 16 / 正文 14 / 辅助 12。</li>
+      <li>四态+空/加载/失败齐备（切换器）；深/浅两主题。</li>
+      <li>需求覆盖：FR-B1-5（规则 CRUD、多上游负载、缓存策略、头改写、连通测试）逐条在场。</li>
+    </ul>
+  </div>
+</main>
+
+<!-- ============ 页面四：SSL 证书（既有 ssl 页扩展：B6-1、B6-2） ============ -->
+<main id="p-ssl" class="page">
+  <div class="page-head">
+    <h1>SSL 证书</h1>
+    <span class="sub">承接 FR-B6-1 DNS API 签发向导（pebble 测试环境口径） / FR-B6-2 证书自动部署 · 承接页：既有 SSL 页页内扩展</span>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>DNS API 签发向导 <span class="badge">FR-B6-1</span></h2>
+    <div class="steps"><span class="on">① 选择 DNS 提供商</span><span>② 填写凭据</span><span>③ 验证并签发</span></div>
+    <div class="field"><label for="ssl-dns">DNS 提供商</label>
+      <select id="ssl-dns"><option selected>阿里云 DNS</option><option>腾讯云 DNSPod</option><option>Cloudflare</option></select>
+    </div>
+    <div class="field"><label for="ssl-key">API 凭据（AccessKey ID / Secret）</label><input id="ssl-key" value="LTAI5t••••••••（已脱敏显示）"></div>
+    <div class="field"><label for="ssl-dom">签发域名</label><input id="ssl-dom" value="*.taoops.local"></div>
+    <p><button class="btn primary">验证并签发</button> <span class="muted">当前对接 ACME 测试服务器 pebble（https://pebble:14000/echo），签发为测试证书；切换正式环境需在设置中确认。</span></p>
+  </div>
+  <div class="card" data-state="normal">
+    <h2>证书自动部署 <span class="badge">FR-B6-2</span></h2>
+    <table>
+      <thead><tr><th>证书</th><th>到期</th><th>自动续期</th><th>部署目标</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">*.taoops.local（pebble 测试）</td><td class="muted">2027-02-27</td><td><span class="tag-ok">已开启</span></td><td>Nginx（demo 站点）、Docker（hexo-blog）</td><td><button class="btn sm">编辑部署</button> <button class="btn sm">立即续期</button></td></tr>
+        <tr><td class="mono">api.taoops.local</td><td class="muted">2026-12-20</td><td><span class="tag-warn">未开启</span></td><td>Nginx（api 站点）</td><td><button class="btn sm primary">开启自动部署</button> <button class="btn sm">编辑部署</button></td></tr>
+      </tbody>
+    </table>
+    <p class="muted" style="margin-top:8px">开启后：到期前 30 天自动续签，续签成功自动 reload 目标服务；失败推送告警（册五 push 页渠道）。</p>
+  </div>
+  <div class="card hidden" data-state="empty">
+    <h2>SSL 证书 <span class="badge">空态</span></h2>
+    <div class="state-box"><div class="big">🔒</div><p>还没有证书</p><p class="muted">通过 DNS API 向导签发，或上传已有证书</p><p style="margin-top:12px"><button class="btn primary">开始签发</button> <button class="btn">上传证书</button></p></div>
+  </div>
+  <div class="card hidden" data-state="loading">
+    <h2>SSL 证书 <span class="badge">加载态</span></h2>
+    <div class="state-box"><span class="spin"></span><p style="margin-top:8px">正在验证 DNS 记录…</p></div>
+  </div>
+  <div class="card hidden" data-state="error">
+    <h2>SSL 证书 <span class="badge">失败态</span></h2>
+    <div class="state-box"><div class="big">⚠️</div><p>签发失败：DNS API 凭据无效（阿里云返回 InvalidAccessKeyId）</p><p class="muted">请检查凭据或更换提供商</p><p style="margin-top:12px"><button class="btn primary">重新填写凭据</button> <button class="btn">查看日志</button></p></div>
+  </div>
+  <div class="spec">
+    <h2>验收规格（随稿走 · 本页）</h2>
+    <ul>
+      <li>令牌：向导步骤条 <code>azure</code>、自动续期开启 <code>cin/cinw</code>、未开启 <code>gold/goldw</code>、签发失败 <code>danger/dangerw</code>。</li>
+      <li>字号：页题 20 / 卡题 16 / 正文 14 / 辅助 12；步骤条高 24px 落 4 网格。</li>
+      <li>四态+空/加载/失败齐备（切换器）；深/浅两主题。</li>
+      <li>需求覆盖：FR-B6-1（DNS API 向导：阿里云/腾讯云/Cloudflare 凭据 + pebble 测试环境口径）、FR-B6-2（自动部署开关+续期+失败告警）逐条在场。</li>
+    </ul>
+  </div>
+</main>
+
+<script>
+document.querySelectorAll('.nav a').forEach(a=>{
+  a.addEventListener('click',e=>{
+    e.preventDefault();
+    document.querySelectorAll('.nav a').forEach(x=>x.removeAttribute('aria-current'));
+    a.setAttribute('aria-current','page');
+    document.querySelectorAll('main').forEach(m=>m.classList.add('hidden'));
+    document.querySelector(a.getAttribute('href')).classList.remove('hidden');
+  });
+});
+const cards = document.querySelectorAll('.card[data-state]');
+function setState(st){
+  document.querySelectorAll('.states button[data-st]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.st===st)));
+  cards.forEach(c=>c.classList.toggle('hidden', c.dataset.state!==st));
+}
+document.querySelectorAll('.states button[data-st]').forEach(b=>b.addEventListener('click',()=>setState(b.dataset.st)));
+document.querySelectorAll('.states button[data-theme-btn]').forEach(b=>b.addEventListener('click',()=>{
+  const t=b.dataset.themeBtn;
+  document.documentElement.setAttribute('data-theme', t==='dark'?'dark':'light');
+  document.querySelectorAll('.states button[data-theme-btn]').forEach(x=>x.setAttribute('aria-pressed', String(x.dataset.themeBtn===t)));
+}));
+</script>
+</body>
+</html>
