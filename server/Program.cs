@@ -893,6 +893,27 @@ app.MapPost("/api/nodes/{id}/proxy", async (string id, ProxyOpRequest req, HttpC
     }
     catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
 });
+// FR-B1-7/B9-3 进程守护端点：按操作分级鉴权（RuntimePolicy），经下发桥 runtime.guard 审计留痕；
+// 查询 ReadOnly，变更（set/delete/check）限 Operator，未知操作默认 Admin 拒绝。
+app.MapPost("/api/nodes/{id}/runtime", async (string id, RuntimeOpRequest req, HttpContext http, NodeCommandBridge bridge) =>
+{
+    if (string.IsNullOrWhiteSpace(req.Op))
+        return Results.Json(new { error = "op required for runtime endpoint" }, statusCode: 400);
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !RuntimePolicy.Allows(req.Op ?? "", role))
+    {
+        return Results.Json(new { error = "insufficient role for runtime op" }, statusCode: 403);
+    }
+    var args = RuntimeOpArgs.Build(req);
+    try
+    {
+        var outcome = await bridge.DispatchAsync(id, "runtime.guard", args, req.TimeoutMs,
+            http.AuthUser(), roleStr,
+            http.ClientIp());
+        return Results.Json(new { exit_code = outcome.ExitCode, output = outcome.Output, request_id = outcome.RequestId });
+    }
+    catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
+});
 // FR-A14 一键迁移专用端点：按操作分级鉴权（MigratePolicy），经下发桥审计留痕。
 app.MapPost("/api/nodes/{id}/migrate", async (string id, MigrateOpRequest req, HttpContext http, NodeCommandBridge bridge) =>
 {
