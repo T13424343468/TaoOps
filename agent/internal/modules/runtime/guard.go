@@ -30,6 +30,14 @@ type Spawner func(argv []string) error
 // the rule's log file (FR-B1-7 崩溃拉起、日志).
 func spawnProcess(logDir string) Spawner {
 	return func(argv []string) error {
+		return spawnProcessDir(logDir)(argv, "")
+	}
+}
+
+// spawnProcessDir is spawnProcess with an optional working directory
+// (FR-B1-4 projects run in their WorkDir so /proc cwd probing matches).
+func spawnProcessDir(logDir string) func(argv []string, dir string) error {
+	return func(argv []string, dir string) error {
 		if err := os.MkdirAll(logDir, 0o755); err != nil {
 			return err
 		}
@@ -40,6 +48,9 @@ func spawnProcess(logDir string) Spawner {
 		}
 		defer lf.Close()
 		cmd := exec.Command(argv[0], argv[1:]...)
+		if dir != "" {
+			cmd.Dir = dir
+		}
 		cmd.Stdout = lf
 		cmd.Stderr = lf
 		// 脱离父进程：新会话，守护器退出不影响被守护进程
@@ -71,6 +82,9 @@ type GuardRule struct {
 	RestartCmd  string `json:"restart_cmd"` // comma-separated argv, e.g. "/usr/bin/sleep,300"
 	CooldownSec int    `json:"cooldown_sec"`
 	Enabled     bool   `json:"enabled"`
+	// WorkDir optionally runs the restarted process in a directory
+	// (FR-B1-4 project rules); empty keeps the agent's cwd.
+	WorkDir string `json:"work_dir,omitempty"`
 }
 
 // guardState persists per-rule supervision bookkeeping across agent restarts.
@@ -86,13 +100,17 @@ type GuardStore struct {
 	Now       func() time.Time
 	ProcDir   string // defaults to /proc; injectable for tests
 	Spawn     Spawner
+	// SpawnDir is Spawn with a working directory (FR-B1-4 projects); nil
+	// falls back to Spawn without dir (unit-test stores).
+	SpawnDir func(argv []string, dir string) error
 }
 
 // NewGuardStore wires a GuardStore over real directories.
 func NewGuardStore(dataDir, backupDir string) *GuardStore {
 	return &GuardStore{
 		DataDir: dataDir, BackupDir: backupDir, Now: time.Now, ProcDir: "/proc",
-		Spawn: spawnProcess(filepath.Join(dataDir, "runtime", "logs")),
+		Spawn:    spawnProcess(filepath.Join(dataDir, "runtime", "logs")),
+		SpawnDir: spawnProcessDir(filepath.Join(dataDir, "runtime", "logs")),
 	}
 }
 
@@ -422,7 +440,13 @@ func (s *GuardStore) Check() ([]GuardStatus, error) {
 			if int64(rule.CooldownSec)*1000 <= nowMs-last {
 				argv := splitArgv(rule.RestartCmd)
 				// 异步拉起：守护器不等待被守护进程（同步等待会挂死守护器，实弹抓出）
-				rerr := s.Spawn(argv)
+				// 项目规则带 WorkDir：在项目目录内拉起，保证 /proc cwd 探测一致
+				var rerr error
+				if rule.WorkDir != "" && s.SpawnDir != nil {
+					rerr = s.SpawnDir(argv, rule.WorkDir)
+				} else {
+					rerr = s.Spawn(argv)
+				}
 				st.LastRestartMs[rule.ID] = nowMs
 				if rerr != nil {
 					st.LastError[rule.ID] = rerr.Error()
@@ -486,9 +510,88 @@ func RuntimeHandler(s *GuardStore) registry.Handler {
 	}
 }
 
-// Register installs the "runtime.guard" handler.
+// Register installs the "runtime.guard" and "runtime.projects" handlers.
 func Register(r *registry.Registry, s *GuardStore) error {
-	return r.Register("runtime.guard", RuntimeHandler(s))
+	if err := r.Register("runtime.guard", RuntimeHandler(s)); err != nil {
+		return err
+	}
+	return r.Register("runtime.projects", ProjectHandler(s))
+}
+
+// ProjectHandler returns the registry handler "runtime.projects"
+// (FR-B1-4): op = project_create|project_start|project_stop|project_status|
+// project_enable|project_delete|project_list|project_autostart.
+func ProjectHandler(s *GuardStore) registry.Handler {
+	return func(args map[string]any) (registry.Result, error) {
+		op, _ := args["op"].(string)
+		id, _ := args["id"].(string)
+		switch op {
+		case "project_create":
+			p := Project{
+				ID:        id,
+				Name:      str(args["name"]),
+				Kind:      str(args["kind"]),
+				StartCmd:  str(args["start_cmd"]),
+				WorkDir:   str(args["work_dir"]),
+				Port:      int(argInt(args["port"])),
+				Autostart: str(args["autostart"]) == "true",
+			}
+			if err := s.SetProject(p); err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			return registry.Result{ExitCode: 0, Output: "project_create ok"}, nil
+		case "project_start":
+			st, err := s.StartProject(id)
+			if err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			return marshalProjectStatus(st)
+		case "project_stop":
+			st, err := s.StopProject(id)
+			if err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			return marshalProjectStatus(st)
+		case "project_status":
+			st, err := s.StatusProject(id)
+			if err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			return marshalProjectStatus(st)
+		case "project_enable":
+			enable := str(args["enable"]) != "false"
+			if err := s.EnableAutostart(id, enable); err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			return registry.Result{ExitCode: 0, Output: "project_enable ok"}, nil
+		case "project_delete":
+			st, err := s.DeleteProject(id)
+			if err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			return marshalProjectStatus(st)
+		case "project_list":
+			projects, err := s.LoadProjects()
+			if err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			raw, _ := json.Marshal(map[string]any{"projects": projects})
+			return registry.Result{ExitCode: 0, Output: string(raw), Data: map[string]any{"projects": projects}}, nil
+		case "project_autostart":
+			projects, err := s.AutostartManifest()
+			if err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			raw, _ := json.Marshal(map[string]any{"autostart": projects})
+			return registry.Result{ExitCode: 0, Output: string(raw), Data: map[string]any{"autostart": projects}}, nil
+		}
+		return registry.Result{ExitCode: 2}, fmt.Errorf("runtime: unknown op %q", op)
+	}
+}
+
+func marshalProjectStatus(st ProjectStatus) (registry.Result, error) {
+	raw, _ := json.Marshal(st)
+	return registry.Result{ExitCode: 0, Output: string(raw), Data: map[string]any{"status": json.RawMessage(raw)}}, nil
 }
 
 func str(v any) string {
