@@ -1251,6 +1251,24 @@ app.MapPost("/api/nodes/{id}/db/ops", async (string id, DbOpRequest req, HttpCon
     }
     catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
 });
+// phpMyAdmin 专用端点（FR-B1-3）：按操作分级鉴权（DbPolicy），经下发桥审计留痕。
+app.MapPost("/api/nodes/{id}/db/pma", async (string id, DbPmaRequest req, HttpContext http, NodeCommandBridge bridge) =>
+{
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !DbPolicy.Allows(req.Op ?? "", role))
+    {
+        return Results.Json(new { error = "insufficient role for db pma op" }, statusCode: 403);
+    }
+    var args = DbPmaArgs.Build(req);
+    try
+    {
+        var outcome = await bridge.DispatchAsync(id, "db.manage", args, req.TimeoutMs,
+            http.AuthUser(), roleStr,
+            http.ClientIp());
+        return Results.Json(new { exit_code = outcome.ExitCode, output = outcome.Output, request_id = outcome.RequestId });
+    }
+    catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
+});
 // FTP 专用端点（backlog B2 切真）：按操作分级鉴权（FtpPolicy），经下发桥审计留痕。
 app.MapPost("/api/nodes/{id}/ftp", async (string id, FtpOpRequest req, HttpContext http, NodeCommandBridge bridge) =>
 {

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { Button, Card, Form, Input, Popconfirm, Select, Space, Table, Typography, message } from "antd";
+import { Alert, Button, Card, Form, Input, Modal, Popconfirm, Select, Space, Table, Tag, Typography, message } from "antd";
 import { api } from "../api/client";
 
 // 数据库页（真连 POST /api/nodes/{id}/db/ops，backlog B2 切真）。
 // 库备份清单/建库/删库/备份/还原，走 db.manage 通道；backups 只读，create/drop/backup/restore 限 Operator+。
+// FR-B1-3 phpMyAdmin 集成：部署/状态/单点跳转/卸载，走 /api/nodes/{id}/db/pma（查询只读，部署卸载限 Admin）。
 
 interface NodeView {
   nodeId: string;
@@ -28,6 +29,33 @@ async function dbOp(nodeId: string, req: Record<string, unknown>): Promise<CmdOu
   });
 }
 
+// FR-B1-3 phpMyAdmin 接口。
+interface PmaStatus {
+  installed: boolean;
+  healthy: boolean;
+  version?: string;
+  install_dir?: string;
+  web_path?: string;
+  port?: number;
+  deployed_at?: string;
+  reason?: string;
+}
+
+interface PmaEntry {
+  url: string;
+  web_path: string;
+  port: number;
+  token: string;
+  expires_at: string;
+}
+
+async function pmaOp(nodeId: string, req: Record<string, unknown>): Promise<CmdOutcome> {
+  return api<CmdOutcome>(`/api/nodes/${encodeURIComponent(nodeId)}/db/pma`, {
+    method: "POST",
+    body: JSON.stringify({ timeoutMs: 120000, ...req }),
+  });
+}
+
 // backups 的结构化结果按模块约定落 Output JSON（字符串数组）。
 function parseBackups(output: string): BackupRow[] {
   try {
@@ -45,6 +73,10 @@ export default function Db() {
   const [backups, setBackups] = useState<BackupRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [form] = Form.useForm();
+  // FR-B1-3 phpMyAdmin 状态。
+  const [pma, setPma] = useState<PmaStatus | null>(null);
+  const [pmaDeploying, setPmaDeploying] = useState(false);
+  const [pmaEntry, setPmaEntry] = useState<PmaEntry | null>(null);
 
   useEffect(() => {
     api<NodeView[]>("/api/nodes").then((list) => {
@@ -53,6 +85,63 @@ export default function Db() {
       if (first) setNodeId(first.nodeId);
     }).catch(() => message.error("节点列表加载失败"));
   }, []);
+
+  const refreshPma = useCallback(async () => {
+    if (!nodeId) return;
+    try {
+      const res = await pmaOp(nodeId, { op: "pma_status" });
+      setPma(res.exit_code === 0 ? (JSON.parse(res.output) as PmaStatus) : null);
+    } catch {
+      setPma(null);
+    }
+  }, [nodeId]);
+
+  useEffect(() => { refreshPma(); }, [refreshPma]);
+
+  const onPmaDeploy = async () => {
+    const values = await form.validateFields(["pmaSource", "pmaVersion"]);
+    setPmaDeploying(true);
+    try {
+      const res = await pmaOp(nodeId, { op: "pma_deploy", source: values.pmaSource, version: values.pmaVersion ?? "" });
+      if (res.exit_code !== 0) {
+        message.error(`phpMyAdmin 部署失败：${res.output}`);
+        return;
+      }
+      message.success("phpMyAdmin 部署完成");
+      refreshPma();
+    } catch (e) {
+      message.error(`phpMyAdmin 部署失败：${e instanceof Error ? e.message : "未知错误"}`);
+    } finally {
+      setPmaDeploying(false);
+    }
+  };
+
+  const onPmaEntry = async () => {
+    try {
+      const res = await pmaOp(nodeId, { op: "pma_entry" });
+      if (res.exit_code !== 0) {
+        message.error(`获取入口失败：${res.output}`);
+        return;
+      }
+      setPmaEntry(JSON.parse(res.output) as PmaEntry);
+    } catch (e) {
+      message.error(`获取入口失败：${e instanceof Error ? e.message : "未知错误"}`);
+    }
+  };
+
+  const onPmaRemove = async () => {
+    try {
+      const res = await pmaOp(nodeId, { op: "pma_remove" });
+      if (res.exit_code !== 0) {
+        message.error(`phpMyAdmin 卸载失败：${res.output}`);
+        return;
+      }
+      message.success("phpMyAdmin 已卸载");
+      refreshPma();
+    } catch (e) {
+      message.error(`phpMyAdmin 卸载失败：${e instanceof Error ? e.message : "未知错误"}`);
+    }
+  };
 
   const refresh = useCallback(async () => {
     if (!nodeId) return;
@@ -100,6 +189,66 @@ export default function Db() {
 
   return (
     <Space direction="vertical" style={{ width: "100%" }} size="middle">
+      <Card
+        title={
+          <Space>
+            phpMyAdmin
+            {pma?.installed && (pma.healthy
+              ? <Tag color="green">运行中 v{pma.version}</Tag>
+              : <Tag color="red">异常：{pma.reason}</Tag>)}
+          </Space>
+        }
+      >
+        {pma?.installed ? (
+          <Space direction="vertical" style={{ width: "100%" }} size="small">
+            <Typography.Text>
+              安装目录 <code>{pma.install_dir}</code> · 访问路径 <code>{pma.web_path}</code> · 端口 {pma.port} · 部署于 {pma.deployed_at}
+            </Typography.Text>
+            <Space>
+              <Button type="primary" onClick={onPmaEntry}>单点跳转</Button>
+              <Popconfirm title="确认卸载 phpMyAdmin？安装目录将被删除。" onConfirm={onPmaRemove}>
+                <Button danger>卸载</Button>
+              </Popconfirm>
+              <Button onClick={refreshPma}>刷新状态</Button>
+            </Space>
+            {!pma.healthy && <Alert type="warning" showIcon message={`完整性校验未通过：${pma.reason}`} />}
+          </Space>
+        ) : (
+          <Form form={form} layout="inline" style={{ rowGap: 8 }}>
+            <Form.Item name="pmaSource" label="发行目录" rules={[{ required: true, message: "请输入发行目录路径" }]}>
+              <Input placeholder="如 /opt/releases/phpMyAdmin-5.2.1" style={{ minWidth: 280 }} />
+            </Form.Item>
+            <Form.Item name="pmaVersion" label="版本">
+              <Input placeholder="留空自动识别" style={{ width: 140 }} />
+            </Form.Item>
+            <Button type="primary" loading={pmaDeploying} onClick={onPmaDeploy}>部署</Button>
+          </Form>
+        )}
+      </Card>
+      <Modal
+        title="phpMyAdmin 单点跳转"
+        open={pmaEntry !== null}
+        onCancel={() => setPmaEntry(null)}
+        footer={[
+          <Button key="copy" type="primary" onClick={() => {
+            if (pmaEntry) {
+              navigator.clipboard.writeText(pmaEntry.token).then(() => message.success("Token 已复制"));
+            }
+          }}>复制 Token</Button>,
+          <Button key="close" onClick={() => setPmaEntry(null)}>关闭</Button>,
+        ]}
+      >
+        {pmaEntry && (
+          <Space direction="vertical" style={{ width: "100%" }} size="small">
+            <Typography.Text>入口地址：<a href={pmaEntry.url} target="_blank" rel="noreferrer">{pmaEntry.url}</a></Typography.Text>
+            <Typography.Text>一次性 Token（5 分钟内有效，仅本次显示）：</Typography.Text>
+            <Typography.Text copyable code style={{ wordBreak: "break-all" }}>{pmaEntry.token}</Typography.Text>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              Token 已注入节点侧 signon 会话，落盘仅存密文；过期后需重新获取。
+            </Typography.Text>
+          </Space>
+        )}
+      </Modal>
       <Card
         title="数据库"
         extra={

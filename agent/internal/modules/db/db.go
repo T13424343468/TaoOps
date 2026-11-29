@@ -38,6 +38,9 @@ type Manager struct {
 	Run       Runner
 	BackupDir string
 	Now       func() time.Time
+	// Pma handles FR-B1-3 phpMyAdmin ops; nil in legacy tests that only
+	// exercise the base db ops.
+	Pma *PmaManager
 }
 
 // NewManager wires a Manager with the real command runner.
@@ -284,6 +287,47 @@ func Handler(m *Manager) registry.Handler {
 				}
 			}
 			out, err := m.GrantRevoke(database, user, host, confirm == "true")
+			if err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			return registry.Result{ExitCode: 0, Output: out}, nil
+		// FR-B1-3 phpMyAdmin integration ops.
+		case "pma_status":
+			if m.Pma == nil {
+				return registry.Result{ExitCode: 1}, fmt.Errorf("db: pma not wired")
+			}
+			st, err := m.Pma.Status()
+			if err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			raw, _ := json.Marshal(st)
+			return registry.Result{ExitCode: 0, Output: string(raw)}, nil
+		case "pma_deploy":
+			if m.Pma == nil {
+				return registry.Result{ExitCode: 1}, fmt.Errorf("db: pma not wired")
+			}
+			source, _ := args["source"].(string)
+			version, _ := args["version"].(string)
+			out, err := m.Pma.Deploy(source, version)
+			if err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			return registry.Result{ExitCode: 0, Output: out}, nil
+		case "pma_entry":
+			if m.Pma == nil {
+				return registry.Result{ExitCode: 1}, fmt.Errorf("db: pma not wired")
+			}
+			entry, err := m.Pma.Entry()
+			if err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			raw, _ := json.Marshal(entry)
+			return registry.Result{ExitCode: 0, Output: string(raw)}, nil
+		case "pma_remove":
+			if m.Pma == nil {
+				return registry.Result{ExitCode: 1}, fmt.Errorf("db: pma not wired")
+			}
+			out, err := m.Pma.Remove()
 			if err != nil {
 				return registry.Result{ExitCode: 1}, err
 			}

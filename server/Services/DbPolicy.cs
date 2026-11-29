@@ -17,6 +17,9 @@ public static class DbPolicy
         "replica_status" => UserRole.ReadOnly,
         "db_grant_list" => UserRole.ReadOnly,
         "backups" => UserRole.ReadOnly,
+        // FR-B1-3 phpMyAdmin：状态/入口信息只读；部署与卸载属系统级变更限 Admin。
+        "pma_status" or "pma_entry" => UserRole.ReadOnly,
+        "pma_deploy" or "pma_remove" => UserRole.Admin,
         "create" or "drop" or "backup" or "restore" => UserRole.Operator,
         "db_grant_add" or "db_grant_revoke" => UserRole.Admin,
         "master_grant" or "replica_config" or "replica_reset" => UserRole.Admin,
@@ -77,6 +80,21 @@ internal static class DbReplicaArgs
 
 /// <summary>数据库基础操作端点请求体（backlog B2 切真）。</summary>
 public sealed record DbOpRequest(string? Op, string? Engine, string? Name, string? Dump, int TimeoutMs);
+
+/// <summary>FR-B1-3 phpMyAdmin 端点请求体。</summary>
+public sealed record DbPmaRequest(string? Op, string? Source, string? Version, int TimeoutMs);
+
+/// <summary>把 phpMyAdmin 请求字段摊平成 key=value 参数（Agent 侧 parseKeyValues 约定）。</summary>
+internal static class DbPmaArgs
+{
+    public static IReadOnlyList<string> Build(DbPmaRequest req)
+    {
+        var args = new List<string> { $"op={req.Op}" };
+        if (!string.IsNullOrEmpty(req.Source)) args.Add($"source={req.Source}");
+        if (!string.IsNullOrEmpty(req.Version)) args.Add($"version={req.Version}");
+        return args;
+    }
+}
 
 /// <summary>把请求字段摊平成 key=value 参数（Agent 侧 parseKeyValues 约定）。</summary>
 internal static class DbOpArgs
