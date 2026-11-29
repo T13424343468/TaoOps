@@ -875,6 +875,24 @@ app.MapPost("/api/nodes/{id}/site", async (string id, SiteOpRequest req, HttpCon
     }
     catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
 });
+// FR-B1-5 反向代理规则端点：按操作分级鉴权（ProxyPolicy），经下发桥审计留痕。
+app.MapPost("/api/nodes/{id}/proxy", async (string id, ProxyOpRequest req, HttpContext http, NodeCommandBridge bridge) =>
+{
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !ProxyPolicy.Allows(req.Op ?? "", role))
+    {
+        return Results.Json(new { error = "insufficient role for proxy op" }, statusCode: 403);
+    }
+    var args = ProxyOpArgs.Build(req);
+    try
+    {
+        var outcome = await bridge.DispatchAsync(id, "site.proxy", args, req.TimeoutMs,
+            http.AuthUser(), roleStr,
+            http.ClientIp());
+        return Results.Json(new { exit_code = outcome.ExitCode, output = outcome.Output, request_id = outcome.RequestId });
+    }
+    catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
+});
 // FR-A14 一键迁移专用端点：按操作分级鉴权（MigratePolicy），经下发桥审计留痕。
 app.MapPost("/api/nodes/{id}/migrate", async (string id, MigrateOpRequest req, HttpContext http, NodeCommandBridge bridge) =>
 {
@@ -1411,6 +1429,27 @@ public sealed record TamperGuardOpRequest(string? Op, int TimeoutMs);
 
 // ---- 网站下发请求（backlog B2 切真）----
 public sealed record SiteOpRequest(string? Op, string? Name, string? Domains, string? Proxy, int? Port, int TimeoutMs);
+
+// ---- FR-B1-5 反向代理规则下发请求 ----
+public sealed record ProxyOpRequest(string? Op, string? Site, string? Id, string? Path, string? Upstream,
+    bool? Cache, string? Headers, string? RemoveHeaders, int TimeoutMs);
+
+internal static class ProxyOpArgs
+{
+    /// <summary>把请求字段摊平成 key=value 参数（Agent 侧 parseKeyValues 约定）。</summary>
+    public static IReadOnlyList<string> Build(ProxyOpRequest req)
+    {
+        var args = new List<string> { $"op={req.Op}" };
+        if (!string.IsNullOrEmpty(req.Site)) args.Add($"site={req.Site}");
+        if (!string.IsNullOrEmpty(req.Id)) args.Add($"id={req.Id}");
+        if (!string.IsNullOrEmpty(req.Path)) args.Add($"path={req.Path}");
+        if (!string.IsNullOrEmpty(req.Upstream)) args.Add($"upstream={req.Upstream}");
+        if (req.Cache is bool c) args.Add($"cache={(c ? "true" : "false")}");
+        if (!string.IsNullOrEmpty(req.Headers)) args.Add($"headers={req.Headers}");
+        if (!string.IsNullOrEmpty(req.RemoveHeaders)) args.Add($"remove_headers={req.RemoveHeaders}");
+        return args;
+    }
+}
 
 // ---- FR-A14 一键迁移下发请求 ----
 public sealed record MigrateOpRequest(string? Op, string? SourcePath, string? TargetPath, string? Name,

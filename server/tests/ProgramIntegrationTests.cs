@@ -33,6 +33,8 @@ public sealed class TaoOpsWebAppFactory : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("TAOOPS_INGEST_POLL_SECONDS", "3600");
         // 登录锁定阈值调低：集成测试用 2 次失败即锁（锁定路径 423 可达）。
         Environment.SetEnvironmentVariable("TAOOPS_AUTH_MAX_FAILURES", "2");
+        // 锁定时长压到 1 秒：测试内偶发失败登录不会长时间锁死后续用例。
+        Environment.SetEnvironmentVariable("TAOOPS_AUTH_LOCKOUT_MS", "1000");
     }
 
     /// <summary>引导首个管理员（幂等：已存在即跳过）。</summary>
