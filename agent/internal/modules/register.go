@@ -33,6 +33,7 @@ import (
 	"taoops/agent/internal/modules/sysinfo"
 	"taoops/agent/internal/modules/tamperguard"
 	"taoops/agent/internal/modules/term"
+	"taoops/agent/internal/modules/webserver"
 	"taoops/agent/internal/modules/webstats"
 )
 
@@ -95,6 +96,13 @@ func RegisterAll(r *registry.Registry, p Paths) (*backup.Manager, error) {
 		}},
 		{"webstats", func() error {
 			return webstats.Register(r, webstats.NewManager(filepath.Join(p.LogDir, "webstats")))
+		}},
+		{"webserver", func() error {
+			return webserver.Register(r, webserver.NewManager(
+				filepath.Join(p.DataDir, "php-versions"),
+				filepath.Join(p.ConfDir, "webserver.conf"),
+				p.BackupDir,
+			))
 		}},
 		{"runtime", func() error { return runtime.Register(r, runtime.NewGuardStore(p.DataDir, p.BackupDir)) }},
 		{"sftp", func() error { return sftp.Register(r, sftp.NewStore(p.DataDir, p.BackupDir, loadOrCreateKey(p.DataDir))) }},

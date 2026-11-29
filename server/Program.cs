@@ -1602,6 +1602,26 @@ app.MapPost("/api/nodes/{id}/toolbox", async (string id, ToolboxOpRequest req, H
     }
     catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
 });
+// FR-B1-1/B1-2 Web 服务器与 PHP 多版本端点：探测/版本/扩展/配置读写，经下发桥审计留痕；
+// 查询 ReadOnly，变更限 Operator（WebServerPolicy），未知操作默认拒绝。
+app.MapPost("/api/nodes/{id}/webserver", async (string id, WebServerOpRequest req, HttpContext http, NodeCommandBridge bridge) =>
+{
+    if (string.IsNullOrWhiteSpace(req.Op))
+        return Results.Json(new { error = "op required for webserver endpoint" }, statusCode: 400);
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !WebServerPolicy.Allows(req.Op ?? "", role))
+    {
+        return Results.Json(new { error = "insufficient role for webserver op" }, statusCode: 403);
+    }
+    try
+    {
+        var outcome = await bridge.DispatchAsync(id, "webserver.manage", WebServerOpArgs.Build(req), req.TimeoutMs,
+            http.AuthUser(), roleStr,
+            http.ClientIp());
+        return Results.Json(new { exit_code = outcome.ExitCode, output = outcome.Output, request_id = outcome.RequestId });
+    }
+    catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
+});
 app.MapPost("/api/nodes/{id}/db/grants", async (string id, DbGrantRequest req, HttpContext http, NodeCommandBridge bridge) =>
 {
     var roleStr = http.AuthRole();

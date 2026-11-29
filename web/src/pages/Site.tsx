@@ -24,6 +24,21 @@ interface SiteRow {
   proxy_pass: string;
 }
 
+// FR-B1-1/B1-2 Web 服务器与 PHP 多版本（webserver.manage 通道）。
+interface ServerInfo {
+  name: string;
+  kind: string;
+  version?: string;
+  path?: string;
+}
+
+async function webserverOp(nodeId: string, req: Record<string, unknown>): Promise<CmdOutcome> {
+  return api<CmdOutcome>(`/api/nodes/${encodeURIComponent(nodeId)}/webserver`, {
+    method: "POST",
+    body: JSON.stringify({ timeoutMs: 60000, ...req }),
+  });
+}
+
 async function siteOp(nodeId: string, req: Record<string, unknown>): Promise<CmdOutcome> {
   return api<CmdOutcome>(`/api/nodes/${encodeURIComponent(nodeId)}/site`, {
     method: "POST",
@@ -51,6 +66,9 @@ export default function Site() {
   const [form] = Form.useForm();
   const [cfgTarget, setCfgTarget] = useState<SiteRow | null>(null);
   const [backups, setBackups] = useState<string[]>([]);
+  const [servers, setServers] = useState<ServerInfo[]>([]);
+  const [phpVersions, setPhpVersions] = useState<string[]>([]);
+  const [phpCurrent, setPhpCurrent] = useState<string>("");
 
   useEffect(() => {
     api<NodeView[]>("/api/nodes").then((list) => {
@@ -74,6 +92,38 @@ export default function Site() {
   }, [nodeId]);
 
   useEffect(() => { refresh(); }, [refresh]);
+
+  const refreshWebserver = useCallback(async () => {
+    if (!nodeId) return;
+    try {
+      const [det, ver, cur] = await Promise.all([
+        webserverOp(nodeId, { op: "detect" }),
+        webserverOp(nodeId, { op: "php_versions" }).catch(() => null),
+        webserverOp(nodeId, { op: "php_current" }).catch(() => null),
+      ]);
+      try {
+        setServers(JSON.parse(det.output)?.servers ?? []);
+      } catch {
+        setServers([]);
+      }
+      setPhpVersions(ver ? (JSON.parse(ver.output)?.versions ?? []) : []);
+      setPhpCurrent(cur ? (JSON.parse(cur.output)?.current ?? "") : "");
+    } catch {
+      // 探测失败静默：面板其余功能不受影响
+    }
+  }, [nodeId]);
+
+  useEffect(() => { refreshWebserver(); }, [refreshWebserver]);
+
+  const onPhpSwitch = async (version: string) => {
+    try {
+      await webserverOp(nodeId, { op: "php_switch", version });
+      message.success(`PHP 已切换到 ${version}`);
+      refreshWebserver();
+    } catch (e) {
+      message.error(`切换失败：${e instanceof Error ? e.message : "未知错误"}`);
+    }
+  };
 
   const openCreate = () => {
     setEditingName("");
@@ -178,6 +228,37 @@ export default function Site() {
             },
           ]}
         />
+      </Card>
+
+      <Card
+        title="Web 服务器与 PHP"
+        extra={<Button size="small" onClick={refreshWebserver}>刷新</Button>}
+      >
+        <Space direction="vertical" style={{ width: "100%" }} size="small">
+          <Typography.Text type="secondary">
+            {servers.length === 0
+              ? "未检测到 Web 服务器或 PHP（可在节点上安装后刷新）"
+              : `已检测到：${servers.map((s) => `${s.name}${s.version ? `（${s.version}）` : ""}`).join("、")}`}
+          </Typography.Text>
+          <Space wrap>
+            <Typography.Text>PHP 版本：</Typography.Text>
+            {phpVersions.length === 0 ? (
+              <Typography.Text type="secondary">无托管版本</Typography.Text>
+            ) : (
+              phpVersions.map((v) => (
+                <Button
+                  key={v}
+                  size="small"
+                  type={v === phpCurrent ? "primary" : "default"}
+                  disabled={v === phpCurrent}
+                  onClick={() => onPhpSwitch(v)}
+                >
+                  {v}{v === phpCurrent ? "（当前）" : ""}
+                </Button>
+              ))
+            )}
+          </Space>
+        </Space>
       </Card>
 
       <Drawer
