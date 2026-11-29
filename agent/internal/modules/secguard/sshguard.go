@@ -32,6 +32,10 @@ type Config struct {
 	Window       time.Duration // counting window (TAOOPS_SEC_WINDOW_SECONDS)
 	Threshold    int           // failures within window that trigger lockout (TAOOPS_SEC_THRESHOLD)
 	Whitelist    []string      // IPs never locked (TAOOPS_SEC_WHITELIST, comma-separated)
+	PasswdPath   string        // FR-B5-1 account source (default /etc/passwd; injectable for tests)
+	ShadowPath   string        // FR-B5-1 password-hash source (default /etc/shadow; injectable for tests)
+	ServiceDirs  []string      // FR-B5-1 systemd wants dirs (defaults; injectable for tests)
+	PermRules    []permRule    // FR-B5-1 permission rule table (defaults; injectable for tests)
 }
 
 // Failure is one parsed auth-failure line.
@@ -42,8 +46,8 @@ type Failure struct {
 
 // Lockout is an active lockout record (kept in state, reported to the server).
 type Lockout struct {
-	IP       string `json:"ip"`
-	Failures int    `json:"failures"`
+	IP        string `json:"ip"`
+	Failures  int    `json:"failures"`
 	FirstSeen string `json:"first_seen"`
 	LastSeen  string `json:"last_seen"`
 	LockedAt  string `json:"locked_at"`
@@ -51,13 +55,13 @@ type Lockout struct {
 
 // Summary is the scan result payload.
 type Summary struct {
-	Failures      int        `json:"failures"`
-	Lockouts      []Lockout  `json:"lockouts"`
-	EventsWritten int        `json:"events_written"`
-	WindowSeconds int        `json:"window_seconds"`
-	Threshold     int        `json:"threshold"`
-	LogPath       string     `json:"log_path"`
-	Note          string     `json:"note,omitempty"`
+	Failures      int       `json:"failures"`
+	Lockouts      []Lockout `json:"lockouts"`
+	EventsWritten int       `json:"events_written"`
+	WindowSeconds int       `json:"window_seconds"`
+	Threshold     int       `json:"threshold"`
+	LogPath       string    `json:"log_path"`
+	Note          string    `json:"note,omitempty"`
 }
 
 // Manager runs scans over a Config; Now is injectable for tests.
@@ -149,7 +153,7 @@ func parseLineTime(line string, now time.Time) (time.Time, bool) {
 		stamp := fmt.Sprintf("%s %s %s %d", fields[0], fields[1], fields[2], now.Year())
 		if ts, err := time.Parse("Jan 2 15:04:05 2006", stamp); err == nil {
 			// Future stamp at year boundary → previous year.
-			if ts.After(now.Add(24*time.Hour)) {
+			if ts.After(now.Add(24 * time.Hour)) {
 				stamp = fmt.Sprintf("%s %s %s %d", fields[0], fields[1], fields[2], now.Year()-1)
 				if ts2, err2 := time.Parse("Jan 2 15:04:05 2006", stamp); err2 == nil {
 					return ts2, true

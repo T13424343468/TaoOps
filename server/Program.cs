@@ -207,6 +207,34 @@ app.MapPut("/api/waf/settings", (WafSettings settings, WafRuleStore store) =>
 });
 app.MapGet("/api/waf/events", (WafEventStore store, string? nodeId, long? from, long? to) =>
     Results.Json(store.Query(nodeId, from, to)));
+// FR-B5-4 攻击报表：按规则/IP/URI 聚合统计，供安全中心页报表区。
+app.MapGet("/api/waf/report", (WafEventStore store, string? nodeId, long? from, long? to) =>
+{
+    var events = store.Query(nodeId, from, to);
+    var byRule = new Dictionary<string, int>();
+    var byIp = new Dictionary<string, int>();
+    var byUri = new Dictionary<string, int>();
+    foreach (var ev in events)
+    {
+        var ruleKey = string.IsNullOrEmpty(ev.RuleId) ? "-" : ev.RuleId;
+        byRule[ruleKey] = byRule.GetValueOrDefault(ruleKey) + 1;
+        var ipKey = string.IsNullOrEmpty(ev.Ip) ? "-" : ev.Ip;
+        byIp[ipKey] = byIp.GetValueOrDefault(ipKey) + 1;
+        var uriKey = string.IsNullOrEmpty(ev.NormUri) ? ev.Uri : ev.NormUri;
+        if (string.IsNullOrEmpty(uriKey)) uriKey = "-";
+        byUri[uriKey] = byUri.GetValueOrDefault(uriKey) + 1;
+    }
+    static List<KeyValuePair<string, int>> Top(Dictionary<string, int> src, int n) =>
+        src.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key, StringComparer.Ordinal).Take(n).ToList();
+    return Results.Json(new
+    {
+        total = events.Count,
+        window = new { from, to },
+        by_rule = Top(byRule, 20),
+        by_ip = Top(byIp, 20),
+        by_uri = Top(byUri, 20),
+    });
+});
 app.MapPost("/api/waf/rules/import", async (HttpRequest req, WafRuleStore store) =>
 {
     try
@@ -908,6 +936,27 @@ app.MapPost("/api/nodes/{id}/runtime", async (string id, RuntimeOpRequest req, H
     try
     {
         var outcome = await bridge.DispatchAsync(id, "runtime.guard", args, req.TimeoutMs,
+            http.AuthUser(), roleStr,
+            http.ClientIp());
+        return Results.Json(new { exit_code = outcome.ExitCode, output = outcome.Output, request_id = outcome.RequestId });
+    }
+    catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
+});
+// FR-B7-2 SFTP 连接与传输端点：按操作分级鉴权（SftpPolicy），经下发桥 sftp.manage 审计留痕；
+// 查询（list/queue）ReadOnly，变更与传输限 Operator，未知操作默认 Admin 拒绝。
+app.MapPost("/api/nodes/{id}/sftp", async (string id, SftpOpRequest req, HttpContext http, NodeCommandBridge bridge) =>
+{
+    if (string.IsNullOrWhiteSpace(req.Op))
+        return Results.Json(new { error = "op required for sftp endpoint" }, statusCode: 400);
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !SftpPolicy.Allows(req.Op ?? "", role))
+    {
+        return Results.Json(new { error = "insufficient role for sftp op" }, statusCode: 403);
+    }
+    var args = SftpOpArgs.Build(req);
+    try
+    {
+        var outcome = await bridge.DispatchAsync(id, "sftp.manage", args, req.TimeoutMs,
             http.AuthUser(), roleStr,
             http.ClientIp());
         return Results.Json(new { exit_code = outcome.ExitCode, output = outcome.Output, request_id = outcome.RequestId });

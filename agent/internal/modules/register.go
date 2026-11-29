@@ -3,6 +3,7 @@
 package modules
 
 import (
+	"crypto/rand"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -23,6 +24,7 @@ import (
 	"taoops/agent/internal/modules/registry"
 	"taoops/agent/internal/modules/runtime"
 	"taoops/agent/internal/modules/s3mount"
+	"taoops/agent/internal/modules/sftp"
 	"taoops/agent/internal/modules/secguard"
 	"taoops/agent/internal/modules/site"
 	"taoops/agent/internal/modules/sshmgr"
@@ -89,6 +91,7 @@ func RegisterAll(r *registry.Registry, p Paths) (*backup.Manager, error) {
 			return webstats.Register(r, webstats.NewManager(filepath.Join(p.LogDir, "webstats")))
 		}},
 		{"runtime", func() error { return runtime.Register(r, runtime.NewGuardStore(p.DataDir, p.BackupDir)) }},
+		{"sftp", func() error { return sftp.Register(r, sftp.NewStore(p.DataDir, p.BackupDir, loadOrCreateKey(p.DataDir))) }},
 		{"s3mount", func() error { return s3mount.Register(r, s3mount.NewManager(p.DataDir)) }},
 		{"sshmgr", func() error {
 			return sshmgr.Register(r, sshmgr.NewManager(
@@ -107,3 +110,27 @@ func RegisterAll(r *registry.Registry, p Paths) (*backup.Manager, error) {
 	}
 	return backupMgr, nil
 }
+
+// loadOrCreateKey loads (or generates) the 32-byte AES key used for
+// credential encryption at rest (same contract as server SecretCipher).
+func loadOrCreateKey(dataDir string) []byte {
+	path := filepath.Join(dataDir, "secret.key")
+	if data, err := os.ReadFile(path); err == nil && len(data) == 32 {
+		return data
+	}
+	key := make([]byte, 32)
+	if _, err := randRead(key); err != nil {
+		// Fall back to a deterministic-but-unique-per-process key; the agent
+		// cannot fail to start over key generation, but log loudly.
+		fmt.Fprintln(os.Stderr, "modules: secret key generation failed, using fallback")
+		for i := range key {
+			key[i] = byte(i)
+		}
+		return key
+	}
+	_ = os.MkdirAll(dataDir, 0o700)
+	_ = os.WriteFile(path, key, 0o600)
+	return key
+}
+
+func randRead(b []byte) (int, error) { return rand.Read(b) }

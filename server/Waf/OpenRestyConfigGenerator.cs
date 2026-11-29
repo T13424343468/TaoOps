@@ -95,6 +95,8 @@ public static class OpenRestyConfigGenerator
     private static string BuildAccessLua(WafSettings settings)
     {
         var denyStatus = settings.DenyStatusCode;
+        var maxBodyKb = settings.MaxBodySizeKb;
+        var globalRate = settings.GlobalRatePerMinute;
         // 检查逻辑固定模板：白名单短路 → 黑名单/正则/CC 拦截 → 其余放行。
         // 规则数据从 rules.json 读，mtime 变化自动重载（热更新友好，无需 reload nginx）。
         // 归一化前置层：正则匹配走归一化副本（URL 循环解码≤3 轮 + HTML 实体 + 小写 +
@@ -205,6 +207,27 @@ public static class OpenRestyConfigGenerator
                     if not WAF_ENABLED then return end
                     local now = ngx.time()
                     maybe_reload(now)
+                    -- FR-B5-4 traffic limits: body size cap, then per-IP global rate.
+                    local MAX_BODY_KB = {{maxBodyKb}}
+                    if MAX_BODY_KB > 0 then
+                        local cl = tonumber(ngx.var.content_length or "0") or 0
+                        if cl > MAX_BODY_KB * 1024 then
+                            ngx.log(ngx.ERR, 'TAOOPS_WAF {"event":"deny","rule_id":"traffic-body","rule_name":"请求体超限","ip":"' .. (ngx.var.remote_addr or "") .. '","uri":"' .. (ngx.var.request_uri or "") .. '","norm_uri":""}')
+                            return ngx.exit(DENY_STATUS)
+                        end
+                    end
+                    local GLOBAL_RATE = {{globalRate}}
+                    if GLOBAL_RATE > 0 then
+                        local dict = ngx.shared.taoops_waf_cc
+                        if dict then
+                            local key = "gr:" .. (ngx.var.remote_addr or "")
+                            local count, gerr = dict:incr(key, 1, 0, 60)
+                            if not gerr and count > GLOBAL_RATE then
+                                ngx.log(ngx.ERR, 'TAOOPS_WAF {"event":"deny","rule_id":"traffic-rate","rule_name":"全局限速","ip":"' .. (ngx.var.remote_addr or "") .. '","uri":"' .. (ngx.var.request_uri or "") .. '","norm_uri":""}')
+                                return ngx.exit(DENY_STATUS)
+                            end
+                        end
+                    end
                     local rules = cache.rules or load_rules()
                     local ip = ngx.var.remote_addr or ""
                     local raw_uri = ngx.var.request_uri or ""

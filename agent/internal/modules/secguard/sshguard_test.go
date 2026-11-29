@@ -18,11 +18,11 @@ func syslogLine(t time.Time, ip string) string {
 
 func TestParseFailures_SyslogAndRFC3339_WithinWindow(t *testing.T) {
 	lines := []string{
-		syslogLine(fixedNow.Add(-1*time.Minute), "1.2.3.4"),                       // in window
+		syslogLine(fixedNow.Add(-1*time.Minute), "1.2.3.4"),                              // in window
 		fixedNow.Format(time.RFC3339) + " host sshd[9]: Invalid user admin from 5.6.7.8", // in window
-		syslogLine(fixedNow.Add(-2*time.Hour), "9.9.9.9"),                         // outside window
-		"Nov 22 10:00:00 host sshd[1]: Accepted password for root from 1.2.3.4",  // not a failure
-		"",                                                                        // blank
+		syslogLine(fixedNow.Add(-2*time.Hour), "9.9.9.9"),                                // outside window
+		"Nov 22 10:00:00 host sshd[1]: Accepted password for root from 1.2.3.4",          // not a failure
+		"", // blank
 	}
 	failures, _ := ParseFailures(lines, fixedNow, 10*time.Minute)
 	if len(failures) != 2 {

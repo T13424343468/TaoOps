@@ -41,6 +41,7 @@ func TestRegisterAllInstallsEveryModule(t *testing.T) {
 		"runtime.guard",
 		"s3mount.manage",
 		"sec.manage",
+		"sftp.manage",
 		"site.manage",
 		"site.proxy",
 		"sshmgr.manage",
@@ -71,7 +72,7 @@ func TestRegisterAllTwiceIsIdempotent(t *testing.T) {
 	if _, err := RegisterAll(r, p); err != nil {
 		t.Fatalf("second RegisterAll: %v", err)
 	}
-	if len(r.Names()) != 26 {
+	if len(r.Names()) != 27 {
 		t.Fatalf("names = %v", r.Names())
 	}
 }

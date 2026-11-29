@@ -1,0 +1,10 @@
+[2026-11-29 23:05:00] == FR-B7-2 SFTP 实弹验证开始 ==
+[2026-11-29 23:05:00] 起靶: sshd-testenv.sh start
+sshd test target up: port 19330 (cfg /root/workspace/.local/testenv/sshd/sshd_config, log /root/workspace/.local/testenv/sshd/sshd-test.log)
+[2026-11-29 23:05:01] 执行 sftp live-fire 全链（真实 sftp 二进制对真实 sshd）
+=== RUN   TestSftpLiveFire
+    sftp_live_fire_test.go:30: live-fire: key not found at /root/workspace/projects/2377946-src/scripts/testenv/sshd/client_ed25519_key: stat /root/workspace/projects/2377946-src/scripts/testenv/sshd/client_ed25519_key: no such file or directory
+--- FAIL: TestSftpLiveFire (0.00s)
+FAIL
+FAIL	taoops/agent/internal/modules/sftp	0.003s
+FAIL

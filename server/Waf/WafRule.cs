@@ -51,6 +51,10 @@ public sealed class WafSettings
     public bool Enabled { get; set; } = true;
     /// <summary>拦截时返回给客户端的 HTTP 状态码。</summary>
     public int DenyStatusCode { get; set; } = 403;
+    /// <summary>请求体大小上限（KB），0 表示不限制（FR-B5-4 流量限制）。</summary>
+    public int MaxBodySizeKb { get; set; }
+    /// <summary>单 IP 全局请求速率上限（次/分钟），0 表示不限制（FR-B5-4 流量限制）。</summary>
+    public int GlobalRatePerMinute { get; set; }
 }
 
 /// <summary>规则集快照：规则列表 + 全局设置，存储与生成器的统一输入。</summary>

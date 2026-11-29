@@ -34,6 +34,7 @@ PubkeyAuthentication yes
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 UsePAM no
+Subsystem sftp /usr/lib/openssh/sftp-server
 StrictModes no
 LogLevel VERBOSE
 EOF
@@ -44,7 +45,7 @@ start() {
   mkdir -p "$DIR" /run/sshd
   ensure_keys
   if [ -f "$DIR/sshd.pid" ] && kill -0 "$(cat "$DIR/sshd.pid")" 2>/dev/null; then echo "already running"; return 0; fi
-  [ -f "$CFG" ] || write_config "$PORT"
+  write_config "$PORT"
   # 靶场公钥：客户端公钥入 authorized_keys
   cat "$DIR/client_ed25519_key.pub" > "$DIR/authorized_keys"
   chmod 600 "$DIR/authorized_keys" "$CFG"
