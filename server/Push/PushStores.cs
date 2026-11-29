@@ -3,12 +3,16 @@ using System.Text.Json;
 
 namespace TaoOps.Server.Push;
 
-/// <summary>推送渠道（FR-A20）：用户自填 webhook，Admin 管理。</summary>
+/// <summary>推送渠道（FR-A20/B10-1）：用户自填 webhook，Admin 管理；type=log 为零成本兜底渠道（只落本地日志，不外发）。</summary>
 public sealed class PushChannel
 {
     public string Id { get; set; } = "";
     public string Name { get; set; } = "";
     public string Url { get; set; } = "";
+    /// <summary>渠道类型：webhook（HTTP 外发）或 log（本地日志兜底）；未知值按 webhook 处理。</summary>
+    public string Type { get; set; } = "webhook";
+    /// <summary>可选自定义模板（B10-1）：支持 {{title}}/{{level}}/{{source}}/{{node}}/{{detail}}/{{time}}；空则用默认载荷。</summary>
+    public string Template { get; set; } = "";
     public bool Enabled { get; set; } = true;
     public long CreatedMs { get; set; }
 }

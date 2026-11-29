@@ -54,35 +54,43 @@ public sealed class PushDispatcher
         _ = SendAsync(alert);
     }
 
-    /// <summary>向全部启用渠道推送；返回逐渠道结果。</summary>
+    /// <summary>向全部启用渠道推送；返回逐渠道结果。log 渠道零成本兜底只落日志，webhook 渠道按模板渲染外发。</summary>
     public async Task<IReadOnlyList<PushResult>> SendAsync(Alerts.Alert alert)
     {
-        var payload = JsonSerializer.Serialize(new
-        {
-            msgtype = "text",
-            text = new
-            {
-                content = $"[TaoOps {alert.Level}] {alert.Source}/{alert.NodeId}: {alert.Detail}",
-            },
-            alert_id = alert.Id,
-            source = alert.Source,
-            level = alert.Level,
-            node_id = alert.NodeId,
-            detail = alert.Detail,
-            ts = alert.Ts,
-        }, JsonOpts);
+        var vars = NotifyTemplateEngine.VarsFrom(
+            title: $"TaoOps {alert.Level}",
+            level: alert.Level, source: alert.Source, node: alert.NodeId,
+            detail: alert.Detail, tsMs: alert.Ts);
 
         var results = new List<PushResult>();
         foreach (var channel in _channels.List().Where(c => c.Enabled))
         {
-            results.Add(await SendOneAsync(channel, payload));
+            results.Add(await SendOneAsync(channel, vars));
         }
         return results;
     }
 
-    private async Task<PushResult> SendOneAsync(PushChannel channel, string payload)
+    private async Task<PushResult> SendOneAsync(PushChannel channel, IReadOnlyDictionary<string, string> vars)
     {
         var result = new PushResult { ChannelId = channel.Id, Url = channel.Url };
+
+        // B10-1 零成本兜底渠道：log 类型不外发，直接落本地推送日志。
+        if (string.Equals(channel.Type, "log", StringComparison.OrdinalIgnoreCase))
+        {
+            _log.Append(new PushLogEntry
+            {
+                Ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                ChannelId = channel.Id,
+                Url = "(log)",
+                Ok = true,
+                Attempt = 1,
+            });
+            result.Ok = true;
+            result.Attempts = 1;
+            return result;
+        }
+
+        var payload = NotifyTemplateEngine.BuildPayload(channel, vars);
         for (var attempt = 1; attempt <= BackoffMs.Length + 1; attempt++)
         {
             var entry = new PushLogEntry

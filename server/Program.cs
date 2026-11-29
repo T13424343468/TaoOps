@@ -486,18 +486,28 @@ app.MapPost("/api/push/channels", async (PushChannelReq req, HttpContext http,
     Push.PushChannelStore store, Push.SsrfWhitelistStore whitelist, AuditStore audit) =>
 {
     var url = req.Url ?? "";
-    var ssrfError = await Push.SsrfGuard.ValidateTargetAsync(url, whitelist.List());
-    if (ssrfError is not null)
+    // B10-1：log 类型渠道不外发，免 SSRF 校验（URL 仅作展示留空）；webhook 类型照旧校验。
+    var isLog = string.Equals(req.Type, "log", StringComparison.OrdinalIgnoreCase);
+    if (!isLog)
     {
-        audit.Append(new AuditEvent { User = http.AuthUser(),
-            Role = http.AuthRole(), Action = "push.channel",
-            Target = url, Ip = http.ClientIp(), Result = $"rejected: {ssrfError}" });
-        return Results.Json(new { error = ssrfError }, statusCode: 400);
+        var ssrfError = await Push.SsrfGuard.ValidateTargetAsync(url, whitelist.List());
+        if (ssrfError is not null)
+        {
+            audit.Append(new AuditEvent { User = http.AuthUser(),
+                Role = http.AuthRole(), Action = "push.channel",
+                Target = url, Ip = http.ClientIp(), Result = $"rejected: {ssrfError}" });
+            return Results.Json(new { error = ssrfError }, statusCode: 400);
+        }
     }
-    var channel = store.Upsert(new Push.PushChannel { Id = req.Id ?? "", Name = req.Name ?? "", Url = url, Enabled = req.Enabled ?? true });
+    var channel = store.Upsert(new Push.PushChannel
+    {
+        Id = req.Id ?? "", Name = req.Name ?? "", Url = isLog ? "" : url,
+        Type = isLog ? "log" : "webhook", Template = req.Template ?? "",
+        Enabled = req.Enabled ?? true,
+    });
     audit.Append(new AuditEvent { User = http.AuthUser(),
         Role = http.AuthRole(), Action = "push.channel",
-        Target = url, Ip = http.ClientIp(), Result = "ok" });
+        Target = isLog ? $"log:{req.Name}" : url, Ip = http.ClientIp(), Result = "ok" });
     return Results.Json(channel);
 });
 app.MapDelete("/api/push/channels/{id}", (string id, HttpContext http,
@@ -530,8 +540,12 @@ app.MapPost("/api/push/test", async (TestPushReq req, Push.PushChannelStore chan
 {
     var channel = channels.List().FirstOrDefault(c => c.Id == req.ChannelId);
     if (channel is null) return Results.Json(new { error = "channel not found" }, statusCode: 404);
-    var ssrfError = await Push.SsrfGuard.ValidateTargetAsync(channel.Url, whitelist.List());
-    if (ssrfError is not null) return Results.Json(new { error = ssrfError }, statusCode: 400);
+    // B10-1：log 渠道不外发，免 SSRF 校验；webhook 渠道照旧。
+    if (!string.Equals(channel.Type, "log", StringComparison.OrdinalIgnoreCase))
+    {
+        var ssrfError = await Push.SsrfGuard.ValidateTargetAsync(channel.Url, whitelist.List());
+        if (ssrfError is not null) return Results.Json(new { error = ssrfError }, statusCode: 400);
+    }
     var results = await dispatcher.SendAsync(new Alert
     {
         Id = "test", Source = "push-test", Level = AlertLevels.Critical,
@@ -1358,8 +1372,8 @@ public sealed record TotpVerifyRequest(string? Username, string? Code);
 public sealed record TotpSetupRequest(string? Username, string? Password);
 public sealed record TotpEnableRequest(string? Username, string? Code, string? Password);
 
-// ---- FR-A20 告警推送请求 ----
-public sealed record PushChannelReq(string? Id, string? Name, string? Url, bool? Enabled);
+// ---- FR-A20/B10-1 告警推送请求（Type: webhook|log，Template: 模板变量）----
+public sealed record PushChannelReq(string? Id, string? Name, string? Url, bool? Enabled, string? Type, string? Template);
 public sealed record WhitelistReq(IReadOnlyList<string>? Entries);
 public sealed record TestPushReq(string? ChannelId);
 public sealed record CreateOpenApiTokenRequest(string? Name, string? Scope);
