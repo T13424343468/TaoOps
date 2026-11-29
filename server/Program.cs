@@ -43,6 +43,8 @@ builder.Services.AddSingleton<TotpService>();
 builder.Services.AddSingleton<SecEventStore>(_ => new SecEventStore(wafDataDir));
 builder.Services.AddSingleton<SecEventIngestor>();
 builder.Services.AddSingleton<IntrusionDetector>();
+// 开放 API token 账本（B10-2）：SHA-256 哈希落盘 dataDir/openapi/tokens.json。
+builder.Services.AddSingleton<OpenApiTokenStore>(_ => new OpenApiTokenStore(wafDataDir));
 
 // 统一告警中心（FR-A19）：落盘 dataDir/alerts/，入侵检测与心跳磁盘水位接线。
 builder.Services.AddSingleton<AlertStore>(_ => new AlertStore(wafDataDir));
@@ -150,8 +152,10 @@ if (webDist is not null)
     app.MapFallbackToFile("index.html", new StaticFileOptions { FileProvider = webProvider });
 }
 app.UseWebSockets();
-// 中间件次序：审计在外（401/403 拒绝也留痕），鉴权在内；仅作用于 /api。
+// 中间件次序：审计在外（401/403 拒绝也留痕），开放 API 鉴权次之（接管 /api/openapi/*），
+// 会话鉴权在内；仅作用于 /api。
 app.UseMiddleware<AuditMiddleware>();
+app.UseMiddleware<OpenApiMiddleware>();
 app.UseMiddleware<AuthMiddleware>();
 // 显式路由匹配：必须置于静态文件之后。WebApplication 缺省把 UseRouting 自动插到管道最前，
 // 而 StaticFilesMiddleware 遇到「已匹配端点」会主动让路（ValidateNoEndpoint），
@@ -537,6 +541,37 @@ app.MapPost("/api/push/test", async (TestPushReq req, Push.PushChannelStore chan
 });
 app.MapGet("/api/push/log", (Push.PushLogStore store, string? channelId, long? from, long? to) =>
     Results.Json(store.Query(channelId, from, to)));
+
+// ---- 开放 API（B10-2）：token 管理面，经 OpenApiMiddleware 鉴权（API token 或 Admin 会话）----
+// ro token 打写方法由中间件 403；明文 token 只在创建响应中出现一次，落盘仅哈希。
+app.MapGet("/api/openapi/tokens", (OpenApiTokenStore store) =>
+    Results.Json(store.List().Select(t => new { t.Id, t.Name, t.Scope, t.CreatedMs, t.RevokedMs })));
+app.MapPost("/api/openapi/tokens", (CreateOpenApiTokenRequest req, HttpContext http,
+    OpenApiTokenStore store, AuditStore audit) =>
+{
+    var scope = (req.Scope ?? "ro").Trim().ToLowerInvariant();
+    if (string.IsNullOrWhiteSpace(req.Name))
+        return Results.Json(new { error = "name required" }, statusCode: 400);
+    if (scope is not ("ro" or "rw"))
+        return Results.Json(new { error = "scope must be ro or rw" }, statusCode: 400);
+    var created = store.Create(req.Name.Trim(), scope);
+    audit.Append(new AuditEvent { Ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+        User = http.AuthUser(), Role = http.AuthRole(),
+        Action = "openapi.token", Target = created.Record.Id, Ip = http.ClientIp(),
+        Result = $"created scope={scope}" });
+    return Results.Json(new { id = created.Record.Id, name = created.Record.Name,
+        scope = created.Record.Scope, token = created.Token });
+});
+app.MapDelete("/api/openapi/tokens/{id}", (string id, HttpContext http,
+    OpenApiTokenStore store, AuditStore audit) =>
+{
+    var ok = store.Revoke(id);
+    audit.Append(new AuditEvent { Ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+        User = http.AuthUser(), Role = http.AuthRole(),
+        Action = "openapi.token", Target = id, Ip = http.ClientIp(),
+        Result = ok ? "revoked" : "not_found" });
+    return ok ? Results.Ok() : Results.NotFound();
+});
 
 // ---- 企业层 RBAC 权限清单（A13）：静态矩阵可查 ----
 app.MapGet("/api/auth/permissions", (HttpContext ctx) =>
@@ -1327,6 +1362,7 @@ public sealed record TotpEnableRequest(string? Username, string? Code, string? P
 public sealed record PushChannelReq(string? Id, string? Name, string? Url, bool? Enabled);
 public sealed record WhitelistReq(IReadOnlyList<string>? Entries);
 public sealed record TestPushReq(string? ChannelId);
+public sealed record CreateOpenApiTokenRequest(string? Name, string? Scope);
 
 internal static class MigrateOpArgs
 {

@@ -44,6 +44,12 @@ public sealed class AuthMiddleware
             await _next(ctx);
             return;
         }
+        // /api/openapi/* 由 OpenApiMiddleware（注册在本中间件之前）接管鉴权（B10-2）。
+        if (path.StartsWith("/api/openapi/", StringComparison.Ordinal))
+        {
+            await _next(ctx);
+            return;
+        }
 
         var raw = ctx.Request.Headers.Authorization.ToString();
         var token = raw.StartsWith("Bearer ", StringComparison.Ordinal) ? raw["Bearer ".Length..].Trim() : raw;
