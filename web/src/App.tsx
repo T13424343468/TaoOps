@@ -30,6 +30,7 @@ const NAV = [
     { key: "/migrate", label: "一键迁移" },
     { key: "/lb", label: "负载均衡" },
     { key: "/ssl", label: "SSL 证书" },
+    { key: "/mail", label: "邮局" },
   ]},
   { key: "g-sec", label: "安全", children: [
     { key: "/waf", label: "WAF 防火墙" },

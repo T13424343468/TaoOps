@@ -20,6 +20,7 @@ import (
 	"taoops/agent/internal/modules/fw"
 	"taoops/agent/internal/modules/lb"
 	"taoops/agent/internal/modules/logclean"
+	"taoops/agent/internal/modules/mail"
 	"taoops/agent/internal/modules/migrate"
 	"taoops/agent/internal/modules/registry"
 	"taoops/agent/internal/modules/runtime"
@@ -76,6 +77,7 @@ func RegisterAll(r *registry.Registry, p Paths) (*backup.Manager, error) {
 		{"env", func() error { return env.Register(r, env.NewManager(p.PackageDir, p.InstallDir)) }},
 		{"fw", func() error { return fw.Register(r, fw.NewManager(p.AuditPath)) }},
 		{"lb", func() error { return lb.Register(r, lb.NewManager(p.ConfDir, filepath.Join(p.LogDir, "lb.audit"))) }},
+		{"mail", func() error { return mail.Register(r, mail.NewManager(p.DataDir)) }},
 		{"logclean", func() error { return logclean.Register(r, logclean.NewManager(p.DataDir)) }},
 		{"ssl", func() error { return ssl.Register(r, ssl.NewManager(p.DataDir)) }},
 		{"ftp", func() error { return ftp.Register(r, ftp.NewManager(filepath.Join(p.ConfDir, "ftp.json"))) }},

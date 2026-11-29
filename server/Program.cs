@@ -1269,6 +1269,24 @@ app.MapPost("/api/nodes/{id}/ftp", async (string id, FtpOpRequest req, HttpConte
     }
     catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
 });
+// 邮局专用端点（FR-B11-1）：按操作分级鉴权（MailPolicy），经下发桥审计留痕。
+app.MapPost("/api/nodes/{id}/mail", async (string id, MailOpRequest req, HttpContext http, NodeCommandBridge bridge) =>
+{
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !MailPolicy.Allows(req.Op ?? "", role))
+    {
+        return Results.Json(new { error = "insufficient role for mail op" }, statusCode: 403);
+    }
+    var args = MailOpArgs.Build(req);
+    try
+    {
+        var outcome = await bridge.DispatchAsync(id, "mail.manage", args, req.TimeoutMs,
+            http.AuthUser(), roleStr,
+            http.ClientIp());
+        return Results.Json(new { exit_code = outcome.ExitCode, output = outcome.Output, request_id = outcome.RequestId });
+    }
+    catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
+});
 // 环境变量（运行环境）专用端点（backlog B2 切真）：按操作分级鉴权（EnvPolicy），经下发桥审计留痕。
 app.MapPost("/api/nodes/{id}/env", async (string id, EnvOpRequest req, HttpContext http, NodeCommandBridge bridge) =>
 {

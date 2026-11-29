@@ -37,6 +37,7 @@ func TestRegisterAllInstallsEveryModule(t *testing.T) {
 		"fw.manage",
 		"lb.manage",
 		"logclean.manage",
+		"mail.manage",
 		"migrate.manage",
 		"runtime.guard",
 		"runtime.projects",
@@ -73,7 +74,7 @@ func TestRegisterAllTwiceIsIdempotent(t *testing.T) {
 	if _, err := RegisterAll(r, p); err != nil {
 		t.Fatalf("second RegisterAll: %v", err)
 	}
-	if len(r.Names()) != 28 {
+	if len(r.Names()) != 29 {
 		t.Fatalf("names = %v", r.Names())
 	}
 }

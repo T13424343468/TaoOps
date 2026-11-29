@@ -35,6 +35,7 @@ import UpgradePage from "./pages/Upgrade";
 import UsersPage from "./pages/Users";
 import FwPage from "./pages/Fw";
 import SettingsPage from "./pages/Settings";
+import MailPage from "./pages/Mail";
 // FR-A29/A30：ai、nodes 两页切真（B3 收口），ModulePage 占位全部退役。
 
 const router = createHashRouter([
@@ -57,6 +58,7 @@ const router = createHashRouter([
     { path: "migrate", element: <MigratePage /> },
     { path: "lb", element: <LbPage /> },
     { path: "ssl", element: <SslPage /> },
+    { path: "mail", element: <MailPage /> },
     { path: "waf", element: <WafPage /> },
     { path: "fw", element: <FwPage /> },
     { path: "users", element: <UsersPage /> },
