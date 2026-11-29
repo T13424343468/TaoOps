@@ -1111,6 +1111,24 @@ app.MapPost("/api/nodes/{id}/ssh", async (string id, SshOpRequest req, HttpConte
     }
     catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
 });
+// FR-B9-1 统一软件管理端点：已装软件列表/服务启停/卸载/版本切换，经下发桥审计留痕；
+// 查询 ReadOnly，变更动作限 Operator（AppsPolicy）。路由避开既有 /apps（FR-A24 应用部署）。
+app.MapPost("/api/nodes/{id}/software", async (string id, AppsOpRequest req, HttpContext http, NodeCommandBridge bridge) =>
+{
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !AppsPolicy.Allows(req.Op ?? "", role))
+    {
+        return Results.Json(new { error = "insufficient role for apps op" }, statusCode: 403);
+    }
+    try
+    {
+        var outcome = await bridge.DispatchAsync(id, "apps.manage", AppsOpArgs.Build(req), req.TimeoutMs,
+            http.AuthUser(), roleStr,
+            http.ClientIp());
+        return Results.Json(new { exit_code = outcome.ExitCode, output = outcome.Output, request_id = outcome.RequestId });
+    }
+    catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
+});
 app.MapPost("/api/nodes/{id}/db/grants", async (string id, DbGrantRequest req, HttpContext http, NodeCommandBridge bridge) =>
 {
     var roleStr = http.AuthRole();

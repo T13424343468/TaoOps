@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"taoops/agent/internal/modules/appdeploy"
+	"taoops/agent/internal/modules/apps"
 	"taoops/agent/internal/modules/backup"
 	"taoops/agent/internal/modules/cron"
 	"taoops/agent/internal/modules/db"
@@ -55,6 +56,7 @@ func RegisterAll(r *registry.Registry, p Paths) (*backup.Manager, error) {
 		{"db", func() error { return db.Register(r, db.NewManager(p.BackupDir)) }},
 		{"docker", func() error { return docker.Register(r, docker.NewManager(filepath.Join(p.LogDir, "docker.audit"))) }},
 		{"appdeploy", func() error { return appdeploy.Register(r, appdeploy.NewManager(filepath.Join(p.DataDir, "apps"), filepath.Join(p.LogDir, "appdeploy.audit"))) }},
+		{"apps", func() error { return apps.Register(r, apps.NewManager(filepath.Join(p.DataDir, "app-versions"))) }},
 		{"files", func() error { return files.Register(r, files.NewAssembler(p.SessionDir)) }},
 		{"term", func() error { return term.Register(r, term.NewManager()) }},
 		{"cron", func() error { return cron.Register(r, cron.NewManager(p.LogDir, filepath.Join(p.DataDir, "cron-scripts"))) }},

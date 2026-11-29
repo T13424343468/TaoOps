@@ -1,0 +1,46 @@
+using TaoOps.Server.Auth;
+
+namespace TaoOps.Server.Services;
+
+/// <summary>
+/// 统一软件管理操作权限策略（FR-B9-1）：软件列表与版本查询为只读；
+/// 服务启停、卸载、版本切换属变更动作，限 Operator 及以上。单一正源，端点与矩阵测试共用。
+/// </summary>
+public static class AppsPolicy
+{
+    /// <summary>操作 → 最低角色。未知操作默认 Admin（默认拒绝）。</summary>
+    public static UserRole RequiredRole(string op) => op switch
+    {
+        "list" or "versions" => UserRole.ReadOnly,
+        "service" or "uninstall" or "version_switch" => UserRole.Operator,
+        _ => UserRole.Admin,
+    };
+
+    private static readonly Dictionary<UserRole, int> Rank = new()
+    {
+        [UserRole.ReadOnly] = 0,
+        [UserRole.Operator] = 1,
+        [UserRole.Admin] = 2,
+    };
+
+    /// <summary>角色是否满足操作的最低角色要求；未知角色拒绝。</summary>
+    public static bool Allows(string op, UserRole role) =>
+        Rank.TryGetValue(role, out var rank) && rank >= Rank[RequiredRole(op)];
+}
+
+/// <summary>FR-B9-1 统一软件管理端点请求体。</summary>
+public sealed record AppsOpRequest(string? Op, string? Name, string? Action, string? Unit, string? Version, int TimeoutMs);
+
+/// <summary>把请求字段摊平成 key=value 参数（Agent 侧 parseKeyValues 约定）。</summary>
+internal static class AppsOpArgs
+{
+    public static IReadOnlyList<string> Build(AppsOpRequest req)
+    {
+        var args = new List<string> { $"op={req.Op ?? ""}" };
+        if (!string.IsNullOrEmpty(req.Name)) args.Add($"name={req.Name}");
+        if (!string.IsNullOrEmpty(req.Action)) args.Add($"action={req.Action}");
+        if (!string.IsNullOrEmpty(req.Unit)) args.Add($"unit={req.Unit}");
+        if (!string.IsNullOrEmpty(req.Version)) args.Add($"version={req.Version}");
+        return args;
+    }
+}
