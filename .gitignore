@@ -4,3 +4,4 @@ obj/
 server/tests/bin/
 server/tests/obj/
 .nfs*
+scripts/testenv/.weed/
