@@ -346,11 +346,21 @@ func ToolboxHandler(t *ToolboxManager) registry.Handler {
 			raw, _ := json.Marshal(map[string]any{"nameservers": servers})
 			return registry.Result{ExitCode: 0, Output: string(raw), Data: map[string]any{"nameservers": servers}}, nil
 		case "dns_set":
-			rawList, _ := args["servers"].([]any)
-			servers := make([]string, 0, len(rawList))
-			for _, v := range rawList {
-				if s, ok := v.(string); ok {
-					servers = append(servers, s)
+			// servers arrives as a comma-separated string per the
+			// key=value dispatch convention.
+			var servers []string
+			switch v := args["servers"].(type) {
+			case string:
+				for _, s := range strings.Split(v, ",") {
+					if s = strings.TrimSpace(s); s != "" {
+						servers = append(servers, s)
+					}
+				}
+			case []any:
+				for _, item := range v {
+					if s, ok := item.(string); ok {
+						servers = append(servers, s)
+					}
 				}
 			}
 			if err := t.DNSSet(servers); err != nil {

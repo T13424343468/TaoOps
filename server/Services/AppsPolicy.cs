@@ -126,3 +126,44 @@ internal static class MountsOpArgs
         return args;
     }
 }
+
+/// <summary>
+/// Linux 工具箱操作权限策略（FR-B9-4）：Swap 状态、DNS/时区/IP 查询为只读；
+/// Swap 开关、DNS 改写、时区设置属变更动作，限 Operator 及以上。未知操作默认 Admin（默认拒绝）。
+/// </summary>
+public static class ToolboxPolicy
+{
+    public static UserRole RequiredRole(string op) => op switch
+    {
+        "swap_status" or "dns_get" or "tz_get" or "tz_list" or "ip_list" => UserRole.ReadOnly,
+        "swap_toggle" or "dns_set" or "tz_set" => UserRole.Operator,
+        _ => UserRole.Admin,
+    };
+
+    private static readonly Dictionary<UserRole, int> Rank = new()
+    {
+        [UserRole.ReadOnly] = 0,
+        [UserRole.Operator] = 1,
+        [UserRole.Admin] = 2,
+    };
+
+    public static bool Allows(string op, UserRole role) =>
+        Rank.TryGetValue(role, out var rank) && rank >= Rank[RequiredRole(op)];
+}
+
+/// <summary>FR-B9-4 工具箱端点请求体。</summary>
+public sealed record ToolboxOpRequest(string? Op, bool On, string? Device, string? Zone, string[]? Servers, int TimeoutMs);
+
+/// <summary>把工具箱请求摊平成 key=value 参数。</summary>
+internal static class ToolboxOpArgs
+{
+    public static IReadOnlyList<string> Build(ToolboxOpRequest req)
+    {
+        var args = new List<string> { $"op={req.Op ?? ""}" };
+        if (req.On) args.Add("on=true");
+        if (!string.IsNullOrEmpty(req.Device)) args.Add($"device={req.Device}");
+        if (!string.IsNullOrEmpty(req.Zone)) args.Add($"zone={req.Zone}");
+        if (req.Servers is { Length: > 0 }) args.Add($"servers={string.Join(",", req.Servers)}");
+        return args;
+    }
+}

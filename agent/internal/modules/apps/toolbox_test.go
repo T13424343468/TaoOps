@@ -242,8 +242,8 @@ func TestToolboxHandlerMatrix(t *testing.T) {
 			t.Fatalf("op %s failed: %v %v", op, res, err)
 		}
 	}
-	// dns_set through handler
-	res, err := h(map[string]any{"op": "dns_set", "servers": []any{"1.0.0.1"}})
+	// dns_set through handler (comma-separated string convention)
+	res, err := h(map[string]any{"op": "dns_set", "servers": "1.0.0.1,8.8.4.4"})
 	if err != nil || res.ExitCode != 0 {
 		t.Fatalf("dns_set: %v %v", res, err)
 	}

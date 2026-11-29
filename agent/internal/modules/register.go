@@ -61,7 +61,10 @@ func RegisterAll(r *registry.Registry, p Paths) (*backup.Manager, error) {
 			if err := apps.Register(r, apps.NewManager(filepath.Join(p.DataDir, "app-versions"))); err != nil {
 				return err
 			}
-			return apps.RegisterTasks(r, apps.NewTaskManager())
+			if err := apps.RegisterTasks(r, apps.NewTaskManager()); err != nil {
+				return err
+			}
+			return apps.RegisterToolbox(r, apps.NewToolboxManager())
 		}},
 		{"files", func() error { return files.Register(r, files.NewAssembler(p.SessionDir)) }},
 		{"term", func() error { return term.Register(r, term.NewManager()) }},

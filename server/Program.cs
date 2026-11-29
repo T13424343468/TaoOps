@@ -1165,6 +1165,24 @@ app.MapPost("/api/nodes/{id}/mounts", async (string id, MountsOpRequest req, Htt
     }
     catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
 });
+// FR-B9-4 Linux 工具箱端点：Swap 状态/开关、DNS 读改写、时区读/设/列、IP 列表，经下发桥审计留痕；
+// 查询 ReadOnly，变更限 Operator（ToolboxPolicy），未知操作默认拒绝。
+app.MapPost("/api/nodes/{id}/toolbox", async (string id, ToolboxOpRequest req, HttpContext http, NodeCommandBridge bridge) =>
+{
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !ToolboxPolicy.Allows(req.Op ?? "", role))
+    {
+        return Results.Json(new { error = "insufficient role for toolbox op" }, statusCode: 403);
+    }
+    try
+    {
+        var outcome = await bridge.DispatchAsync(id, "apps.toolbox", ToolboxOpArgs.Build(req), req.TimeoutMs,
+            http.AuthUser(), roleStr,
+            http.ClientIp());
+        return Results.Json(new { exit_code = outcome.ExitCode, output = outcome.Output, request_id = outcome.RequestId });
+    }
+    catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
+});
 app.MapPost("/api/nodes/{id}/db/grants", async (string id, DbGrantRequest req, HttpContext http, NodeCommandBridge bridge) =>
 {
     var roleStr = http.AuthRole();
