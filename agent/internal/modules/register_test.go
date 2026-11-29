@@ -24,6 +24,8 @@ func TestRegisterAllInstallsEveryModule(t *testing.T) {
 	}
 	want := []string{
 		"app.deploy",
+		"apps.manage",
+		"apps.tasks",
 		"backup.manage",
 		"cron.manage",
 		"db.manage",
@@ -65,7 +67,7 @@ func TestRegisterAllTwiceIsIdempotent(t *testing.T) {
 	if _, err := RegisterAll(r, p); err != nil {
 		t.Fatalf("second RegisterAll: %v", err)
 	}
-	if len(r.Names()) != 20 {
+	if len(r.Names()) != 22 {
 		t.Fatalf("names = %v", r.Names())
 	}
 }

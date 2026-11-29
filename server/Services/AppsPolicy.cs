@@ -44,3 +44,42 @@ internal static class AppsOpArgs
         return args;
     }
 }
+
+/// <summary>
+/// 任务管理器操作权限策略（FR-B9-2）：四区快照为只读；进程终止属变更动作，
+/// 限 Operator 及以上。未知操作默认 Admin（默认拒绝）。
+/// </summary>
+public static class TasksPolicy
+{
+    public static UserRole RequiredRole(string op) => op switch
+    {
+        "snapshot" => UserRole.ReadOnly,
+        "kill" => UserRole.Operator,
+        _ => UserRole.Admin,
+    };
+
+    private static readonly Dictionary<UserRole, int> Rank = new()
+    {
+        [UserRole.ReadOnly] = 0,
+        [UserRole.Operator] = 1,
+        [UserRole.Admin] = 2,
+    };
+
+    public static bool Allows(string op, UserRole role) =>
+        Rank.TryGetValue(role, out var rank) && rank >= Rank[RequiredRole(op)];
+}
+
+/// <summary>FR-B9-2 任务管理器端点请求体。</summary>
+public sealed record TasksOpRequest(string? Op, int Pid, string? Signal, int TimeoutMs);
+
+/// <summary>把任务管理器请求摊平成 key=value 参数。</summary>
+internal static class TasksOpArgs
+{
+    public static IReadOnlyList<string> Build(TasksOpRequest req)
+    {
+        var args = new List<string> { $"op={req.Op ?? ""}" };
+        if (req.Pid != 0) args.Add($"pid={req.Pid}");
+        if (!string.IsNullOrEmpty(req.Signal)) args.Add($"signal={req.Signal}");
+        return args;
+    }
+}
