@@ -59,6 +59,7 @@ builder.Services.AddSingleton<S3Backup.S3TargetStore>(sp =>
     new S3Backup.S3TargetStore(wafDataDir, sp.GetRequiredService<byte[]>()));
 builder.Services.AddSingleton<S3Backup.S3Client>(_ =>
     new S3Backup.S3Client(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }));
+builder.Services.AddSingleton<S3Backup.S3BackupExecutor>();
 builder.Services.AddSingleton<AlertCenter>(sp =>
 {
     var push = new Push.PushDispatcher(
@@ -436,6 +437,43 @@ app.MapPost("/api/backup/targets/s3", (S3TargetReq req, S3Backup.S3TargetStore s
 });
 app.MapDelete("/api/backup/targets/s3/{id}", (int id, S3Backup.S3TargetStore store) =>
     store.Remove(id) ? Results.Ok() : Results.NotFound());
+
+// ---- S3 备份目标实弹验证（B2-4① 编码 WP2）：建桶→探测上传→落桶校验→恢复下载比对，全链通过才 200 ----
+app.MapPost("/api/backup/targets/s3/{id}/verify", async (int id, S3Backup.S3TargetStore store,
+    S3Backup.S3BackupExecutor executor) =>
+{
+    var target = store.Load().FirstOrDefault(t => t.Id == id);
+    if (target is null) return Results.NotFound(new { error = "备份目标不存在。" });
+    var (ak, sk) = store.Unseal(target);
+    var opt = new S3Backup.S3Client.EndpointOptions(
+        target.Endpoint, target.Bucket, target.Region, target.PathStyle);
+    try
+    {
+        var result = await executor.RunBackupAsync(opt, ak, sk,
+            S3Backup.S3BackupExecutor.ProbeObjectKey($"target-{target.Id}"),
+            S3Backup.S3BackupExecutor.ProbePayload()).ConfigureAwait(false);
+        return Results.Json(result);
+    }
+    catch (ArgumentException ex) { return Results.BadRequest(new { error = ex.Message }); }
+    catch (InvalidOperationException ex) { return Results.Json(new { error = ex.Message }, statusCode: 502); }
+});
+
+// ---- S3 备份目标连通性探测（B2-4① 编码 WP2）：列举桶根，成功即可达 ----
+app.MapPost("/api/backup/targets/s3/{id}/probe", async (int id, S3Backup.S3TargetStore store,
+    S3Backup.S3BackupExecutor executor) =>
+{
+    var target = store.Load().FirstOrDefault(t => t.Id == id);
+    if (target is null) return Results.NotFound(new { error = "备份目标不存在。" });
+    var (ak, sk) = store.Unseal(target);
+    var opt = new S3Backup.S3Client.EndpointOptions(
+        target.Endpoint, target.Bucket, target.Region, target.PathStyle);
+    try
+    {
+        await executor.ProbeAsync(opt, ak, sk).ConfigureAwait(false);
+        return Results.Ok();
+    }
+    catch (InvalidOperationException ex) { return Results.Json(new { error = ex.Message }, statusCode: 502); }
+});
 
 
 // ---- 自定义告警推送（FR-A20，契约 §9）：渠道/白名单/测试/日志，全部 Admin ----

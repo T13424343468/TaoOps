@@ -1,9 +1,10 @@
+using System.Net;
 using System.Text;
 
 namespace TaoOps.Server.Services.S3Backup;
 
 /// <summary>
-/// S3 备份目标客户端（B2-4①）：仅备份所需子集——PutObject / GetObject /
+/// S3 备份目标客户端（B2-4①）：仅备份所需子集——CreateBucket / PutObject / GetObject /
 /// DeleteObject / ListObjectsV2。签名 v4 走 <see cref="S3SigV4"/>；
 /// 支持虚拟主机式与路径式（path_style，SeaweedFS/MinIO 本地靶默认路径式）。
 /// 不实现完整 S3 客户端面（契约边界：不做 IAM/分片上传/预签名 URL）。
@@ -115,6 +116,18 @@ public sealed class S3Client
         opt.PathStyle
             ? "/" + opt.Bucket + (key.Length == 0 ? "/" : "/" + key)
             : (key.Length == 0 ? "/" : "/" + key);
+
+    /// <summary>建桶（B2-4① 验收链第一步）。桶已存在（409/405）按幂等成功处理。</summary>
+    public async Task CreateBucketAsync(EndpointOptions opt, string accessKey, string secretKey,
+        CancellationToken ct = default)
+    {
+        using var request = BuildRequest(HttpMethod.Put, opt, accessKey, secretKey,
+            key: "", query: "", content: ReadOnlyMemory<byte>.Empty);
+        using var resp = await _http.SendAsync(request, ct).ConfigureAwait(false);
+        if (resp.IsSuccessStatusCode) return;
+        if (resp.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.MethodNotAllowed) return;
+        EnsureOk(resp, "CREATE-BUCKET", opt.Bucket);
+    }
 
     private static void EnsureOk(HttpResponseMessage resp, string op, string key)
     {
