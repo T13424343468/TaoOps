@@ -22,6 +22,7 @@ import (
 	"taoops/agent/internal/modules/registry"
 	"taoops/agent/internal/modules/secguard"
 	"taoops/agent/internal/modules/site"
+	"taoops/agent/internal/modules/sshmgr"
 	"taoops/agent/internal/modules/ssl"
 	"taoops/agent/internal/modules/sysinfo"
 	"taoops/agent/internal/modules/tamperguard"
@@ -73,6 +74,15 @@ func RegisterAll(r *registry.Registry, p Paths) (*backup.Manager, error) {
 		}},
 		{"webstats", func() error {
 			return webstats.Register(r, webstats.NewManager(filepath.Join(p.LogDir, "webstats")))
+		}},
+		{"sshmgr", func() error {
+			return sshmgr.Register(r, sshmgr.NewManager(
+				"/etc/ssh/sshd_config",
+				"/root/.ssh/authorized_keys",
+				filepath.Join(p.DataDir, "sshmgr"),
+				filepath.Join(p.LogDir, "sshd.log"),
+				"/etc/pam.d/sshd",
+			))
 		}},
 	}
 	for _, s := range steps {

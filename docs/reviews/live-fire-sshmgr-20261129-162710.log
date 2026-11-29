@@ -1,0 +1,10 @@
+[2026-11-29 16:27:10] == FR-B9-5 SSH 管理面实弹验证开始 ==
+[2026-11-29 16:27:10] 起靶: sshd-testenv.sh start
+sshd test target up: port 19330 (cfg /root/workspace/.local/testenv/sshd/sshd_config, log /root/workspace/.local/testenv/sshd/sshd-test.log)
+[2026-11-29 16:27:11] 执行 sshmgr live-fire 全链（Go test，真实 sshd -t / ssh 回环登录）
+=== RUN   TestSshmgrLiveFire
+    live_test.go:71: ssh login on new port 19331 failed after SetPort
+--- FAIL: TestSshmgrLiveFire (2.15s)
+FAIL
+FAIL	taoops/agent/internal/modules/sshmgr	2.153s
+FAIL

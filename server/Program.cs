@@ -1093,6 +1093,24 @@ app.MapPost("/api/nodes/{id}/ssl", async (string id, SslOpRequest req, HttpConte
     }
     catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
 });
+// FR-B9-5 SSH 管理面端点：端口/密钥/登录日志/二次认证，经下发桥审计留痕；
+// 变更动作（set_port/keys_*/totp_*/rollback）限 Admin（SshPolicy，防锁死口径）。
+app.MapPost("/api/nodes/{id}/ssh", async (string id, SshOpRequest req, HttpContext http, NodeCommandBridge bridge) =>
+{
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !SshPolicy.Allows(req.Op ?? "", role))
+    {
+        return Results.Json(new { error = "insufficient role for ssh op" }, statusCode: 403);
+    }
+    try
+    {
+        var outcome = await bridge.DispatchAsync(id, "sshmgr.manage", SshOpArgs.Build(req), req.TimeoutMs,
+            http.AuthUser(), roleStr,
+            http.ClientIp());
+        return Results.Json(new { exit_code = outcome.ExitCode, output = outcome.Output, request_id = outcome.RequestId });
+    }
+    catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
+});
 app.MapPost("/api/nodes/{id}/db/grants", async (string id, DbGrantRequest req, HttpContext http, NodeCommandBridge bridge) =>
 {
     var roleStr = http.AuthRole();
