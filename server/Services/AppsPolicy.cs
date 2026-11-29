@@ -83,3 +83,46 @@ internal static class TasksOpArgs
         return args;
     }
 }
+
+/// <summary>
+/// 对象存储挂载操作权限策略（FR-B2-4②）：配置查询与状态为只读；挂载/卸载/增删属
+/// 变更动作，限 Operator 及以上。未知操作默认 Admin（默认拒绝）。
+/// </summary>
+public static class MountsPolicy
+{
+    public static UserRole RequiredRole(string op) => op switch
+    {
+        "list" or "status" => UserRole.ReadOnly,
+        "add" or "remove" or "mount" or "umount" => UserRole.Operator,
+        _ => UserRole.Admin,
+    };
+
+    private static readonly Dictionary<UserRole, int> Rank = new()
+    {
+        [UserRole.ReadOnly] = 0,
+        [UserRole.Operator] = 1,
+        [UserRole.Admin] = 2,
+    };
+
+    public static bool Allows(string op, UserRole role) =>
+        Rank.TryGetValue(role, out var rank) && rank >= Rank[RequiredRole(op)];
+}
+
+/// <summary>FR-B2-4② 对象存储挂载端点请求体。</summary>
+public sealed record MountsOpRequest(string? Op, string? Name, string? MountPoint, string? Bucket, int TargetRefId, string? Tool, int Id, int TimeoutMs);
+
+/// <summary>把挂载请求摊平成 key=value 参数。</summary>
+internal static class MountsOpArgs
+{
+    public static IReadOnlyList<string> Build(MountsOpRequest req)
+    {
+        var args = new List<string> { $"op={req.Op ?? ""}" };
+        if (!string.IsNullOrEmpty(req.Name)) args.Add($"name={req.Name}");
+        if (!string.IsNullOrEmpty(req.MountPoint)) args.Add($"mount_point={req.MountPoint}");
+        if (!string.IsNullOrEmpty(req.Bucket)) args.Add($"bucket={req.Bucket}");
+        if (req.TargetRefId != 0) args.Add($"target_ref_id={req.TargetRefId}");
+        if (!string.IsNullOrEmpty(req.Tool)) args.Add($"tool={req.Tool}");
+        if (req.Id != 0) args.Add($"id={req.Id}");
+        return args;
+    }
+}

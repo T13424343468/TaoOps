@@ -120,7 +120,10 @@ func TestRunCleansArchivesAndLogs(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(logDir) })
-	old := time.Now().Add(-10 * 24 * time.Hour)
+	// The manager's clock is frozen at 2026-11-24 12:00 UTC (newTestManager);
+	// anchor the "old" mtime relative to that clock, not the wall clock, so
+	// the age is deterministic (10 days > 7-day threshold).
+	old := time.Date(2026, 11, 14, 12, 0, 0, 0, time.UTC)
 	p := filepath.Join(logDir, "old.log")
 	if err := os.WriteFile(p, []byte(strings.Repeat("x", 4096)), 0o644); err != nil {
 		t.Fatal(err)

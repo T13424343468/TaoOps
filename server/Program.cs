@@ -1147,6 +1147,24 @@ app.MapPost("/api/nodes/{id}/tasks", async (string id, TasksOpRequest req, HttpC
     }
     catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
 });
+// FR-B2-4② 对象存储挂载端点：挂载配置增删/挂载/卸载/状态，经下发桥审计留痕；
+// 查询 ReadOnly，变更限 Operator（MountsPolicy）。凭据经 S3 备份目标引用，不落明文。
+app.MapPost("/api/nodes/{id}/mounts", async (string id, MountsOpRequest req, HttpContext http, NodeCommandBridge bridge) =>
+{
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !MountsPolicy.Allows(req.Op ?? "", role))
+    {
+        return Results.Json(new { error = "insufficient role for mounts op" }, statusCode: 403);
+    }
+    try
+    {
+        var outcome = await bridge.DispatchAsync(id, "s3mount.manage", MountsOpArgs.Build(req), req.TimeoutMs,
+            http.AuthUser(), roleStr,
+            http.ClientIp());
+        return Results.Json(new { exit_code = outcome.ExitCode, output = outcome.Output, request_id = outcome.RequestId });
+    }
+    catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
+});
 app.MapPost("/api/nodes/{id}/db/grants", async (string id, DbGrantRequest req, HttpContext http, NodeCommandBridge bridge) =>
 {
     var roleStr = http.AuthRole();

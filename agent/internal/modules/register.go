@@ -21,6 +21,7 @@ import (
 	"taoops/agent/internal/modules/logclean"
 	"taoops/agent/internal/modules/migrate"
 	"taoops/agent/internal/modules/registry"
+	"taoops/agent/internal/modules/s3mount"
 	"taoops/agent/internal/modules/secguard"
 	"taoops/agent/internal/modules/site"
 	"taoops/agent/internal/modules/sshmgr"
@@ -82,6 +83,7 @@ func RegisterAll(r *registry.Registry, p Paths) (*backup.Manager, error) {
 		{"webstats", func() error {
 			return webstats.Register(r, webstats.NewManager(filepath.Join(p.LogDir, "webstats")))
 		}},
+		{"s3mount", func() error { return s3mount.Register(r, s3mount.NewManager(p.DataDir)) }},
 		{"sshmgr", func() error {
 			return sshmgr.Register(r, sshmgr.NewManager(
 				"/etc/ssh/sshd_config",
