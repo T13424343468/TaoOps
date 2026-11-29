@@ -1231,7 +1231,7 @@ public sealed record ExternalConfigRequest(string? Endpoint, string? ApiKey, IRe
 public sealed record WebStatsOpRequest(string? Op, string? Site, string? Path, string? From, string? To, int TimeoutMs);
 
 // ---- 计划任务下发请求（backlog B2 切真）----
-public sealed record CronOpRequest(string? Op, string? Name, string? Schedule, string? Command, int TimeoutMs);
+public sealed record CronOpRequest(string? Op, string? Name, string? Schedule, string? Command, string? Content, int TimeoutMs);
 public sealed record FwOpRequest(string? Op, int? Port, string? Proto, int TimeoutMs);
 public sealed record TamperGuardOpRequest(string? Op, int TimeoutMs);
 
@@ -1314,6 +1314,8 @@ internal static class CronOpArgs
         if (!string.IsNullOrEmpty(req.Name)) args.Add($"name={req.Name}");
         if (!string.IsNullOrEmpty(req.Schedule)) args.Add($"schedule={req.Schedule}");
         if (!string.IsNullOrEmpty(req.Command)) args.Add($"command={req.Command}");
+        // 脚本内容走 base64（FR-B9-6）：key=value 通道不携带原始换行。
+        if (!string.IsNullOrEmpty(req.Content)) args.Add($"content={req.Content}");
         return args;
     }
 }

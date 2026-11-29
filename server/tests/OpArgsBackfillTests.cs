@@ -77,14 +77,14 @@ public class OpArgsBackfillTests
     [Fact]
     public void CronOpArgs_AllFieldsSet_EmitsEveryKey()
     {
-        var args = CronOpArgs.Build(new CronOpRequest("add", "nightly", "0 2 * * *", "backup.sh", 0));
+        var args = CronOpArgs.Build(new CronOpRequest("add", "nightly", "0 2 * * *", "backup.sh", null, 0));
         Assert.Equal(new[] { "op=add", "name=nightly", "schedule=0 2 * * *", "command=backup.sh" }, args);
     }
 
     [Fact]
     public void CronOpArgs_AllFieldsEmpty_EmitsOpOnly()
     {
-        var args = CronOpArgs.Build(new CronOpRequest("list", null, null, null, 0));
+        var args = CronOpArgs.Build(new CronOpRequest("list", null, null, null, null, 0));
         Assert.Equal(new[] { "op=list" }, args);
     }
 

@@ -1,8 +1,10 @@
 package cron
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"os"
 	"strings"
 	"testing"
@@ -183,5 +185,111 @@ func TestHandlerListOutputJSON(t *testing.T) {
 	}
 	if len(parsed.Jobs) != 1 || parsed.Jobs[0]["name"] != "nightly-backup" {
 		t.Fatalf("list output jobs mismatch: %v", parsed.Jobs)
+	}
+}
+
+func TestScriptSaveListGetDelete(t *testing.T) {
+	m, _ := newMgr(t, "")
+	m.ScriptsDir = t.TempDir()
+	if err := m.ScriptSave("cleanup logs", "#!/bin/sh\necho hi\n"); err != nil {
+		t.Fatalf("ScriptSave: %v", err)
+	}
+	scripts, err := m.ScriptsList()
+	if err != nil || len(scripts) != 1 || scripts[0].Name != "cleanup-logs" || scripts[0].Size == 0 {
+		t.Fatalf("ScriptsList = %+v, err %v", scripts, err)
+	}
+	got, err := m.ScriptGet("cleanup logs")
+	if err != nil || !strings.Contains(got, "echo hi") {
+		t.Fatalf("ScriptGet = %q, err %v", got, err)
+	}
+	if err := m.ScriptDelete("cleanup-logs"); err != nil {
+		t.Fatalf("ScriptDelete: %v", err)
+	}
+	if _, err := m.ScriptGet("cleanup-logs"); err == nil {
+		t.Fatal("get after delete should fail")
+	}
+}
+
+func TestScriptSaveValidation(t *testing.T) {
+	m, _ := newMgr(t, "")
+	m.ScriptsDir = t.TempDir()
+	if err := m.ScriptSave("", "echo x"); err == nil {
+		t.Fatal("empty name should fail")
+	}
+	if err := m.ScriptSave("x", "  \n"); err == nil {
+		t.Fatal("blank content should fail")
+	}
+}
+
+func TestScriptRunExecutesAndLogs(t *testing.T) {
+	m, _ := newMgr(t, "")
+	m.ScriptsDir = t.TempDir()
+	if err := m.ScriptSave("hello", "#!/bin/sh\necho hi\n"); err != nil {
+		t.Fatalf("ScriptSave: %v", err)
+	}
+	logPath, err := m.ScriptRun("hello")
+	if err != nil {
+		t.Fatalf("ScriptRun: %v", err)
+	}
+	data, _ := os.ReadFile(logPath)
+	if !strings.Contains(string(data), "status=success") || !strings.Contains(string(data), "stdout=ran") {
+		t.Fatalf("log = %q", string(data))
+	}
+	if _, err := m.ScriptRun("missing"); err == nil {
+		t.Fatal("run missing script should fail")
+	}
+}
+
+func TestHandlerScriptOps(t *testing.T) {
+	m, _ := newMgr(t, "")
+	m.ScriptsDir = t.TempDir()
+	h := Handler(m)
+	b64 := base64.StdEncoding.EncodeToString([]byte("#!/bin/sh\necho hi\n"))
+	if _, err := h(map[string]any{"op": "scripts_save", "name": "demo", "content": b64}); err != nil {
+		t.Fatalf("scripts_save: %v", err)
+	}
+	if _, err := h(map[string]any{"op": "scripts_save", "name": "bad", "content": "!!not-b64!!"}); err == nil {
+		t.Fatal("invalid base64 should fail")
+	}
+	res, err := h(map[string]any{"op": "scripts_get", "name": "demo"})
+	if err != nil {
+		t.Fatalf("scripts_get: %v", err)
+	}
+	var parsed struct {
+		ContentB64 string `json:"content_b64"`
+	}
+	if err := json.Unmarshal([]byte(res.Output), &parsed); err != nil || parsed.ContentB64 != b64 {
+		t.Fatalf("scripts_get output = %q err %v", res.Output, err)
+	}
+	if _, err := h(map[string]any{"op": "scripts_list"}); err != nil {
+		t.Fatalf("scripts_list: %v", err)
+	}
+	if _, err := h(map[string]any{"op": "scripts_run", "name": "demo"}); err != nil {
+		t.Fatalf("scripts_run: %v", err)
+	}
+	if _, err := h(map[string]any{"op": "scripts_delete", "name": "demo"}); err != nil {
+		t.Fatalf("scripts_delete: %v", err)
+	}
+	if _, err := h(map[string]any{"op": "scripts_save", "name": "x"}); err == nil {
+		t.Fatal("missing content should fail")
+	}
+}
+
+func TestScriptErrorBranches(t *testing.T) {
+	base := t.TempDir()
+	blocker := filepath.Join(base, "blocker")
+	if err := os.WriteFile(blocker, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// ScriptsDir 落在被文件占用的路径下：MkdirAll/ReadDir/Remove 走真实错误分支。
+	m := &Manager{Run: fakeCron("", &[]string{}), LogDir: base, ScriptsDir: filepath.Join(blocker, "scripts")}
+	if err := m.ScriptSave("x", "echo hi"); err == nil {
+		t.Fatal("ScriptSave should fail when MkdirAll fails")
+	}
+	if _, err := m.ScriptsList(); err == nil {
+		t.Fatal("ScriptsList should fail when ReadDir fails")
+	}
+	if err := m.ScriptDelete("x"); err == nil || strings.Contains(err.Error(), "not found") {
+		t.Fatalf("ScriptDelete should surface non-notfound error, got %v", err)
 	}
 }

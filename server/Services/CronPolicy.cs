@@ -11,8 +11,8 @@ public static class CronPolicy
     /// <summary>操作 → 最低角色。未知操作默认 Admin（默认拒绝）。</summary>
     public static UserRole RequiredRole(string op) => op switch
     {
-        "list" or "logs" => UserRole.ReadOnly,
-        "add" or "remove" or "run" => UserRole.Operator,
+        "list" or "logs" or "scripts_list" or "scripts_get" => UserRole.ReadOnly,
+        "add" or "remove" or "run" or "scripts_save" or "scripts_delete" or "scripts_run" => UserRole.Operator,
         _ => UserRole.Admin,
     };
 

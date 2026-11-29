@@ -17,6 +17,13 @@ public class CronPolicyTests
     [InlineData("run", UserRole.Admin, true)]
     [InlineData("unknown_op", UserRole.Admin, true)]
     [InlineData("unknown_op", UserRole.Operator, false)]
+    [InlineData("scripts_list", UserRole.ReadOnly, true)]
+    [InlineData("scripts_get", UserRole.ReadOnly, true)]
+    [InlineData("scripts_save", UserRole.ReadOnly, false)]
+    [InlineData("scripts_save", UserRole.Operator, true)]
+    [InlineData("scripts_delete", UserRole.Operator, true)]
+    [InlineData("scripts_run", UserRole.Operator, true)]
+    [InlineData("scripts_run", UserRole.Admin, true)]
     public void Allows_MapsOpsToRoles(string op, UserRole role, bool expected)
     {
         Assert.Equal(expected, CronPolicy.Allows(op, role));

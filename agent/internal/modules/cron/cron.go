@@ -6,6 +6,7 @@ package cron
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -21,17 +22,19 @@ import (
 // Runner executes external commands; tests inject fakes.
 type Runner func(bin string, args []string, stdin string) (stdout, stderr string, err error)
 
-// Manager manages crontab entries and run logs.
+// Manager manages crontab entries, the reusable script library (FR-B9-6)
+// and run logs.
 type Manager struct {
-	Run      Runner
-	LogDir   string
-	Now      func() time.Time
-	schedule string // cron schedule for run-now marker; tests may pin
+	Run        Runner
+	LogDir     string
+	ScriptsDir string
+	Now        func() time.Time
+	schedule   string // cron schedule for run-now marker; tests may pin
 }
 
 // NewManager wires a Manager with the real runner.
-func NewManager(logDir string) *Manager {
-	return &Manager{Run: runExec, LogDir: logDir, Now: time.Now}
+func NewManager(logDir, scriptsDir string) *Manager {
+	return &Manager{Run: runExec, LogDir: logDir, ScriptsDir: scriptsDir, Now: time.Now}
 }
 
 func runExec(bin string, args []string, stdin string) (string, string, error) {
@@ -255,6 +258,85 @@ func sanitize(s string) string {
 	return b.String()
 }
 
+// ScriptMeta is one reusable script snippet in the library (FR-B9-6).
+type ScriptMeta struct {
+	Name    string `json:"name"`
+	Size    int64  `json:"size"`
+	Updated string `json:"updated"`
+}
+
+func (m *Manager) scriptPath(name string) string {
+	return filepath.Join(m.ScriptsDir, sanitize(name)+".sh")
+}
+
+// ScriptsList returns metadata for every stored snippet, newest first.
+func (m *Manager) ScriptsList() ([]ScriptMeta, error) {
+	entries, err := os.ReadDir(m.ScriptsDir)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	var out []ScriptMeta
+	for _, e := range entries {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".sh") {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil {
+			continue
+		}
+		out = append(out, ScriptMeta{
+			Name:    strings.TrimSuffix(e.Name(), ".sh"),
+			Size:    info.Size(),
+			Updated: info.ModTime().UTC().Format(time.RFC3339),
+		})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Updated > out[j].Updated })
+	return out, nil
+}
+
+// ScriptSave stores a snippet under a sanitized name with 0700 perms.
+func (m *Manager) ScriptSave(name, content string) error {
+	if sanitize(name) == "" || strings.TrimSpace(content) == "" {
+		return fmt.Errorf("cron: script name and content are required")
+	}
+	if err := os.MkdirAll(m.ScriptsDir, 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(m.scriptPath(name), []byte(content), 0o700)
+}
+
+// ScriptGet returns the stored content of a snippet.
+func (m *Manager) ScriptGet(name string) (string, error) {
+	data, err := os.ReadFile(m.scriptPath(name))
+	if err != nil {
+		return "", fmt.Errorf("cron: script %q not found", name)
+	}
+	return string(data), nil
+}
+
+// ScriptDelete removes a snippet from the library.
+func (m *Manager) ScriptDelete(name string) error {
+	if err := os.Remove(m.scriptPath(name)); err != nil {
+		if os.IsNotExist(err) {
+			return fmt.Errorf("cron: script %q not found", name)
+		}
+		return err
+	}
+	return nil
+}
+
+// ScriptRun executes a stored snippet immediately and records a run log
+// (reuses the FR-A6 run-log pipeline; log name prefixed "script-").
+func (m *Manager) ScriptRun(name string) (string, error) {
+	if _, err := os.Stat(m.scriptPath(name)); err != nil {
+		return "", fmt.Errorf("cron: script %q not found", name)
+	}
+	return m.RunNow("script-"+name, m.scriptPath(name))
+}
+
 // Handler returns the registry handler "cron.manage".
 func Handler(m *Manager) registry.Handler {
 	return func(args map[string]any) (registry.Result, error) {
@@ -296,9 +378,57 @@ func Handler(m *Manager) registry.Handler {
 			// 下发桥仅回传 Output：结构化结果按 FR-A17 约定落 Output JSON（Data 保留兼容）。
 			raw, _ := json.Marshal(map[string]any{"logs": files})
 			return registry.Result{ExitCode: 0, Output: string(raw), Data: map[string]any{"logs": files}}, nil
+		case "scripts_list":
+			scripts, err := m.ScriptsList()
+			if err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			raw, _ := json.Marshal(map[string]any{"scripts": scripts})
+			return registry.Result{ExitCode: 0, Output: string(raw), Data: map[string]any{"scripts": scripts}}, nil
+		case "scripts_save":
+			content, err := decodeScriptContent(args)
+			if err != nil {
+				return registry.Result{ExitCode: 2}, err
+			}
+			if err := m.ScriptSave(name, content); err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			return registry.Result{ExitCode: 0, Output: "saved " + name}, nil
+		case "scripts_get":
+			content, err := m.ScriptGet(name)
+			if err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			raw, _ := json.Marshal(map[string]any{"name": name, "content_b64": base64.StdEncoding.EncodeToString([]byte(content))})
+			return registry.Result{ExitCode: 0, Output: string(raw)}, nil
+		case "scripts_delete":
+			if err := m.ScriptDelete(name); err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			return registry.Result{ExitCode: 0, Output: "deleted " + name}, nil
+		case "scripts_run":
+			logPath, err := m.ScriptRun(name)
+			if err != nil {
+				return registry.Result{ExitCode: 1, Output: logPath}, err
+			}
+			return registry.Result{ExitCode: 0, Output: logPath, Data: map[string]any{"log": logPath}}, nil
 		}
 		return registry.Result{ExitCode: 2}, fmt.Errorf("cron: unknown op %q", op)
 	}
+}
+
+// decodeScriptContent reads the base64-encoded snippet body from args
+// (key=value dispatch cannot carry raw newlines; FR-B9-6 contract).
+func decodeScriptContent(args map[string]any) (string, error) {
+	encoded, _ := args["content"].(string)
+	if encoded == "" {
+		return "", fmt.Errorf("cron: content is required")
+	}
+	raw, err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil {
+		return "", fmt.Errorf("cron: content is not valid base64")
+	}
+	return string(raw), nil
 }
 
 // Register installs the cron handlers into r.
