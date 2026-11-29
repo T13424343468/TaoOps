@@ -32,7 +32,8 @@
   1. 默认端口 8080（volume）、18081（volume gRPC）被沙箱常驻服务占用且占用者会自动重生，必须显式改端口（如 193xx 段）；
   2. master 异常退出后重启会触发「volume growth frozen after master state loss」安全态，需 `weed shell -master=…` 执行 `volume.growth.resume` 恢复（实测有效）；
   3. volume 须显式 `-max=N`（默认 0 会导致无可写卷）。
-- 结论：**可行，但验收前需一份固化启动脚本 + 一次干净全流程演练**，编码阶段排入测试包工作量的现实成本约半天。
+- 结论：**可行，固化启动脚本已入仓并实测通过**（scripts/testenv/weed-testenv.sh，a9eb2fa：start/stop/smoke/restart 四命令，重启韧性冒烟验证通过）。
+- 追加实测踩坑（2026-11-29 下午，脚本固化过程）：④ `-max` 是节点总卷数上限、所有 collection 共享，设小了按 bucket 的按需扩容会报「no free volumes left」，测试环境用 -max=100；⑤ 4.55 的 filer 已无 `-dir` 旗标，本地存储落进程 cwd，须在专用子目录里启动防污染仓库；⑥ weed 优雅退出需数秒，stop 须等待进程清零再重启，否则新 volume 抢不到 gRPC 端口；⑦ 仓内 .weed/ 目录会被周期清理，二进制与数据须放 /root/workspace/.local/testenv/。
 
 ## 沙箱环境约束（测试包须知的通用事实）
 
