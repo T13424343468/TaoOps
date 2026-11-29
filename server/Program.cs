@@ -101,6 +101,9 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<BackupScheduleMoni
 // FR-A23 资源实时监控：60s 对在线节点采样 sysinfo.overview op=metrics_sample，
 // 入内存环形缓冲（24h×60s=1440 点，不落盘重启清零），采样失败静默。
 builder.Services.AddSingleton<MetricsStore>();
+// FR-B8-1 历史趋势持久化（SQLite，保留 90 天可配），与内存 MetricsStore 双写。
+var trendDbPath = Path.Combine(wafDataDir, "trends.db");
+builder.Services.AddSingleton<TrendStore>(_ => new TrendStore(trendDbPath));
 // FR-A29 AI 运维建议（PRD v1.4）：只读门面 + 规则引擎 + 外接模式。
 builder.Services.AddSingleton<AiAdviceExternal>(_ => new AiAdviceExternal(wafDataDir,
     new AuditStore(wafDataDir)));
@@ -113,7 +116,8 @@ builder.Services.AddSingleton<MetricsSampler>(sp => new MetricsSampler(
     sp.GetRequiredService<NodeCommandBridge>(),
     () => sp.GetRequiredService<NodeCommandBridge>().ListNodes().Select(n => (n.NodeId, n.CommandConnected)),
     sp.GetRequiredService<MetricsStore>(),
-    sp.GetRequiredService<ILogger<MetricsSampler>>()));
+    sp.GetRequiredService<ILogger<MetricsSampler>>(),
+    trends: sp.GetRequiredService<TrendStore>()));
 builder.Services.AddHostedService(sp => sp.GetRequiredService<MetricsSampler>());
 // FR-A28 K8s 集成：kubeconfig 只存中控（落盘 600），中控直连集群，Agent 不参与。
 builder.Services.AddSingleton<KubeClusterStore>(_ => new KubeClusterStore(wafDataDir));
@@ -607,6 +611,55 @@ app.MapGet("/api/nodes/{id}/metrics", (string id, MetricsStore store, int? hours
     var h = hours is 1 or 24 ? hours.Value : 1;
     var since = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - h * 3_600_000L;
     return Results.Json(store.Query(id, since));
+});
+// FR-B8-1 历史趋势查询（SQLite 持久化，重启不丢）：keys=cpu,mem,disk_io,net_io,load（逗号分隔），
+// from/to 为 Unix 毫秒（缺省最近 24h），agg=raw|hour|day（缺省 raw）。任意已登录角色可查。
+app.MapGet("/api/trends", (HttpContext http, TrendStore trends, string? keys, long? from, long? to, string? agg, string? node) =>
+{
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !role.AtLeast(UserRole.ReadOnly))
+        return Results.Json(new { error = "insufficient role" }, statusCode: 403);
+    TrendStore.Agg a;
+    try { a = TrendStore.ParseAgg(agg); }
+    catch (ArgumentException ex) { return Results.Json(new { error = ex.Message }, statusCode: 400); }
+    var toMs = to ?? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+    var fromMs = from ?? toMs - 24 * 3_600_000L;
+    if (fromMs >= toMs) return Results.Json(new { error = "from must be < to" }, statusCode: 400);
+    var keyList = (keys ?? "cpu").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .Distinct().ToArray();
+    foreach (var k in keyList)
+        if (!TrendStore.CurveKeys.Contains(k))
+            return Results.Json(new { error = $"unknown curve key: {k}" }, statusCode: 400);
+    var result = new Dictionary<string, object>();
+    var nodeIds = string.IsNullOrWhiteSpace(node)
+        ? trends.NodesWithSamples(fromMs, toMs) : new[] { node.Trim() };
+    foreach (var n in nodeIds)
+    {
+        var series = new Dictionary<string, object>();
+        foreach (var k in keyList) series[k] = trends.Query(n, k, fromMs, toMs, a);
+        result[n] = series;
+    }
+    return Results.Json(new { from = fromMs, to = toMs, agg = a.ToString().ToLowerInvariant(), nodes = result });
+});
+// FR-B8-2 日报：date=yyyy-MM-dd（UTC，缺省今天），汇总 + 异常标注（cpu_peak/mem_peak/gap）。
+app.MapGet("/api/trends/daily", (HttpContext http, TrendStore trends, string? date) =>
+{
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !role.AtLeast(UserRole.ReadOnly))
+        return Results.Json(new { error = "insufficient role" }, statusCode: 403);
+    var d = date ?? DateTimeOffset.UtcNow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    try
+    {
+        var rows = trends.DailyReport(d).Select(r => new
+        {
+            node_id = r.NodeId, day_ts = r.DayTs, cpu_avg = r.CpuAvg, cpu_max = r.CpuMax,
+            mem_avg = r.MemAvg, mem_max = r.MemMax, disk_io_avg = r.DiskIoAvg,
+            net_io_avg = r.NetIoAvg, load_avg = r.LoadAvg, samples = r.Samples,
+            anomalies = r.Anomalies,
+        });
+        return Results.Json(new { date = d, rows });
+    }
+    catch (ArgumentException ex) { return Results.Json(new { error = ex.Message }, statusCode: 400); }
 });
 // FR-A29 AI 运维建议（PRD v1.4）：本地规则引擎按节点出建议；查看 ReadOnly 及以上。
 app.MapGet("/api/advice/{id}", async (string id, HttpContext http, AdviceEngine engine,

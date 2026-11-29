@@ -22,11 +22,12 @@ public sealed class MetricsSampler : BackgroundService
     private readonly TimeSpan _interval;
     private readonly Func<string, string[], int, Task<NodeCommandBridge.CommandOutcome>> _dispatch;
     private readonly Func<DateTimeOffset> _now;
+    private readonly TrendStore? _trends;
 
     public MetricsSampler(NodeCommandBridge bridge, Func<IEnumerable<(string NodeId, bool Connected)>> nodes,
         MetricsStore store, ILogger<MetricsSampler> logger, TimeSpan? interval = null,
         Func<string, string[], int, Task<NodeCommandBridge.CommandOutcome>>? dispatch = null,
-        Func<DateTimeOffset>? now = null)
+        Func<DateTimeOffset>? now = null, TrendStore? trends = null)
     {
         _bridge = bridge;
         _nodes = nodes;
@@ -35,6 +36,7 @@ public sealed class MetricsSampler : BackgroundService
         _interval = interval ?? Interval;
         _dispatch = dispatch ?? ((nodeId, args, timeout) => _bridge.DispatchAsync(nodeId, "sysinfo.overview", args, timeout, "system", "Admin", ""));
         _now = now ?? (() => DateTimeOffset.UtcNow);
+        _trends = trends;
     }
 
     protected override async Task ExecuteAsync(CancellationToken ct)
@@ -78,6 +80,12 @@ public sealed class MetricsSampler : BackgroundService
                 s.CpuUsedPct, s.MemTotalKB, s.MemUsedKB,
                 s.DiskReadBps, s.DiskWriteBps, s.NetRxTotal, s.NetTxTotal,
                 s.DiskUsedKB, s.DiskTotalKB));
+            // FR-B8-1 双写：历史趋势落 SQLite，重启不丢
+            _trends?.Add(nodeId, new MetricsStore.MetricPoint(
+                _now().ToUnixTimeMilliseconds(),
+                s.CpuUsedPct, s.MemTotalKB, s.MemUsedKB,
+                s.DiskReadBps, s.DiskWriteBps, s.NetRxTotal, s.NetTxTotal,
+                s.DiskUsedKB, s.DiskTotalKB), s.Load1);
         }
     }
 
@@ -92,5 +100,6 @@ public sealed class MetricsSampler : BackgroundService
         [JsonPropertyName("net_tx_total")] public ulong NetTxTotal { get; set; }
         [JsonPropertyName("disk_used_kb")] public ulong DiskUsedKB { get; set; }
         [JsonPropertyName("disk_total_kb")] public ulong DiskTotalKB { get; set; }
+        [JsonPropertyName("load1")] public double Load1 { get; set; }
     }
 }

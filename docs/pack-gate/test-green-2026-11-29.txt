@@ -1,0 +1,5 @@
+# 全测绿回执（WP9 开放 API B10-2，2026-11-29）
+commit=1f679304043c1454fd50c073454124d26dac0826
+go=27 packages ok, 0 fail (agent 全仓回归，WP9 无 Go 改动)
+dotnet=1027/1027 passed, 0 failed, 0 skipped (1005 → +22 OpenApiTests)
+live-fire=docs/reviews/live-fire-openapi-20261129-192311.log LIVE-FIRE-OK openapi (17 checks)
