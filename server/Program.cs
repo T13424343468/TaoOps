@@ -5,11 +5,13 @@ using TaoOps.Server.Alerts;
 using TaoOps.Server.Audit;
 using TaoOps.Server.Auth;
 using Push = TaoOps.Server.Push;
+using Acme = TaoOps.Server.Services.Acme;
 using S3Backup = TaoOps.Server.Services.S3Backup;
 using Security = TaoOps.Server.Security;
 using TaoOps.Server.Relay;
 using TaoOps.Server.Sec;
 using TaoOps.Server.Services;
+using TaoOps.Server.Services.Acme;
 using TaoOps.Server.Services.K8s;
 using TaoOps.Server.Services.S3Backup;
 using TaoOps.Server.Settings;
@@ -64,6 +66,24 @@ builder.Services.AddSingleton<S3Backup.S3TargetStore>(sp =>
 builder.Services.AddSingleton<S3Backup.S3Client>(_ =>
     new S3Backup.S3Client(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }));
 builder.Services.AddSingleton<S3Backup.S3BackupExecutor>();
+// ACME 证书签发与自动部署（B6-1/B6-2）：订单/凭据 JSON 落盘 + 签发编排 + 部署回滚。
+// directory 地址可用 TAOOPS_ACME_DIRECTORY 覆盖（测试环境指向 pebble）。
+builder.Services.AddSingleton<Acme.AcmeOrderStore>(_ => new Acme.AcmeOrderStore(wafDataDir));
+builder.Services.AddSingleton<Acme.DnsProviderStore>(sp =>
+    new Acme.DnsProviderStore(wafDataDir, sp.GetRequiredService<byte[]>()));
+builder.Services.AddSingleton<CertDeployService>();
+builder.Services.AddSingleton<Acme.AcmeService>(sp => new Acme.AcmeService(
+    wafDataDir,
+    sp.GetRequiredService<Acme.AcmeOrderStore>(),
+    sp.GetRequiredService<Acme.DnsProviderStore>(),
+    sp.GetRequiredService<CertDeployService>(),
+    new Acme.AcmeService.Options
+    {
+        DirectoryUrl = Environment.GetEnvironmentVariable("TAOOPS_ACME_DIRECTORY")
+            ?? "https://acme-v02.api.letsencrypt.org/directory",
+        RootCertUrl = Environment.GetEnvironmentVariable("TAOOPS_ACME_ROOT_URL"),
+        AcceptUntrustedCerts = Environment.GetEnvironmentVariable("TAOOPS_ACME_INSECURE") == "1",
+    }));
 builder.Services.AddSingleton<AlertCenter>(sp =>
 {
     var push = new Push.PushDispatcher(
@@ -1305,6 +1325,130 @@ app.MapPost("/api/nodes/{id}/mail", async (string id, MailOpRequest req, HttpCon
     }
     catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
 });
+// ---- ACME 证书签发（B6-1，契约 /api/acme/orders POST/GET、/api/acme/dns-providers CRUD）----
+// 订单查询 ReadOnly；创建/推进 Admin（AcmePolicy 分级，口径同 MailPolicy）。
+app.MapGet("/api/acme/orders", (HttpContext http, Acme.AcmeOrderStore store) =>
+{
+    if (!Enum.TryParse<UserRole>(http.AuthRole(), out var role) || !AcmePolicy.Allows("orders_list", role))
+        return Results.Json(new { error = "insufficient role for acme op" }, statusCode: 403);
+    return Results.Json(store.Load());
+});
+app.MapGet("/api/acme/orders/{id}", (int id, HttpContext http, Acme.AcmeOrderStore store) =>
+{
+    if (!Enum.TryParse<UserRole>(http.AuthRole(), out var role) || !AcmePolicy.Allows("orders_get", role))
+        return Results.Json(new { error = "insufficient role for acme op" }, statusCode: 403);
+    var order = store.Get(id);
+    return order is null ? Results.NotFound(new { error = "订单不存在。" }) : Results.Json(order);
+});
+app.MapPost("/api/acme/orders", async (AcmeIssueRequest req, HttpContext http, Acme.AcmeService acme,
+    Acme.AcmeOrderStore store, AuditStore audit) =>
+{
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !AcmePolicy.Allows("order_create", role))
+        return Results.Json(new { error = "insufficient role for acme op" }, statusCode: 403);
+    try
+    {
+        var order = await acme.IssueAsync(req.Domain ?? "", req.ProviderId, req.Email ?? "").ConfigureAwait(false);
+        audit.Append(new AuditEvent { Ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            User = http.AuthUser(), Role = roleStr, Action = "acme.order", Target = order.Id.ToString(),
+            Ip = http.ClientIp(), Result = $"issue {order.Domain} status={order.Status}" });
+        return Results.Json(order);
+    }
+    catch (ArgumentException ex) { return Results.BadRequest(new { error = ex.Message }); }
+    catch (InvalidOperationException ex) { return Results.Json(new { error = ex.Message }, statusCode: 502); }
+    catch (TimeoutException ex) { return Results.Json(new { error = ex.Message }, statusCode: 504); }
+});
+app.MapPost("/api/acme/orders/{id}/poll", async (int id, HttpContext http, Acme.AcmeService acme,
+    Acme.AcmeOrderStore store, AuditStore audit) =>
+{
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !AcmePolicy.Allows("order_poll", role))
+        return Results.Json(new { error = "insufficient role for acme op" }, statusCode: 403);
+    try
+    {
+        var order = await acme.PollAsync(id).ConfigureAwait(false);
+        audit.Append(new AuditEvent { Ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            User = http.AuthUser(), Role = roleStr, Action = "acme.order.poll", Target = id.ToString(),
+            Ip = http.ClientIp(), Result = $"status={order.Status}" });
+        return Results.Json(order);
+    }
+    catch (ArgumentException ex) { return Results.BadRequest(new { error = ex.Message }); }
+    catch (InvalidOperationException ex) { return Results.Json(new { error = ex.Message }, statusCode: 502); }
+    catch (TimeoutException ex) { return Results.Json(new { error = ex.Message }, statusCode: 504); }
+});
+// ---- DNS 凭据 CRUD（B6-1，契约 /api/acme/dns-providers）：密文落盘，接口只回脱敏指纹 ----
+app.MapGet("/api/acme/dns-providers", (HttpContext http, Acme.DnsProviderStore store) =>
+{
+    if (!Enum.TryParse<UserRole>(http.AuthRole(), out var role) || !AcmePolicy.Allows("dns_list", role))
+        return Results.Json(new { error = "insufficient role for acme op" }, statusCode: 403);
+    return Results.Json(store.Load().Select(p => new
+    {
+        p.Id, p.Name, p.ProviderType, p.CreatedAt, AkMask = store.MaskAccessKey(p),
+    }));
+});
+app.MapPost("/api/acme/dns-providers", (AcmeDnsProviderRequest req, HttpContext http,
+    Acme.DnsProviderStore store, AuditStore audit) =>
+{
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !AcmePolicy.Allows("dns_add", role))
+        return Results.Json(new { error = "insufficient role for acme op" }, statusCode: 403);
+    try
+    {
+        var p = store.Add(req.Name ?? "", req.ProviderType ?? "", req.AccessKey ?? "", req.SecretKey ?? "");
+        audit.Append(new AuditEvent { Ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            User = http.AuthUser(), Role = roleStr, Action = "acme.dns_provider", Target = p.Id.ToString(),
+            Ip = http.ClientIp(), Result = $"created {p.ProviderType}" });
+        return Results.Json(new { p.Id, p.Name, p.ProviderType, p.CreatedAt, AkMask = store.MaskAccessKey(p) });
+    }
+    catch (ArgumentException ex) { return Results.BadRequest(new { error = ex.Message }); }
+});
+app.MapDelete("/api/acme/dns-providers/{id}", (int id, HttpContext http, Acme.DnsProviderStore store,
+    AuditStore audit) =>
+{
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !AcmePolicy.Allows("dns_remove", role))
+        return Results.Json(new { error = "insufficient role for acme op" }, statusCode: 403);
+    var removed = store.Remove(id);
+    if (removed) audit.Append(new AuditEvent { Ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+        User = http.AuthUser(), Role = roleStr, Action = "acme.dns_provider", Target = id.ToString(),
+        Ip = http.ClientIp(), Result = "removed" });
+    return removed ? Results.Ok() : Results.NotFound();
+});
+// ---- 自动部署开关与目标（B6-2，契约 /api/certs/{id}/autodeploy PUT）：Admin ----
+app.MapPut("/api/certs/{id}/autodeploy", (int id, AcmeAutodeployRequest req, HttpContext http,
+    Acme.AcmeOrderStore store, Acme.AcmeService acme, AuditStore audit) =>
+{
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !AcmePolicy.Allows("autodeploy_set", role))
+        return Results.Json(new { error = "insufficient role for acme op" }, statusCode: 403);
+    var targetDir = (req.TargetDir ?? "").Trim();
+    if (req.Enabled && (string.IsNullOrWhiteSpace(targetDir) || !Path.IsPathRooted(targetDir)))
+        return Results.Json(new { error = "开启自动部署必须提供绝对路径目标目录。" }, statusCode: 400);
+    var updated = store.UpdateAutodeploy(id, req.Enabled, targetDir);
+    if (updated is null) return Results.NotFound(new { error = "订单不存在。" });
+    audit.Append(new AuditEvent { Ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+        User = http.AuthUser(), Role = roleStr, Action = "acme.autodeploy", Target = id.ToString(),
+        Ip = http.ClientIp(), Result = $"enabled={req.Enabled} target={targetDir}" });
+    return Results.Json(updated);
+});
+// ---- 手动部署（B6-2）：对 valid 订单立即执行一次部署（备份→写入→校验→回滚）----
+app.MapPost("/api/certs/{id}/deploy", async (int id, HttpContext http, Acme.AcmeOrderStore store,
+    Acme.AcmeService acme, AuditStore audit) =>
+{
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !AcmePolicy.Allows("autodeploy_set", role))
+        return Results.Json(new { error = "insufficient role for acme op" }, statusCode: 403);
+    var order = store.Get(id);
+    if (order is null) return Results.NotFound(new { error = "订单不存在。" });
+    if (order.Status != "valid") return Results.Json(new { error = "订单尚未签发完成，无法部署。" }, statusCode: 400);
+    if (string.IsNullOrWhiteSpace(order.DeployTargetDir))
+        return Results.Json(new { error = "未配置部署目标目录。" }, statusCode: 400);
+    var updated = await acme.DeployAsync(order).ConfigureAwait(false);
+    audit.Append(new AuditEvent { Ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+        User = http.AuthUser(), Role = roleStr, Action = "acme.deploy", Target = id.ToString(),
+        Ip = http.ClientIp(), Result = updated.LastDeployResult ?? "" });
+    return Results.Json(updated);
+});
 // 环境变量（运行环境）专用端点（backlog B2 切真）：按操作分级鉴权（EnvPolicy），经下发桥审计留痕。
 app.MapPost("/api/nodes/{id}/env", async (string id, EnvOpRequest req, HttpContext http, NodeCommandBridge bridge) =>
 {
@@ -1588,6 +1732,11 @@ public sealed record SiteOpRequest(string? Op, string? Name, string? Domains, st
 // ---- FR-B1-5 反向代理规则下发请求 ----
 public sealed record ProxyOpRequest(string? Op, string? Site, string? Id, string? Path, string? Upstream,
     bool? Cache, string? Headers, string? RemoveHeaders, int TimeoutMs);
+
+// ---- FR-B6-1/B6-2 ACME 证书签发与自动部署请求 ----
+public sealed record AcmeIssueRequest(string? Domain, int ProviderId, string? Email);
+public sealed record AcmeDnsProviderRequest(string? Name, string? ProviderType, string? AccessKey, string? SecretKey);
+public sealed record AcmeAutodeployRequest(bool Enabled, string? TargetDir);
 
 internal static class ProxyOpArgs
 {

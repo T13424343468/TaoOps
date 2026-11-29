@@ -38,6 +38,33 @@ const issuerTag: Record<string, React.ReactNode> = {
   selfsigned: <Tag color="orange">自签</Tag>,
 };
 
+// FR-B6-1/B6-2 ACME DNS-01 签发（契约 /api/acme/orders、/api/acme/dns-providers、/api/certs/{id}/autodeploy）。
+interface DnsProviderView {
+  id: number;
+  name: string;
+  providerType: string;
+  createdAt: string;
+  akMask: string;
+}
+
+interface AcmeOrderView {
+  id: number;
+  domain: string;
+  status: string;
+  createdAt: string;
+  autodeployEnabled?: boolean;
+  deployTargetDir?: string;
+  lastDeployResult?: string;
+}
+
+const statusTag: Record<string, React.ReactNode> = {
+  pending: <Tag color="gold">等待挑战</Tag>,
+  ready: <Tag color="cyan">就绪</Tag>,
+  processing: <Tag color="blue">处理中</Tag>,
+  valid: <Tag color="green">已签发</Tag>,
+  invalid: <Tag color="red">失败</Tag>,
+};
+
 export default function SslPage() {
   const [nodes, setNodes] = useState<NodeView[]>([]);
   const [nodeId, setNodeId] = useState<string>("");
@@ -102,6 +129,71 @@ export default function SslPage() {
 
   const renew = async (domain: string) => {
     await run({ op: "renew", domain }, `已续期 ${domain}`);
+  };
+
+  // ---- ACME：DNS 凭据与订单（B6-1/B6-2）----
+  const [providers, setProviders] = useState<DnsProviderView[]>([]);
+  const [orders, setOrders] = useState<AcmeOrderView[]>([]);
+
+  const loadAcme = useCallback(async () => {
+    try {
+      setProviders(await api<DnsProviderView[]>("/api/acme/dns-providers"));
+      setOrders(await api<AcmeOrderView[]>("/api/acme/orders"));
+    } catch (e) {
+      msg.error(`加载 ACME 数据失败：${(e as Error).message}`);
+    }
+  }, [msg]);
+
+  useEffect(() => { void loadAcme(); }, [loadAcme]);
+
+  const addProvider = async (values: { name: string; providerType: string; accessKey: string; secretKey?: string }) => {
+    try {
+      await api("/api/acme/dns-providers", { method: "POST", body: JSON.stringify(values) });
+      msg.success("DNS 凭据已保存（密文落盘）");
+      await loadAcme();
+    } catch (e) {
+      msg.error(`保存失败：${(e as Error).message}`);
+    }
+  };
+
+  const removeProvider = async (id: number) => {
+    try {
+      await api(`/api/acme/dns-providers/${id}`, { method: "DELETE" });
+      msg.success("已删除");
+      await loadAcme();
+    } catch (e) {
+      msg.error(`删除失败：${(e as Error).message}`);
+    }
+  };
+
+  const createOrder = async (values: { domain: string; providerId: number; email: string }) => {
+    try {
+      await api("/api/acme/orders", { method: "POST", body: JSON.stringify(values) });
+      msg.success("签发完成");
+      await loadAcme();
+    } catch (e) {
+      msg.error(`签发失败：${(e as Error).message}`);
+    }
+  };
+
+  const pollOrder = async (id: number) => {
+    try {
+      await api(`/api/acme/orders/${id}/poll`, { method: "POST" });
+      msg.success("状态已刷新");
+      await loadAcme();
+    } catch (e) {
+      msg.error(`刷新失败：${(e as Error).message}`);
+    }
+  };
+
+  const setAutodeploy = async (id: number, enabled: boolean, targetDir: string) => {
+    try {
+      await api(`/api/certs/${id}/autodeploy`, { method: "PUT", body: JSON.stringify({ enabled, targetDir }) });
+      msg.success(enabled ? `自动部署已开启（${targetDir}）` : "自动部署已关闭");
+      await loadAcme();
+    } catch (e) {
+      msg.error(`设置失败：${(e as Error).message}`);
+    }
   };
 
   return (
@@ -198,6 +290,117 @@ export default function SslPage() {
           </Form.Item>
           <Form.Item>
             <Button type="primary" htmlType="submit" loading={busy}>生成</Button>
+          </Form.Item>
+        </Form>
+      </Card>
+
+      <Card size="small" title="ACME DNS 凭据（DNS-01）" style={{ marginTop: 12 }}>
+        <Alert type="info" showIcon style={{ marginBottom: 12 }}
+          message="DNS-01 签发无需 80 端口公网可达；凭据 AES 加密落盘，接口只回脱敏指纹。" />
+        <Table
+          size="small"
+          rowKey="id"
+          dataSource={providers}
+          pagination={false}
+          style={{ marginBottom: 12 }}
+          columns={[
+            { title: "名称", dataIndex: "name" },
+            { title: "提供商", dataIndex: "providerType" },
+            { title: "AccessKey 指纹", dataIndex: "akMask" },
+            {
+              title: "操作",
+              render: (_: unknown, rec: DnsProviderView) => (
+                <Popconfirm title={`删除凭据 ${rec.name}，确认？`} onConfirm={() => void removeProvider(rec.id)}>
+                  <Button size="small" danger>删除</Button>
+                </Popconfirm>
+              ),
+            },
+          ]}
+        />
+        <Form layout="inline" onFinish={addProvider}>
+          <Form.Item name="name" rules={[{ required: true, message: "名称必填" }]}>
+            <Input placeholder="凭据名称" style={{ width: 140 }} />
+          </Form.Item>
+          <Form.Item name="providerType" rules={[{ required: true, message: "提供商必选" }]}>
+            <Select style={{ width: 130 }} placeholder="提供商"
+              options={[
+                { value: "cloudflare", label: "Cloudflare" },
+                { value: "aliyun", label: "阿里云 DNS" },
+                { value: "tencent", label: "腾讯云 DNSPod" },
+              ]} />
+          </Form.Item>
+          <Form.Item name="accessKey" rules={[{ required: true, message: "AccessKey 必填" }]}>
+            <Input placeholder="AccessKey / API Token" style={{ width: 200 }} />
+          </Form.Item>
+          <Form.Item name="secretKey">
+            <Input.Password placeholder="SecretKey（阿里云/腾讯云）" style={{ width: 200 }} />
+          </Form.Item>
+          <Form.Item>
+            <Button type="primary" htmlType="submit">保存凭据</Button>
+          </Form.Item>
+        </Form>
+      </Card>
+
+      <Card size="small" title="ACME 签发订单（DNS-01）" style={{ marginTop: 12 }}>
+        <Table
+          size="small"
+          rowKey="id"
+          dataSource={orders}
+          pagination={false}
+          style={{ marginBottom: 12 }}
+          columns={[
+            { title: "ID", dataIndex: "id", width: 60 },
+            { title: "域名", dataIndex: "domain" },
+            { title: "状态", dataIndex: "status", render: (v: string) => statusTag[v] ?? v },
+            { title: "自动部署", render: (_: unknown, rec: AcmeOrderView) =>
+              rec.autodeployEnabled ? <Tag color="green">{rec.deployTargetDir}</Tag> : <Tag>关闭</Tag> },
+            { title: "最近部署", dataIndex: "lastDeployResult", ellipsis: true },
+            {
+              title: "操作",
+              render: (_: unknown, rec: AcmeOrderView) => (
+                <Space>
+                  <Button size="small" onClick={() => void pollOrder(rec.id)}>刷新状态</Button>
+                  {rec.status === "valid" && (
+                    <Popconfirm
+                      title={<Form layout="vertical" id={`ad-${rec.id}`}
+                        onFinish={(v: { targetDir: string }) => setAutodeploy(rec.id, true, v.targetDir)}>
+                        <Form.Item name="targetDir" rules={[
+                          { required: true, message: "目标目录必填（绝对路径）" },
+                          { validator: (_, v: string) => (v && !v.startsWith("/") ? Promise.reject("必须为绝对路径") : Promise.resolve()) },
+                        ]}>
+                          <Input placeholder="目标目录（如 /var/www/certs）" />
+                        </Form.Item>
+                      </Form>}
+                      icon={null}
+                      onConfirm={() => {
+                        const form = document.getElementById(`ad-${rec.id}`) as HTMLFormElement | null;
+                        form?.requestSubmit();
+                      }}
+                    >
+                      <Button size="small">开启自动部署</Button>
+                    </Popconfirm>
+                  )}
+                  {rec.autodeployEnabled && (
+                    <Button size="small" onClick={() => void setAutodeploy(rec.id, false, rec.deployTargetDir ?? "")}>关闭自动部署</Button>
+                  )}
+                </Space>
+              ),
+            },
+          ]}
+        />
+        <Form layout="inline" onFinish={createOrder}>
+          <Form.Item name="domain" rules={[{ required: true, message: "域名必填" }]}>
+            <Input placeholder="域名" style={{ width: 180 }} />
+          </Form.Item>
+          <Form.Item name="providerId" rules={[{ required: true, message: "DNS 凭据必选" }]}>
+            <Select style={{ width: 180 }} placeholder="DNS 凭据"
+              options={providers.map((p) => ({ value: p.id, label: `${p.name} (${p.providerType})` }))} />
+          </Form.Item>
+          <Form.Item name="email" rules={[{ required: true, message: "邮箱必填" }]}>
+            <Input placeholder="账号邮箱" style={{ width: 200 }} />
+          </Form.Item>
+          <Form.Item>
+            <Button type="primary" htmlType="submit">签发</Button>
           </Form.Item>
         </Form>
       </Card>
