@@ -1231,6 +1231,33 @@ app.MapPost("/api/nodes/{id}/ssh", async (string id, SshOpRequest req, HttpConte
     }
     catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
 });
+// FR-B1-6 站点调优端点：九项调优经下发桥调 site.manage op=settings_get/settings_set，审计留痕；
+// 查询 ReadOnly，变更限 Operator（SiteSettingsPolicy）。settings 走 base64（key=value 通道不携带换行）。
+app.MapPost("/api/nodes/{id}/sites/{site}/settings", async (string id, string site, SiteSettingsRequest req,
+    HttpContext http, NodeCommandBridge bridge) =>
+{
+    var op = req.Op ?? "";
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !SiteSettingsPolicy.Allows(op, role))
+    {
+        return Results.Json(new { error = "insufficient role for site settings op" }, statusCode: 403);
+    }
+    var args = new List<string> { $"op={op}", $"name={site}" };
+    if (op == "settings_set")
+    {
+        if (req.Settings is null)
+            return Results.Json(new { error = "settings required for settings_set" }, statusCode: 400);
+        var json = System.Text.Json.JsonSerializer.Serialize(req.Settings);
+        args.Add($"settings_b64={Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json))}");
+    }
+    try
+    {
+        var outcome = await bridge.DispatchAsync(id, "site.manage", args,
+            req.TimeoutMs ?? 30_000, http.AuthUser(), roleStr, http.ClientIp());
+        return Results.Json(new { exit_code = outcome.ExitCode, output = outcome.Output, request_id = outcome.RequestId });
+    }
+    catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
+});
 // FR-B9-1 统一软件管理端点：已装软件列表/服务启停/卸载/版本切换，经下发桥审计留痕；
 // 查询 ReadOnly，变更动作限 Operator（AppsPolicy）。路由避开既有 /apps（FR-A24 应用部署）。
 app.MapPost("/api/nodes/{id}/software", async (string id, AppsOpRequest req, HttpContext http, NodeCommandBridge bridge) =>

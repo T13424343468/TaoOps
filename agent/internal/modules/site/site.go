@@ -5,6 +5,7 @@
 package site
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -18,9 +19,9 @@ import (
 
 // Manager operates on a directory of per-site nginx config files.
 type Manager struct {
-	ConfDir string
+	ConfDir   string
 	BackupDir string
-	Now     func() time.Time
+	Now       func() time.Time
 }
 
 // NewManager wires a Manager over real directories.
@@ -63,6 +64,15 @@ func (m *Manager) backup(name string) error {
 	}
 	stamp := m.Now().Format("20060102-150405")
 	dst := filepath.Join(m.BackupDir, fmt.Sprintf("%s.%s.conf", sanitizeName(name), stamp))
+	// 同秒多次变更时时间戳相同，直接写会覆盖上一份备份（实弹发现）：
+	// 追加 -2/-3 序号保证每份变更前配置都留痕。
+	for i := 2; ; i++ {
+		if _, err := os.Stat(dst); err == nil {
+			dst = filepath.Join(m.BackupDir, fmt.Sprintf("%s.%s-%d.conf", sanitizeName(name), stamp, i))
+			continue
+		}
+		break
+	}
 	return os.WriteFile(dst, data, 0o644)
 }
 
@@ -224,6 +234,28 @@ func Handler(m *Manager) registry.Handler {
 			// 下发桥仅回传 Output：结构化结果按 FR-A17 约定落 Output JSON（Data 保留兼容）。
 			rawB, _ := json.Marshal(map[string]any{"backups": files})
 			res = registry.Result{ExitCode: 0, Output: string(rawB), Data: map[string]any{"backups": files}}
+		case "settings_get":
+			st, err := m.GetSettings(name)
+			if err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			rawS, _ := json.Marshal(st)
+			res = registry.Result{ExitCode: 0, Output: string(rawS)}
+		case "settings_set":
+			// settings 走 base64（key=value 通道不携带换行），与 cron 脚本内容同约定。
+			b64, _ := args["settings_b64"].(string)
+			raw, derr := base64.StdEncoding.DecodeString(b64)
+			if derr != nil || len(raw) == 0 {
+				return registry.Result{ExitCode: 1}, fmt.Errorf("site: settings_b64 required for settings_set")
+			}
+			var st SiteSettings
+			if err := json.Unmarshal(raw, &st); err != nil {
+				return registry.Result{ExitCode: 1}, fmt.Errorf("site: bad settings payload: %w", err)
+			}
+			if err := m.SetSettings(name, &st); err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			res = registry.Result{ExitCode: 0, Output: "settings ok"}
 		default:
 			return registry.Result{ExitCode: 2}, fmt.Errorf("site: unknown op %q", op)
 		}

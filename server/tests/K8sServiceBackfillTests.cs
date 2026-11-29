@@ -97,6 +97,15 @@ public sealed class K8sFakeApiFactory : WebApplicationFactory<Program>
 {
     public FakeK8sApiServer Api { get; } = new();
 
+    public K8sFakeApiFactory()
+    {
+        // 独立数据目录：进程级 TAOOPS_DATA_DIR 会被最后构造的 TaoOpsWebAppFactory 覆盖，
+        // 本厂若与其共享目录，后台宿主写盘与登录读盘相撞会偶发 500（实拍定位）。
+        Environment.SetEnvironmentVariable("TAOOPS_INSECURE", "1");
+        Environment.SetEnvironmentVariable("TAOOPS_DATA_DIR", Path.Combine(Path.GetTempPath(), "taoops-k8s-it-" + Guid.NewGuid().ToString("N")));
+        Environment.SetEnvironmentVariable("TAOOPS_INGEST_POLL_SECONDS", "3600");
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
         builder.ConfigureTestServices(services => services.RemoveAll<IHostedService>());
 

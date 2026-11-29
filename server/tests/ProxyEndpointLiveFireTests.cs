@@ -45,6 +45,13 @@ public class ProxyPolicyTests
         Assert.Equal(UserRole.Operator, ProxyPolicy.RequiredRole("update"));
         Assert.Equal(UserRole.Operator, ProxyPolicy.RequiredRole("delete"));
     }
+
+    [Fact]
+    public void Allows_UnknownRole_Rejected()
+    {
+        // 越界角色值（未入 Rank 表）默认拒绝
+        Assert.False(ProxyPolicy.Allows("list", (UserRole)999));
+    }
 }
 
 public class ProxyEndpointLiveFireTests : IClassFixture<TaoOpsWebAppFactory>
