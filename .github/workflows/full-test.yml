@@ -1,0 +1,152 @@
+# TaoOps 全面测试（老板令 2026-11-30：全面测试、全速、留全程全功能全实弹界面自动化证据）
+# 三路实弹：
+#  - frontend：tsc + vitest 全量界面自动化（jsdom 组件级，对账表-界面自动化账口径）+ 生产构建
+#  - docker-live：真实 docker.sock（runner 自带 daemon）容器/镜像全链实弹
+#  - mssql-live：真实 mssql-server 容器 + 真实 sqlcmd 数据库全链实弹
+# WAF/SSH/长跑等 Linux 实弹见 linux-live.yml（两工作流互补）。
+name: full-test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  frontend:
+    name: 前端界面自动化 + 构建
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
+
+      - name: 安装依赖
+        working-directory: web
+        run: npm ci
+
+      - name: 类型检查（tsc --noEmit）
+        working-directory: web
+        run: npx tsc --noEmit
+
+      - name: 界面自动化全量（vitest，全程留输出）
+        working-directory: web
+        run: |
+          set -o pipefail
+          npx vitest run 2>&1 | tee /tmp/vitest-full.log
+
+      - name: 生产构建
+        working-directory: web
+        run: npm run build
+
+      - name: 上传界面自动化证据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-evidence
+          path: |
+            /tmp/vitest-full.log
+            web/dist/
+          if-no-files-found: ignore
+
+  docker-live:
+    name: Docker 实弹（真实 daemon 全链）
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Go（与 agent/go.mod 对齐）
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+
+      - name: daemon 就绪核验
+        run: |
+          docker version
+          docker info --format '{{.ServerVersion}} | storage={{.Driver}} | containers={{.Containers}}'
+
+      - name: Docker 实弹全链（拉镜像→起容器→列表→日志→exec→停启→删除→审计）
+        working-directory: agent
+        env:
+          TAOOPS_DOCKER_LIVE: '1'
+        run: |
+          set -o pipefail
+          go test ./internal/modules/docker/ -run TestDockerLiveFire -v -count=1 -timeout 300s 2>&1 | tee /tmp/docker-live.log
+
+      - name: 上传 Docker 实弹证据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-live-evidence
+          path: /tmp/docker-live.log
+          if-no-files-found: ignore
+
+  mssql-live:
+    name: SQL Server 实弹（真实容器全链）
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Go（与 agent/go.mod 对齐）
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+
+      - name: 起真实 mssql-server 容器（备份目录同路径挂载）
+        run: |
+          set -e
+          LIVE=/tmp/taoops-mssql
+          mkdir -p "$LIVE/backup"
+          sudo chmod -R 777 "$LIVE/backup"
+          SA_PWD="Tx!$(openssl rand -hex 12)Aa"
+          echo "SA_PWD=$SA_PWD" >> "$GITHUB_ENV"
+          docker run -d --name taoops-mssql \
+            -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="$SA_PWD" \
+            -v "$LIVE/backup:$LIVE/backup" \
+            mcr.microsoft.com/mssql/server:2022-latest
+          echo "== 等待 SQL Server 就绪 =="
+          for i in $(seq 1 60); do
+            if docker exec taoops-mssql /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$SA_PWD" -Q "SELECT 1" >/dev/null 2>&1; then
+              echo "sql server ready after ${i} probes"
+              break
+            fi
+            sleep 5
+          done
+          docker exec taoops-mssql /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$SA_PWD" -Q "SELECT @@VERSION" || { echo "FATAL: sql server not ready"; exit 1; }
+
+      - name: 安装 sqlcmd 包装器（模块经 PATH 调 sqlcmd，委托进容器真实执行）
+        run: |
+          sudo tee /usr/local/bin/sqlcmd >/dev/null <<'EOF'
+          #!/usr/bin/env bash
+          # TaoOps CI 专用：db 模块 sqlcmd 调用委托进真实 mssql-server 容器。
+          exec docker exec -i taoops-mssql /opt/mssql-tools18/bin/sqlcmd -C "$@"
+          EOF
+          sudo chmod +x /usr/local/bin/sqlcmd
+          sqlcmd -Q "SELECT 1" && echo "wrapper OK"
+
+      - name: SQL Server 实弹全链（建库→写数→备份→删库→还原→数据比对→清理）
+        working-directory: agent
+        env:
+          TAOOPS_MSSQL_LIVE: '1'
+          TAOOPS_MSSQL_LIVE_DIR: /tmp/taoops-mssql
+        run: |
+          set -o pipefail
+          go test ./internal/modules/db/ -run TestMssqlLiveFire -v -count=1 -timeout 300s 2>&1 | tee /tmp/mssql-live.log
+
+      - name: 上传 SQL Server 实弹证据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mssql-live-evidence
+          path: |
+            /tmp/mssql-live.log
+            /tmp/taoops-mssql/backup/
+          if-no-files-found: ignore
