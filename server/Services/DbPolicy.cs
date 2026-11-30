@@ -21,6 +21,11 @@ public static class DbPolicy
         "pma_status" or "pma_entry" => UserRole.ReadOnly,
         "pma_deploy" or "pma_remove" => UserRole.Admin,
         "create" or "drop" or "backup" or "restore" => UserRole.Operator,
+        // FR-B2-1/2/3 多数据库扩展：查询类只读；备份类限 Operator；
+        // 恢复与配额配置属系统级变更限 Admin。
+        "sqlite_check" or "binlog_status" or "quota_check" => UserRole.ReadOnly,
+        "binlog_backup" => UserRole.Operator,
+        "binlog_restore" or "quota_set" => UserRole.Admin,
         "db_grant_add" or "db_grant_revoke" => UserRole.Admin,
         "master_grant" or "replica_config" or "replica_reset" => UserRole.Admin,
         _ => UserRole.Admin,
@@ -78,8 +83,10 @@ internal static class DbReplicaArgs
     }
 }
 
-/// <summary>数据库基础操作端点请求体（backlog B2 切真）。</summary>
-public sealed record DbOpRequest(string? Op, string? Engine, string? Name, string? Dump, int TimeoutMs);
+/// <summary>数据库基础操作端点请求体（backlog B2 切真；FR-B2 扩展补
+/// binlog 恢复与配额字段）。</summary>
+public sealed record DbOpRequest(string? Op, string? Engine, string? Name, string? Dump, int TimeoutMs,
+    string? Files = null, string? StopDatetime = null, string? Limits = null, string? Action = null);
 
 /// <summary>FR-B1-3 phpMyAdmin 端点请求体。</summary>
 public sealed record DbPmaRequest(string? Op, string? Source, string? Version, int TimeoutMs);
@@ -105,6 +112,11 @@ internal static class DbOpArgs
         if (!string.IsNullOrEmpty(req.Engine)) args.Add($"engine={req.Engine}");
         if (!string.IsNullOrEmpty(req.Name)) args.Add($"name={req.Name}");
         if (!string.IsNullOrEmpty(req.Dump)) args.Add($"dump={req.Dump}");
+        // FR-B2 扩展：binlog 恢复与配额配置（逗号分隔约定，见 Agent 侧解析）。
+        if (!string.IsNullOrEmpty(req.Files)) args.Add($"files={req.Files}");
+        if (!string.IsNullOrEmpty(req.StopDatetime)) args.Add($"stop_datetime={req.StopDatetime}");
+        if (!string.IsNullOrEmpty(req.Limits)) args.Add($"limits={req.Limits}");
+        if (!string.IsNullOrEmpty(req.Action)) args.Add($"action={req.Action}");
         return args;
     }
 }
