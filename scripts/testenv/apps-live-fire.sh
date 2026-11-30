@@ -14,6 +14,7 @@ dpkg -s sl > /dev/null 2>&1 || { echo "[FAIL] sl not installed"; exit 1; }
 echo "[PASS] 卸载靶就绪（sl 已装）"
 
 cd "$MOD_ROOT/agent"
+export PATH="/root/workspace/.local/go/bin:$PATH"
 go test ./internal/modules/apps/ -run TestAppsLiveFire -v 2>&1 | grep -E "PASS|FAIL|SKIP|ok " | sed 's/^/    /'
 go test ./internal/modules/apps/ -run TestAppsLiveFire > /dev/null
 echo "==== apps live-fire: ALL PASS ===="

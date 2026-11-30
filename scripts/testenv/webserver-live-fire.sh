@@ -4,6 +4,7 @@
 # 沙箱无 nginx/php 二进制：命令链路（systemctl/php -m/包管理安装）维持单测桩口径，如实标注受限。
 # 门控：TAOOPS_WEBSERVER_LIVE=1 时 go test 执行真实文件系统链路。
 set -euo pipefail
+export PATH="/root/workspace/.local/go/bin:$PATH"
 cd "$(dirname "$0")/../.."
 
 echo "=== WP23 webserver live-fire $(date -Is) ==="

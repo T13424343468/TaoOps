@@ -4,6 +4,7 @@
 # 沙箱无真实 nginx，nginx -t 语法校验受限，走桩校验（括号平衡）并如实标注（渲染为纯函数，单测覆盖）。
 # 用法：proxy-live-fire.sh [输出日志路径]  （默认 docs/reviews/live-fire-proxy-<时间戳>.log）
 set -euo pipefail
+export PATH="/root/workspace/.local/go/bin:$PATH"
 BASE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$(cd "$BASE/../.." && pwd)"
 OUT="${1:-$SRC/docs/reviews/live-fire-proxy-$(date +%Y%m%d-%H%M%S).log}"

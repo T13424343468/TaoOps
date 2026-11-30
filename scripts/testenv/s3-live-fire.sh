@@ -3,6 +3,7 @@
 # 用法: s3-live-fire.sh [输出日志路径]   （默认 docs/reviews/live-fire-s3backup-<date>.log）
 # 依赖: weed-testenv.sh（起靶/收靶）、dotnet 10（/root/workspace/.local/dotnet）
 set -euo pipefail
+export PATH="/root/workspace/.local/go/bin:$PATH"
 BASE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$(cd "$BASE/../.." && pwd)"
 DOTNET="${DOTNET_ROOT:-/root/workspace/.local/dotnet}"

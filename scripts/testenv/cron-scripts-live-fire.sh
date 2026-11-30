@@ -7,6 +7,7 @@ mkdir -p "$DATA_DIR"
 export TAOOPS_CRON_SCRIPTS_LIVE=1 TAOOPS_CRON_SCRIPTS_DIR="$DATA_DIR"
 MOD_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$MOD_ROOT/agent"
+export PATH="/root/workspace/.local/go/bin:$PATH"
 go test ./internal/modules/cron/ -run TestCronScriptsLiveFire -v 2>&1 | grep -E "PASS|FAIL|ok " | sed 's/^/    /'
 go test ./internal/modules/cron/ -run TestCronScriptsLiveFire > /dev/null
 echo "==== cron-scripts live-fire: ALL PASS ===="

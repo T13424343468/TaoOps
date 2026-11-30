@@ -4,6 +4,7 @@
 # theme.json 落盘核验 → 重启进程后 GET 仍为新值（持久）→ 审计留痕。
 # 用法：themes-live-fire.sh [输出日志路径]  （默认 docs/reviews/live-fire-themes-<时间戳>.log）
 set -euo pipefail
+export PATH="/root/workspace/.local/go/bin:$PATH"
 BASE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$(cd "$BASE/../.." && pwd)"
 OUT="${1:-$SRC/docs/reviews/live-fire-themes-$(date +%Y%m%d-%H%M%S).log}"

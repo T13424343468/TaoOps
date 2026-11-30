@@ -1,0 +1,9 @@
+[2026-11-30 22:04:14] == WP20 自建邮局实弹验证开始 ==
+[2026-11-30 22:04:14] 靶场: 真实 Postfix/Dovecot/OpenDKIM（本机）
+[2026-11-30 22:04:14] ① Postfix/Dovecot/OpenDKIM 二进制在位
+=== RUN   TestMailLiveFire
+    live_test.go:40: setup: mail: dovecot start failed (rolled back): dovecot : Fatal: service(imap) access(/usr/lib/dovecot/imap) failed: No such file or directory: exit status 89
+--- FAIL: TestMailLiveFire (1.84s)
+FAIL
+FAIL	taoops/agent/internal/modules/mail	1.845s
+FAIL

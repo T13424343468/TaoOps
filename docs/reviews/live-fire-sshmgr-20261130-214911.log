@@ -1,0 +1,12 @@
+[2026-11-30 21:49:11] == FR-B9-5 SSH 管理面实弹验证开始 ==
+[2026-11-30 21:49:11] 起靶: sshd-testenv.sh start
+sshd test target up: port 19330 (cfg /root/workspace/.local/testenv/sshd/sshd_config, log /root/workspace/.local/testenv/sshd/sshd-test.log)
+[2026-11-30 21:49:12] 执行 sshmgr live-fire 全链（Go test，真实 sshd -t / ssh 回环登录）
+=== RUN   TestSshmgrLiveFire
+    live_test.go:91: ssh-keygen: exit status 1
+        /root/workspace/.local/testenv/sshd/extra_ed25519_key already exists.
+        Overwrite (y/n)? 
+--- FAIL: TestSshmgrLiveFire (4.41s)
+FAIL
+FAIL	taoops/agent/internal/modules/sshmgr	4.412s
+FAIL

@@ -2,6 +2,7 @@
 # FR-B8-1/2 监控报表实弹验收：真实 SQLite 落盘（重启不丢）+ 真实 HTTP 全链（引导→登录→趋势查询→日报）。
 # 由 dotnet test 驱动真实 Kestrel 测试服务与真实 Microsoft.Data.Sqlite，证据以 LIVE-FIRE-OK 输出留痕。
 set -euo pipefail
+export PATH="/root/workspace/.local/go/bin:$PATH"
 MOD_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 export PATH="/root/workspace/.local/dotnet:$PATH"
 
