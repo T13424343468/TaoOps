@@ -1,0 +1,333 @@
+﻿2026-11-30T17:24:06.6358014Z Current runner version: '2.338.2'
+2026-11-30T17:24:06.6383734Z ##[group]Runner Image Provisioner
+2026-11-30T17:24:06.6384554Z Hosted Compute Agent
+2026-11-30T17:24:06.6385113Z Version: 20261111.635
+2026-11-30T17:24:06.6385729Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-11-30T17:24:06.6386422Z Build Date: 2026-11-11T01:49:01Z
+2026-11-30T17:24:06.6387043Z Worker ID: {2720660d-cec0-4acd-8309-c5f8ead5e8a0}
+2026-11-30T17:24:06.6387698Z Region: westus3
+2026-11-30T17:24:06.6388244Z Cloud: Azure
+2026-11-30T17:24:06.6388756Z ##[endgroup]
+2026-11-30T17:24:06.6390437Z ##[group]Operating System
+2026-11-30T17:24:06.6391008Z Ubuntu
+2026-11-30T17:24:06.6391558Z 26.04.1
+2026-11-30T17:24:06.6392058Z LTS
+2026-11-30T17:24:06.6392544Z ##[endgroup]
+2026-11-30T17:24:06.6393054Z ##[group]Runner Image
+2026-11-30T17:24:06.6393601Z Image: ubuntu-26.04
+2026-11-30T17:24:06.6394135Z Version: 20261122.9.1
+2026-11-30T17:24:06.6395289Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md
+2026-11-30T17:24:06.6396706Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261122.9
+2026-11-30T17:24:06.6397550Z ##[endgroup]
+2026-11-30T17:24:06.6398665Z ##[group]GITHUB_TOKEN Permissions
+2026-11-30T17:24:06.6400873Z Contents: read
+2026-11-30T17:24:06.6401516Z Metadata: read
+2026-11-30T17:24:06.6402024Z Packages: read
+2026-11-30T17:24:06.6402538Z ##[endgroup]
+2026-11-30T17:24:06.6404681Z Secret source: Actions
+2026-11-30T17:24:06.6405567Z Cache mode: write
+2026-11-30T17:24:06.6406226Z Prepare workflow directory
+2026-11-30T17:24:06.6744971Z Prepare all required actions
+2026-11-30T17:24:06.6794661Z Getting action download info
+2026-11-30T17:24:06.9963627Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-11-30T17:24:07.0741303Z Download action repository 'actions/setup-go@v5' (SHA:40f1582b2485089dde7abd97c1529aa768e1baff)
+2026-11-30T17:24:07.7153752Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-11-30T17:24:07.8783005Z Complete job name: SQL Server 实弹（真实容器全链）
+2026-11-30T17:24:07.9763509Z ##[group]Run actions/checkout@v4
+2026-11-30T17:24:07.9764475Z with:
+2026-11-30T17:24:07.9764985Z   repository: T13424343468/TaoOps
+2026-11-30T17:24:07.9768879Z   token: ***
+2026-11-30T17:24:07.9769747Z   ssh-strict: true
+2026-11-30T17:24:07.9770249Z   ssh-user: git
+2026-11-30T17:24:07.9770740Z   persist-credentials: true
+2026-11-30T17:24:07.9771278Z   clean: true
+2026-11-30T17:24:07.9771764Z   sparse-checkout-cone-mode: true
+2026-11-30T17:24:07.9772327Z   fetch-depth: 1
+2026-11-30T17:24:07.9772810Z   fetch-tags: false
+2026-11-30T17:24:07.9773299Z   show-progress: true
+2026-11-30T17:24:07.9773800Z   lfs: false
+2026-11-30T17:24:07.9774268Z   submodules: false
+2026-11-30T17:24:07.9774766Z   set-safe-directory: true
+2026-11-30T17:24:07.9775327Z   allow-unsafe-pr-checkout: false
+2026-11-30T17:24:07.9776219Z ##[endgroup]
+2026-11-30T17:24:08.2230256Z Syncing repository: T13424343468/TaoOps
+2026-11-30T17:24:08.2233011Z ##[group]Getting Git version info
+2026-11-30T17:24:08.2234245Z Working directory is '/home/runner/work/TaoOps/TaoOps'
+2026-11-30T17:24:08.2235770Z [command]/usr/bin/git version
+2026-11-30T17:24:08.2236234Z git version 2.56.1
+2026-11-30T17:24:08.2245664Z ##[endgroup]
+2026-11-30T17:24:08.2258959Z Temporarily overriding HOME='/home/runner/work/_temp/5c933537-e428-428c-8c26-e8b10181ba27' before making global git config changes
+2026-11-30T17:24:08.2264867Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T17:24:08.2265891Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/TaoOps/TaoOps
+2026-11-30T17:24:08.2326143Z Deleting the contents of '/home/runner/work/TaoOps/TaoOps'
+2026-11-30T17:24:08.2330486Z ##[group]Initializing the repository
+2026-11-30T17:24:08.2335450Z [command]/usr/bin/git init /home/runner/work/TaoOps/TaoOps
+2026-11-30T17:24:08.2447557Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-30T17:24:08.2450747Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-30T17:24:08.2453022Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-30T17:24:08.2454781Z hint: call:
+2026-11-30T17:24:08.2455766Z hint:
+2026-11-30T17:24:08.2456942Z hint: 	git config --global init.defaultBranch <name>
+2026-11-30T17:24:08.2458217Z hint:
+2026-11-30T17:24:08.2459566Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-30T17:24:08.2461510Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-30T17:24:08.2462985Z hint:
+2026-11-30T17:24:08.2463887Z hint: 	git branch -m <name>
+2026-11-30T17:24:08.2464877Z hint:
+2026-11-30T17:24:08.2466188Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-30T17:24:08.2468493Z Initialized empty Git repository in /home/runner/work/TaoOps/TaoOps/.git/
+2026-11-30T17:24:08.2473084Z [command]/usr/bin/git remote add origin https://github.com/T13424343468/TaoOps
+2026-11-30T17:24:08.2514173Z ##[endgroup]
+2026-11-30T17:24:08.2515546Z ##[group]Disabling automatic garbage collection
+2026-11-30T17:24:08.2518737Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-30T17:24:08.2548086Z ##[endgroup]
+2026-11-30T17:24:08.2549248Z ##[group]Setting up auth
+2026-11-30T17:24:08.2555777Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T17:24:08.2615938Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T17:24:08.3065583Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T17:24:08.3105394Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T17:24:08.3383109Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T17:24:08.3414613Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T17:24:08.3635213Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-30T17:24:08.3669462Z ##[endgroup]
+2026-11-30T17:24:08.3670814Z ##[group]Fetching the repository
+2026-11-30T17:24:08.3680289Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +0a43620b42f5b953c948b841ccbd4f156a2df89e:refs/remotes/origin/master
+2026-11-30T17:24:09.2120123Z From https://github.com/T13424343468/TaoOps
+2026-11-30T17:24:09.2120991Z  * [new ref]         0a43620b42f5b953c948b841ccbd4f156a2df89e -> origin/master
+2026-11-30T17:24:09.2124243Z ##[endgroup]
+2026-11-30T17:24:09.2124958Z ##[group]Determining the checkout info
+2026-11-30T17:24:09.2126948Z ##[endgroup]
+2026-11-30T17:24:09.2132974Z [command]/usr/bin/git sparse-checkout disable
+2026-11-30T17:24:09.2179572Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-30T17:24:09.2205639Z ##[group]Checking out the ref
+2026-11-30T17:24:09.2210524Z [command]/usr/bin/git checkout --progress --force -B master refs/remotes/origin/master
+2026-11-30T17:24:09.2545652Z Reset branch 'master'
+2026-11-30T17:24:09.2548901Z branch 'master' set up to track 'origin/master'.
+2026-11-30T17:24:09.2554737Z ##[endgroup]
+2026-11-30T17:24:09.2594928Z [command]/usr/bin/git log -1 --format=%H
+2026-11-30T17:24:09.2615670Z 0a43620b42f5b953c948b841ccbd4f156a2df89e
+2026-11-30T17:24:09.2885025Z ##[group]Run actions/setup-go@v5
+2026-11-30T17:24:09.2885532Z with:
+2026-11-30T17:24:09.2885907Z   go-version: 1.23.x
+2026-11-30T17:24:09.2886322Z   check-latest: false
+2026-11-30T17:24:09.2889875Z   token: ***
+2026-11-30T17:24:09.2890252Z   cache: true
+2026-11-30T17:24:09.2890804Z ##[endgroup]
+2026-11-30T17:24:09.4182973Z Setup go version spec 1.23.x
+2026-11-30T17:24:09.4237264Z Attempting to download 1.23.x...
+2026-11-30T17:24:09.4384889Z (node:2416) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-11-30T17:24:09.4387387Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-11-30T17:24:10.5406859Z matching 1.23.x...
+2026-11-30T17:24:10.5496422Z Acquiring 1.23.12 from https://github.com/actions/go-versions/releases/download/1.23.12-16792118003/go-1.23.12-linux-x64.tar.gz
+2026-11-30T17:24:11.1212730Z Extracting Go...
+2026-11-30T17:24:11.1313699Z [command]/usr/bin/tar xz --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/eaa55dd1-f027-4ad1-a6a6-ad279345fe24 -f /home/runner/work/_temp/78c0b1ca-7f53-425c-b947-670d3b910149
+2026-11-30T17:24:12.1235913Z Successfully extracted go to /home/runner/work/_temp/eaa55dd1-f027-4ad1-a6a6-ad279345fe24
+2026-11-30T17:24:12.1237068Z Adding to the cache ...
+2026-11-30T17:24:15.3315521Z Successfully cached go to /opt/hostedtoolcache/go/1.23.12/x64
+2026-11-30T17:24:15.3318007Z Added go to the path
+2026-11-30T17:24:15.3320997Z Successfully set up Go version 1.23.x
+2026-11-30T17:24:15.3529767Z [command]/opt/hostedtoolcache/go/1.23.12/x64/bin/go env GOMODCACHE
+2026-11-30T17:24:15.3563761Z [command]/opt/hostedtoolcache/go/1.23.12/x64/bin/go env GOCACHE
+2026-11-30T17:24:15.3601605Z /home/runner/go/pkg/mod
+2026-11-30T17:24:15.3621897Z /home/runner/.cache/go-build
+2026-11-30T17:24:15.3657484Z ##[warning]Restore cache failed: Dependencies file is not found in /home/runner/work/TaoOps/TaoOps. Supported file pattern: go.sum
+2026-11-30T17:24:15.3692134Z go version go1.23.12 linux/amd64
+2026-11-30T17:24:15.3692409Z 
+2026-11-30T17:24:15.3692714Z ##[group]go env
+2026-11-30T17:24:15.4893175Z GO111MODULE=''
+2026-11-30T17:24:15.4893727Z GOARCH='amd64'
+2026-11-30T17:24:15.4894069Z GOBIN=''
+2026-11-30T17:24:15.4894448Z GOCACHE='/home/runner/.cache/go-build'
+2026-11-30T17:24:15.4895034Z GOENV='/home/runner/.config/go/env'
+2026-11-30T17:24:15.4895488Z GOEXE=''
+2026-11-30T17:24:15.4895838Z GOEXPERIMENT=''
+2026-11-30T17:24:15.4896175Z GOFLAGS=''
+2026-11-30T17:24:15.4896483Z GOHOSTARCH='amd64'
+2026-11-30T17:24:15.4896695Z GOHOSTOS='linux'
+2026-11-30T17:24:15.4896897Z GOINSECURE=''
+2026-11-30T17:24:15.4897135Z GOMODCACHE='/home/runner/go/pkg/mod'
+2026-11-30T17:24:15.4897425Z GONOPROXY=''
+2026-11-30T17:24:15.4897672Z GONOSUMDB=''
+2026-11-30T17:24:15.4897900Z GOOS='linux'
+2026-11-30T17:24:15.4898132Z GOPATH='/home/runner/go'
+2026-11-30T17:24:15.4898373Z GOPRIVATE=''
+2026-11-30T17:24:15.4898642Z GOPROXY='https://proxy.golang.org,direct'
+2026-11-30T17:24:15.4899005Z GOROOT='/opt/hostedtoolcache/go/1.23.12/x64'
+2026-11-30T17:24:15.4899465Z GOSUMDB='sum.golang.org'
+2026-11-30T17:24:15.4899701Z GOTMPDIR=''
+2026-11-30T17:24:15.4899900Z GOTOOLCHAIN='auto'
+2026-11-30T17:24:15.4900216Z GOTOOLDIR='/opt/hostedtoolcache/go/1.23.12/x64/pkg/tool/linux_amd64'
+2026-11-30T17:24:15.4900602Z GOVCS=''
+2026-11-30T17:24:15.4900796Z GOVERSION='go1.23.12'
+2026-11-30T17:24:15.4901002Z GODEBUG=''
+2026-11-30T17:24:15.4901187Z GOTELEMETRY='local'
+2026-11-30T17:24:15.4901456Z GOTELEMETRYDIR='/home/runner/.config/go/telemetry'
+2026-11-30T17:24:15.4901751Z GCCGO='gccgo'
+2026-11-30T17:24:15.4901941Z GOAMD64='v1'
+2026-11-30T17:24:15.4902133Z AR='ar'
+2026-11-30T17:24:15.4902308Z CC='gcc'
+2026-11-30T17:24:15.4902481Z CXX='g++'
+2026-11-30T17:24:15.4902664Z CGO_ENABLED='1'
+2026-11-30T17:24:15.4902861Z GOMOD='/dev/null'
+2026-11-30T17:24:15.4903063Z GOWORK=''
+2026-11-30T17:24:15.4903252Z CGO_CFLAGS='-O2 -g'
+2026-11-30T17:24:15.4903455Z CGO_CPPFLAGS=''
+2026-11-30T17:24:15.4903659Z CGO_CXXFLAGS='-O2 -g'
+2026-11-30T17:24:15.4904292Z CGO_FFLAGS='-O2 -g'
+2026-11-30T17:24:15.4904526Z CGO_LDFLAGS='-O2 -g'
+2026-11-30T17:24:15.4904830Z PKG_CONFIG='pkg-config'
+2026-11-30T17:24:15.4905478Z GOGCCFLAGS='-fPIC -m64 -pthread -Wl,--no-gc-sections -fmessage-length=0 -ffile-prefix-map=/tmp/go-build605043054=/tmp/go-build -gno-record-gcc-switches'
+2026-11-30T17:24:15.4906170Z 
+2026-11-30T17:24:15.4906523Z ##[endgroup]
+2026-11-30T17:24:15.5074800Z ##[group]Run set -e
+2026-11-30T17:24:15.5075177Z set -e
+2026-11-30T17:24:15.5075421Z LIVE=/tmp/taoops-mssql
+2026-11-30T17:24:15.5075747Z mkdir -p "$LIVE/backup"
+2026-11-30T17:24:15.5076051Z sudo chmod -R 777 "$LIVE/backup"
+2026-11-30T17:24:15.5076403Z SA_PWD="Tx!***REDACTED***"
+2026-11-30T17:24:15.5076723Z echo "SA_PWD=$SA_PWD" >> "$GITHUB_ENV"
+2026-11-30T17:24:15.5077112Z # db 模块经 TAOOPS_MSSQL_PASSWORD 取凭据（multi.go mssqlEnv）
+2026-11-30T17:24:15.5077492Z echo "TAOOPS_MSSQL_PASSWORD=$SA_PWD" >> "$GITHUB_ENV"
+2026-11-30T17:24:15.5077840Z docker run -d --name taoops-mssql \
+2026-11-30T17:24:15.5078176Z   -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="$SA_PWD" \
+2026-11-30T17:24:15.5078508Z   -v "$LIVE/backup:$LIVE/backup" \
+2026-11-30T17:24:15.5078818Z   mcr.microsoft.com/mssql/server:2022-latest
+2026-11-30T17:24:15.5079233Z echo "== 等待 SQL Server 就绪 =="
+2026-11-30T17:24:15.5079680Z for i in $(seq 1 60); do
+2026-11-30T17:24:15.5080217Z   if docker exec taoops-mssql /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$SA_PWD" -Q "SELECT 1" >/dev/null 2>&1; then
+2026-11-30T17:24:15.5080800Z     echo "sql server ready after ${i} probes"
+2026-11-30T17:24:15.5081089Z     break
+2026-11-30T17:24:15.5081293Z   fi
+2026-11-30T17:24:15.5081486Z   sleep 5
+2026-11-30T17:24:15.5081689Z done
+2026-11-30T17:24:15.5082282Z docker exec taoops-mssql /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$SA_PWD" -Q "SELECT @@VERSION" || { echo "FATAL: sql server not ready"; exit 1; }
+2026-11-30T17:24:15.5111318Z shell: /usr/bin/bash -e {0}
+2026-11-30T17:24:15.5111737Z ##[endgroup]
+2026-11-30T17:24:15.6185431Z Unable to find image 'mcr.microsoft.com/mssql/server:2022-latest' locally
+2026-11-30T17:24:15.7218884Z 2022-latest: Pulling from mssql/server
+2026-11-30T17:24:15.9001309Z 0383c74db29f: Pulling fs layer
+2026-11-30T17:24:15.9002238Z b30baa8eef67: Pulling fs layer
+2026-11-30T17:24:15.9002747Z 3c68a67b92bc: Pulling fs layer
+2026-11-30T17:24:16.2221630Z b30baa8eef67: Download complete
+2026-11-30T17:24:16.5242374Z 0383c74db29f: Download complete
+2026-11-30T17:24:16.7221408Z b30baa8eef67: Pull complete
+2026-11-30T17:24:18.4220513Z 3c68a67b92bc: Download complete
+2026-11-30T17:24:21.0236619Z 3c68a67b92bc: Pull complete
+2026-11-30T17:24:21.7984888Z 0383c74db29f: Pull complete
+2026-11-30T17:24:21.7985475Z Digest: sha256:4525e3efac9f3e241cb003bb2ff2a82818b502f37e12049d788b1a9fa7e13b7f
+2026-11-30T17:24:21.7986426Z Status: Downloaded newer image for mcr.microsoft.com/mssql/server:2022-latest
+2026-11-30T17:24:25.0994230Z c7864767462ac8f1b0152f80cba9494bdb6670d23534de732c12db451ab09085
+2026-11-30T17:24:25.2431443Z == 等待 SQL Server 就绪 ==
+2026-11-30T17:24:29.8198779Z sql server ready after 1 probes
+2026-11-30T17:24:29.8801338Z                                                                                                                                                                                                                                                                                                             
+2026-11-30T17:24:29.8803251Z ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+2026-11-30T17:24:29.8804358Z Microsoft SQL Server 2022 (RTM-CU28) (KB5125472) - 16.0.4325.4 (X64) 
+2026-11-30T17:24:29.8804852Z 	Nov  4 2026 14:09:11 
+2026-11-30T17:24:29.8805226Z 	Copyright (C) 2022 Microsoft Corporation
+2026-11-30T17:24:29.8806109Z 	Developer Edition (64-bit) on Linux (Ubuntu 22.04.5 LTS) <X64>                                                                                                      
+2026-11-30T17:24:29.8807170Z 
+2026-11-30T17:24:29.8807538Z (1 rows affected)
+2026-11-30T17:24:29.8875773Z ##[group]Run sudo tee /usr/local/bin/sqlcmd >/dev/null <<'EOF'
+2026-11-30T17:24:29.8876208Z sudo tee /usr/local/bin/sqlcmd >/dev/null <<'EOF'
+2026-11-30T17:24:29.8876537Z #!/usr/bin/env bash
+2026-11-30T17:24:29.8876838Z # TaoOps CI 专用：db 模块 sqlcmd 调用委托进真实 mssql-server 容器。
+2026-11-30T17:24:29.8877270Z exec docker exec -i taoops-mssql /opt/mssql-tools18/bin/sqlcmd -C "$@"
+2026-11-30T17:24:29.8877637Z EOF
+2026-11-30T17:24:29.8877842Z sudo chmod +x /usr/local/bin/sqlcmd
+2026-11-30T17:24:29.8878227Z sqlcmd -S localhost -U sa -P "$SA_PWD" -Q "SELECT 1" && echo "wrapper OK"
+2026-11-30T17:24:29.8898296Z shell: /usr/bin/bash -e {0}
+2026-11-30T17:24:29.8898545Z env:
+2026-11-30T17:24:29.8898746Z   SA_PWD: ***REDACTED***
+2026-11-30T17:24:29.8899048Z   TAOOPS_MSSQL_PASSWORD: ***REDACTED***
+2026-11-30T17:24:29.8899591Z ##[endgroup]
+2026-11-30T17:24:29.9704708Z            
+2026-11-30T17:24:29.9705113Z -----------
+2026-11-30T17:24:29.9705318Z           1
+2026-11-30T17:24:29.9705414Z 
+2026-11-30T17:24:29.9705512Z (1 rows affected)
+2026-11-30T17:24:29.9744171Z wrapper OK
+2026-11-30T17:24:29.9780378Z ##[group]Run set -o pipefail
+2026-11-30T17:24:29.9780684Z set -o pipefail
+2026-11-30T17:24:29.9780977Z # 备份 .bak 由容器内 mssql 用户写盘，runner 用户读不了（模块还原前要读盘校验）；
+2026-11-30T17:24:29.9781324Z # 以 root 跑实弹（与本地沙箱口径一致），跑完放开读权限供证据上传。
+2026-11-30T17:24:29.9781583Z status=0
+2026-11-30T17:24:29.9781864Z # sudo env_reset 会剥掉 TAOOPS_*，-E 也救不回；必须在 env 命令里显式透传。
+2026-11-30T17:24:29.9782220Z sudo -E env "PATH=$PATH" "HOME=$HOME" \
+2026-11-30T17:24:29.9782511Z   TAOOPS_MSSQL_LIVE=1 \
+2026-11-30T17:24:29.9782792Z   TAOOPS_MSSQL_LIVE_DIR=/tmp/taoops-mssql \
+2026-11-30T17:24:29.9783130Z   TAOOPS_MSSQL_PASSWORD="$TAOOPS_MSSQL_PASSWORD" \
+2026-11-30T17:24:29.9783741Z   go test ./internal/modules/db/ -run TestMssqlLiveFire -v -count=1 -timeout 300s 2>&1 | tee /tmp/mssql-live.log || status=$?
+2026-11-30T17:24:29.9784342Z sudo chmod -R a+rX /tmp/taoops-mssql/backup || true
+2026-11-30T17:24:29.9784688Z exit $status
+2026-11-30T17:24:29.9804962Z shell: /usr/bin/bash -e {0}
+2026-11-30T17:24:29.9805223Z env:
+2026-11-30T17:24:29.9805429Z   SA_PWD: ***REDACTED***
+2026-11-30T17:24:29.9805731Z   TAOOPS_MSSQL_PASSWORD: ***REDACTED***
+2026-11-30T17:24:29.9806017Z   TAOOPS_MSSQL_LIVE: 1
+2026-11-30T17:24:29.9806245Z   TAOOPS_MSSQL_LIVE_DIR: /tmp/taoops-mssql
+2026-11-30T17:24:29.9806499Z ##[endgroup]
+2026-11-30T17:24:29.9872986Z sudo: preserving the entire environment is not supported, '-E' is ignored
+2026-11-30T17:24:37.2009411Z === RUN   TestMssqlLiveFire
+2026-11-30T17:24:37.3874038Z     mssql_livefire_test.go:34: live: database taoops_live_db created
+2026-11-30T17:24:37.5963106Z     mssql_livefire_test.go:57: live: backup written /tmp/taoops-mssql/backup/sqlserver-taoops_live_db-20261130-172437.bak (3067904 bytes)
+2026-11-30T17:24:38.1471076Z     mssql_livefire_test.go:74: live: database taoops_live_db restored from sqlserver-taoops_live_db-20261130-172437.bak
+2026-11-30T17:24:38.2145546Z     mssql_livefire_test.go:86: live: restored row verified (live-ok); chain complete
+2026-11-30T17:24:38.3024649Z     mssql_livefire_test.go:92: live: cleanup done; ALL PASS
+2026-11-30T17:24:38.3025083Z --- PASS: TestMssqlLiveFire (1.10s)
+2026-11-30T17:24:38.3025347Z PASS
+2026-11-30T17:24:38.3029070Z ok  	taoops/agent/internal/modules/db	1.103s
+2026-11-30T17:24:38.3360780Z ##[group]Run actions/upload-artifact@v4
+2026-11-30T17:24:38.3361060Z with:
+2026-11-30T17:24:38.3361249Z   name: mssql-live-evidence
+2026-11-30T17:24:38.3361533Z   path: /tmp/mssql-live.log
+/tmp/taoops-mssql/backup/
+
+2026-11-30T17:24:38.3361839Z   if-no-files-found: ignore
+2026-11-30T17:24:38.3362062Z   compression-level: 6
+2026-11-30T17:24:38.3362396Z   overwrite: false
+2026-11-30T17:24:38.3362604Z   include-hidden-files: false
+2026-11-30T17:24:38.3362823Z env:
+2026-11-30T17:24:38.3363020Z   SA_PWD: ***REDACTED***
+2026-11-30T17:24:38.3363309Z   TAOOPS_MSSQL_PASSWORD: ***REDACTED***
+2026-11-30T17:24:38.3363593Z ##[endgroup]
+2026-11-30T17:24:38.4946927Z (node:4455) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-11-30T17:24:38.4948092Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-11-30T17:24:38.5051096Z Multiple search paths detected. Calculating the least common ancestor of all paths
+2026-11-30T17:24:38.5052547Z The least common ancestor is /tmp. This will be the root directory of the artifact
+2026-11-30T17:24:38.5053002Z With the provided path, there will be 2 files uploaded
+2026-11-30T17:24:38.5053443Z Artifact name is valid!
+2026-11-30T17:24:38.5053683Z Root directory input is valid!
+2026-11-30T17:24:38.8806981Z Beginning upload of artifact content to blob storage
+2026-11-30T17:24:38.9522874Z (node:4455) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-11-30T17:24:39.3850069Z Uploaded bytes 364641
+2026-11-30T17:24:39.4445513Z Finished uploading artifact content to blob storage!
+2026-11-30T17:24:39.4447294Z SHA256 digest of uploaded artifact zip is 43cb6c7d612d52441e923cbfb6db7adb479fce83103b5c0fad03a11f0f67f281
+2026-11-30T17:24:39.4448835Z Finalizing artifact upload
+2026-11-30T17:24:39.8537374Z Artifact mssql-live-evidence.zip successfully finalized. Artifact ID 15404885274
+2026-11-30T17:24:39.8538309Z Artifact mssql-live-evidence has been successfully uploaded! Final size is 364641 bytes. Artifact ID is 15404885274
+2026-11-30T17:24:39.8545655Z Artifact download URL: https://github.com/T13424343468/TaoOps/actions/runs/46472880080/artifacts/15404885274
+2026-11-30T17:24:39.8781759Z Post job cleanup.
+2026-11-30T17:24:40.0004550Z (node:4467) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-11-30T17:24:40.0005249Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-11-30T17:24:40.0085799Z [command]/opt/hostedtoolcache/go/1.23.12/x64/bin/go env GOMODCACHE
+2026-11-30T17:24:40.0150696Z [command]/opt/hostedtoolcache/go/1.23.12/x64/bin/go env GOCACHE
+2026-11-30T17:24:40.0176584Z /home/runner/go/pkg/mod
+2026-11-30T17:24:40.0198315Z /home/runner/.cache/go-build
+2026-11-30T17:24:40.0206332Z [warning]Cache folder path is retrieved but doesn't exist on disk: /home/runner/go/pkg/mod
+2026-11-30T17:24:40.0207537Z Primary key was not generated. Please check the log messages above for more errors or information
+2026-11-30T17:24:40.0373990Z Post job cleanup.
+2026-11-30T17:24:40.1300239Z [command]/usr/bin/git version
+2026-11-30T17:24:40.1351891Z git version 2.56.1
+2026-11-30T17:24:40.1403226Z Temporarily overriding HOME='/home/runner/work/_temp/521fb216-ee23-4845-b315-cfb1210459ec' before making global git config changes
+2026-11-30T17:24:40.1404685Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T17:24:40.1412361Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/TaoOps/TaoOps
+2026-11-30T17:24:40.1467449Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T17:24:40.1517078Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T17:24:40.1761941Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T17:24:40.1793822Z http.https://github.com/.extraheader
+2026-11-30T17:24:40.1805537Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-11-30T17:24:40.1845977Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T17:24:40.2123019Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T17:24:40.2163884Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T17:24:40.2571189Z Cleaning up orphan processes
+2026-11-30T17:24:40.2948673Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-go@v5, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
