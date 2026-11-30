@@ -80,6 +80,9 @@ func RegisterAll(r *registry.Registry, p Paths) (*backup.Manager, error) {
 		}},
 		{"files", func() error { return files.Register(r, files.NewAssembler(p.SessionDir)) }},
 		{"files.trash", func() error { return files.RegisterTrash(r, files.NewTrash(filepath.Join(p.DataDir, "trash"))) }},
+		{"files.search", func() error { return files.RegisterSearch(r) }},
+		{"files.share", func() error { return files.RegisterShare(r, files.NewShareManager(filepath.Join(p.DataDir, "shares.json"))) }},
+		{"files.batch", func() error { return files.RegisterBatch(r, files.NewBatchQueue()) }},
 		{"term", func() error { return term.Register(r, term.NewManager()) }},
 		{"cron", func() error {
 			return cron.Register(r, cron.NewManager(p.LogDir, filepath.Join(p.DataDir, "cron-scripts")))

@@ -95,6 +95,91 @@ public class EndpointBranchBackfillTests
         Assert.Equal(HttpStatusCode.NotFound, res.StatusCode);
     }
 
+    // ---- FR-B4-3 文件搜索端点 ----
+
+    [Fact]
+    public async Task FilesSearch_MissingQuery_400()
+    {
+        await AsAdmin();
+        var res = await _client.PostAsJsonAsync("/api/nodes/any-node/files/search",
+            new { root = "/", name = (string?)null, content = (string?)null, timeoutMs = 1000 });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task FilesSearch_MissingRoot_400()
+    {
+        await AsAdmin();
+        var res = await _client.PostAsJsonAsync("/api/nodes/any-node/files/search",
+            new { name = "x", timeoutMs = 1000 });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task FilesSearch_ValidQuery_UnknownNode_404()
+    {
+        await AsAdmin();
+        var res = await _client.PostAsJsonAsync("/api/nodes/ghost-node/files/search",
+            new { root = "/", name = "needle", timeoutMs = 1000 });
+        Assert.Equal(HttpStatusCode.NotFound, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task FilesSearch_ReadOnlyRole_Middleware403()
+    {
+        // A12 中间件口径：只读角色禁止一切 POST（含只读语义的下发端点），
+        // 403 在策略门之前返回；策略层 search=ReadOnly 由矩阵测试覆盖。
+        await AsAdmin();
+        await _client.PostAsJsonAsync("/api/auth/users",
+            new { username = "it-ro-files", password = "ro3-s3cret-9", role = "ReadOnly" });
+        var res = await _client.PostAsJsonAsync("/api/auth/login",
+            new { username = "it-ro-files", password = "ro3-s3cret-9" });
+        res.EnsureSuccessStatusCode();
+        var body = await res.Content.ReadFromJsonAsync<JsonElement>();
+        _client.DefaultRequestHeaders.Authorization = new("Bearer", body.GetProperty("token").GetString());
+        var search = await _client.PostAsJsonAsync("/api/nodes/ghost-node/files/search",
+            new { root = "/", content = "needle", timeoutMs = 1000 });
+        Assert.Equal(HttpStatusCode.Forbidden, search.StatusCode);
+    }
+
+    // ---- FR-B4-4/5 外链分享与批量上传端点 ----
+
+    [Fact]
+    public async Task FilesShare_MissingOp_400()
+    {
+        await AsAdmin();
+        var res = await _client.PostAsJsonAsync("/api/nodes/any-node/files/share",
+            new { op = (string?)null, timeoutMs = 1000 });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task FilesShare_ValidOp_UnknownNode_404()
+    {
+        await AsAdmin();
+        var res = await _client.PostAsJsonAsync("/api/nodes/ghost-node/files/share",
+            new { op = "share_list", timeoutMs = 1000 });
+        Assert.Equal(HttpStatusCode.NotFound, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task FilesBatch_MissingOp_400()
+    {
+        await AsAdmin();
+        var res = await _client.PostAsJsonAsync("/api/nodes/any-node/files/batch",
+            new { op = (string?)null, timeoutMs = 1000 });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task FilesBatch_ValidOp_UnknownNode_404()
+    {
+        await AsAdmin();
+        var res = await _client.PostAsJsonAsync("/api/nodes/ghost-node/files/batch",
+            new { op = "batch_status", id = "b1", timeoutMs = 1000 });
+        Assert.Equal(HttpStatusCode.NotFound, res.StatusCode);
+    }
+
     // ---- 缺陷回归：Admin 必须能过批量下发角色门（修复前被枚举顺序误拦 403）----
 
     [Fact]
