@@ -33,10 +33,11 @@ func TestMssqlLiveFire(t *testing.T) {
 	}
 	t.Logf("live: database %s created", db)
 
-	// 2. 建表写数（真实 sqlcmd 执行）
-	if _, stderr, err := m.Run("sqlcmd",
-		[]string{"-Q", fmt.Sprintf("CREATE TABLE [t1](id INT PRIMARY KEY, v NVARCHAR(20)); INSERT [t1] VALUES (1, N'live-ok')")}, "",
-	); err != nil {
+	// 2. 建表写数（真实 sqlcmd 执行；凭据与模块同源，经包装器进容器）
+	creds := mssqlEnv()
+	seedArgs := append([]string{"-S", creds.server, "-U", creds.user}, creds.passwordArgs()...)
+	seedArgs = append(seedArgs, "-Q", "CREATE TABLE [t1](id INT PRIMARY KEY, v NVARCHAR(20)); INSERT [t1] VALUES (1, N'live-ok')")
+	if _, stderr, err := m.Run("sqlcmd", seedArgs, ""); err != nil {
 		t.Fatalf("live: seed table: %v (%s)", err, stderr)
 	}
 

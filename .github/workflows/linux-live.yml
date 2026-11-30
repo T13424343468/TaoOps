@@ -168,7 +168,7 @@ jobs:
         run: |
           set -e
           LIVE=/tmp/taoops-live
-          mkdir -p "$LIVE/bin" "$LIVE/srvdata" "$LIVE/conf"
+          mkdir -p "$LIVE/bin" "$LIVE/srvdata" "$LIVE/conf" "$LIVE/agentdata"
           sudo mkdir -p /var/log/taoops-sec && sudo chown "$(whoami)" /var/log/taoops-sec
           (cd agent && go build -o "$LIVE/bin/agent" ./cmd/agent && go build -o "$LIVE/bin/dispatch" ./cmd/dispatch)
           dotnet build server -c Release
@@ -178,7 +178,7 @@ jobs:
             curl -sk "https://127.0.0.1:5243/" >/dev/null 2>&1 && break
             sleep 0.5
           done
-          TAOOPS_SERVER=127.0.0.1:5243 TAOOPS_AGENT_ID=live-node-1 \
+          TAOOPS_SERVER=127.0.0.1:5243 TAOOPS_AGENT_ID=live-node-1 TAOOPS_DATA_DIR="$LIVE/agentdata" \
             TAOOPS_KNOWN_HOSTS="$LIVE/known_hosts" TAOOPS_CONF_DIR="$LIVE/conf" \
             TAOOPS_BACKUP_DIR="$LIVE/backup" TAOOPS_SESSION_DIR="$LIVE/sessions" \
             TAOOPS_LOG_DIR="$LIVE/logs" TAOOPS_PACKAGE_DIR="$LIVE/pkg" TAOOPS_INSTALL_DIR="$LIVE/opt" \
@@ -291,7 +291,7 @@ jobs:
             echo "== 杀 Agent 进程，验证自动重连 =="
             pkill -f "$LIVE/bin/agent" || true
             sleep 2
-            TAOOPS_SERVER=127.0.0.1:5243 TAOOPS_AGENT_ID=live-node-1 \
+            TAOOPS_SERVER=127.0.0.1:5243 TAOOPS_AGENT_ID=live-node-1 TAOOPS_DATA_DIR="$LIVE/agentdata" \
               TAOOPS_KNOWN_HOSTS="$LIVE/known_hosts" TAOOPS_CONF_DIR="$LIVE/conf" \
               TAOOPS_BACKUP_DIR="$LIVE/backup" TAOOPS_SESSION_DIR="$LIVE/sessions" \
               TAOOPS_LOG_DIR="$LIVE/logs" TAOOPS_PACKAGE_DIR="$LIVE/pkg" TAOOPS_INSTALL_DIR="$LIVE/opt" \
