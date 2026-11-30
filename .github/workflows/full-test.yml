@@ -144,7 +144,12 @@ jobs:
           # 备份 .bak 由容器内 mssql 用户写盘，runner 用户读不了（模块还原前要读盘校验）；
           # 以 root 跑实弹（与本地沙箱口径一致），跑完放开读权限供证据上传。
           status=0
-          sudo -E env "PATH=$PATH" "HOME=$HOME" go test ./internal/modules/db/ -run TestMssqlLiveFire -v -count=1 -timeout 300s 2>&1 | tee /tmp/mssql-live.log || status=$?
+          # sudo env_reset 会剥掉 TAOOPS_*，-E 也救不回；必须在 env 命令里显式透传。
+          sudo -E env "PATH=$PATH" "HOME=$HOME" \
+            TAOOPS_MSSQL_LIVE=1 \
+            TAOOPS_MSSQL_LIVE_DIR=/tmp/taoops-mssql \
+            TAOOPS_MSSQL_PASSWORD="$TAOOPS_MSSQL_PASSWORD" \
+            go test ./internal/modules/db/ -run TestMssqlLiveFire -v -count=1 -timeout 300s 2>&1 | tee /tmp/mssql-live.log || status=$?
           sudo chmod -R a+rX /tmp/taoops-mssql/backup || true
           exit $status
 
