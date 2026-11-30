@@ -42,6 +42,21 @@ const REC_LIST = JSON.stringify([
   },
 ]);
 
+// FR-B7-3/B7-4 扩展操作桩：按 op 返回对应数据。
+const PF_STATUS = JSON.stringify([
+  {
+    id: "pf-1", name: "mysql", mode: "local", listen_addr: "0.0.0.0:8080",
+    target_addr: "127.0.0.1:3306", enabled: true, running: true,
+  },
+]);
+const SNIP_LIST = JSON.stringify([
+  { id: "snip-1", name: "disk", command: "df -h", description: "磁盘", tags: "ops", created_at: 1700000000 },
+]);
+
+function extReply(output: string) {
+  return ok(output);
+}
+
 function b64(s: string): string {
   return btoa(unescape(encodeURIComponent(s)));
 }
@@ -54,9 +69,18 @@ afterEach(cleanup);
 
 beforeEach(() => {
   mockApi.mockReset();
-  mockApi.mockImplementation((path: string) => {
+  mockApi.mockImplementation((path: string, init?: RequestInit) => {
     if (path === "/api/nodes") {
       return Promise.resolve([{ nodeId: "n1", hostname: "h1", commandConnected: true }]);
+    }
+    if (path.endsWith("/term/ext")) {
+      const body = JSON.parse(String(init?.body ?? "{}")) as { op: string };
+      switch (body.op) {
+        case "pf_status": return extReply(PF_STATUS);
+        case "cmd_list": return extReply(SNIP_LIST);
+        case "cmd_run": return extReply("total 4\n-rw-r--r-- 1 root root");
+        default: return extReply(`${body.op} ok`);
+      }
     }
     if (path.endsWith("/term/recordings")) {
       return ok(REC_LIST);
@@ -122,5 +146,115 @@ describe("TermPage FR-B7-1 recordings", () => {
     expect(mockApi).toHaveBeenCalledWith(
       expect.stringContaining("/term/recordings/term-0001-1700000000000000000/verify"),
     );
+  });
+});
+
+describe("TermPage FR-B7-3 port forwarding", () => {
+  it("loads pf status and renders rules", async () => {
+    render(<TermPage />);
+    fireEvent.click(screen.getByText("刷新状态"));
+    await waitFor(() => expect(screen.getByText("mysql")).toBeTruthy());
+    expect(screen.getByText("0.0.0.0:8080")).toBeTruthy();
+    expect(screen.getByText("127.0.0.1:3306")).toBeTruthy();
+    expect(screen.getByText("运行中")).toBeTruthy();
+  });
+
+  it("adds a rule via pf_add and reloads", async () => {
+    render(<TermPage />);
+    fireEvent.change(screen.getByPlaceholderText("规则名称"), { target: { value: "redis" } });
+    fireEvent.change(screen.getByPlaceholderText("监听 0.0.0.0:8080"), { target: { value: "0.0.0.0:6379" } });
+    fireEvent.change(screen.getByPlaceholderText("目标 127.0.0.1:3306"), { target: { value: "127.0.0.1:6379" } });
+    fireEvent.click(screen.getByText("添加规则"));
+    await waitFor(() => {
+      const call = mockApi.mock.calls.find(([p, init]) => p === "/api/nodes/node-01/term/ext" && init && JSON.parse(String(init.body)).op === "pf_add");
+      expect(call).toBeTruthy();
+      expect(JSON.parse(String(call![1]!.body))).toMatchObject({
+        op: "pf_add", name: "redis", listen: "0.0.0.0:6379", target: "127.0.0.1:6379",
+      });
+    });
+  });
+
+  it("toggles rule enabled via pf_set", async () => {
+    render(<TermPage />);
+    fireEvent.click(screen.getByText("刷新状态"));
+    await waitFor(() => expect(screen.getByText("mysql")).toBeTruthy());
+    fireEvent.click(screen.getByRole("switch"));
+    await waitFor(() => {
+      const call = mockApi.mock.calls.find(([p, init]) => p === "/api/nodes/node-01/term/ext" && init && JSON.parse(String(init.body)).op === "pf_set");
+      expect(call).toBeTruthy();
+      expect(JSON.parse(String(call![1]!.body))).toMatchObject({ op: "pf_set", id: "pf-1", enabled: "false" });
+    });
+  });
+
+  it("removes a rule via pf_remove", async () => {
+    render(<TermPage />);
+    fireEvent.click(screen.getByText("刷新状态"));
+    await waitFor(() => expect(screen.getByText("mysql")).toBeTruthy());
+    fireEvent.click(screen.getByText("删除"));
+    await waitFor(() => {
+      const call = mockApi.mock.calls.find(([p, init]) => p === "/api/nodes/node-01/term/ext" && init && JSON.parse(String(init.body)).op === "pf_remove");
+      expect(call).toBeTruthy();
+      expect(JSON.parse(String(call![1]!.body))).toMatchObject({ op: "pf_remove", id: "pf-1" });
+    });
+  });
+});
+
+describe("TermPage FR-B7-4 command library", () => {
+  it("loads snippet list and renders entries", async () => {
+    render(<TermPage />);
+    fireEvent.click(screen.getByText("刷新列表"));
+    await waitFor(() => expect(screen.getByText("disk")).toBeTruthy());
+    expect(screen.getByText("df -h")).toBeTruthy();
+    expect(screen.getByText("ops")).toBeTruthy();
+  });
+
+  it("adds a snippet via cmd_add", async () => {
+    render(<TermPage />);
+    fireEvent.change(screen.getByPlaceholderText("片段名称"), { target: { value: "mem" } });
+    fireEvent.change(screen.getByPlaceholderText("命令，如 systemctl status nginx"), { target: { value: "free -m" } });
+    fireEvent.click(screen.getByText("添加片段"));
+    await waitFor(() => {
+      const call = mockApi.mock.calls.find(([p, init]) => p === "/api/nodes/node-01/term/ext" && init && JSON.parse(String(init.body)).op === "cmd_add");
+      expect(call).toBeTruthy();
+      expect(JSON.parse(String(call![1]!.body))).toMatchObject({ op: "cmd_add", name: "mem", command: "free -m" });
+    });
+  });
+
+  it("runs a snippet and shows output", async () => {
+    render(<TermPage />);
+    fireEvent.click(screen.getByText("刷新列表"));
+    await waitFor(() => expect(screen.getByText("disk")).toBeTruthy());
+    fireEvent.click(screen.getAllByText("运行").find((el) => el.closest("button")) as HTMLElement);
+    await waitFor(() => expect(screen.getByTestId("snip-run-output")).toBeTruthy());
+    expect(screen.getByTestId("snip-run-output").textContent).toContain("total 4");
+    const call = mockApi.mock.calls.find(([p, init]) => p === "/api/nodes/node-01/term/ext" && init && JSON.parse(String(init.body)).op === "cmd_run");
+    expect(JSON.parse(String(call![1]!.body))).toMatchObject({ op: "cmd_run", id: "snip-1" });
+  });
+
+  it("edits a snippet via cmd_update", async () => {
+    render(<TermPage />);
+    fireEvent.click(screen.getByText("刷新列表"));
+    await waitFor(() => expect(screen.getByText("disk")).toBeTruthy());
+    fireEvent.click(screen.getByText(/编\s*辑/));
+    await waitFor(() => expect(screen.getByText("保存修改")).toBeTruthy());
+    fireEvent.change(screen.getByPlaceholderText("片段名称"), { target: { value: "disk2" } });
+    fireEvent.click(screen.getByText("保存修改"));
+    await waitFor(() => {
+      const call = mockApi.mock.calls.find(([p, init]) => p === "/api/nodes/node-01/term/ext" && init && JSON.parse(String(init.body)).op === "cmd_update");
+      expect(call).toBeTruthy();
+      expect(JSON.parse(String(call![1]!.body))).toMatchObject({ op: "cmd_update", id: "snip-1", name: "disk2" });
+    });
+  });
+
+  it("removes a snippet via cmd_remove", async () => {
+    render(<TermPage />);
+    fireEvent.click(screen.getByText("刷新列表"));
+    await waitFor(() => expect(screen.getByText("disk")).toBeTruthy());
+    fireEvent.click(screen.getByText("删除"));
+    await waitFor(() => {
+      const call = mockApi.mock.calls.find(([p, init]) => p === "/api/nodes/node-01/term/ext" && init && JSON.parse(String(init.body)).op === "cmd_remove");
+      expect(call).toBeTruthy();
+      expect(JSON.parse(String(call![1]!.body))).toMatchObject({ op: "cmd_remove", id: "snip-1" });
+    });
   });
 });

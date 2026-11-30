@@ -1,12 +1,31 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Button, Input, Select, Space, Table, Tag, Typography, message } from "antd";
-import { PlayCircleOutlined, SafetyCertificateOutlined, ReloadOutlined } from "@ant-design/icons";
+import { Button, Input, Select, Space, Switch, Table, Tag, Typography, message } from "antd";
+import {
+  ApiOutlined,
+  BookOutlined,
+  DeleteOutlined,
+  PlayCircleOutlined,
+  SafetyCertificateOutlined,
+  ReloadOutlined,
+  ThunderboltOutlined,
+} from "@ant-design/icons";
 import { api, wsUrl } from "../api/client";
 import { mockNodes } from "../api/mock";
 
 // Real WebSocket terminal: /ws/agent/{nodeId}/terminal (protocol contract §1).
 // FR-B7-1 会话录像审计：录像列表 / 分页回放（asciicast v2 按时间轴渲染）/
 // 完整性校验，走 /api/nodes/{id}/term/recordings*（回放只读，GET 口径）。
+// FR-B7-3 端口转发 / FR-B7-4 命令库：走 /api/nodes/{id}/term/ext（TermPolicy 分级）。
+
+// 统一扩展操作入口：op + 可选字段，与中控 TermExtRequest / 被控端 term.manage 对齐。
+async function termExt(nodeId: string, fields: Record<string, string | undefined>): Promise<CmdOutcome> {
+  const body: Record<string, unknown> = { ...fields };
+  return api<CmdOutcome>(`/api/nodes/${encodeURIComponent(nodeId)}/term/ext`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
 
 interface CmdOutcome {
   exit_code: number;
@@ -37,6 +56,28 @@ interface CastEvent {
   time: number;
   event_type: string;
   event_data: string;
+}
+
+// FR-B7-3 端口转发规则状态（被控端 PortFwdStatus 原样过桥）。
+interface PfStatus {
+  id: string;
+  name: string;
+  mode: string; // local | remote
+  listen_addr: string;
+  target_addr: string;
+  enabled: boolean;
+  running: boolean;
+  last_err?: string;
+}
+
+// FR-B7-4 命令库片段（被控端 Snippet 原样过桥）。
+interface SnippetEntry {
+  id: string;
+  name: string;
+  command: string;
+  description?: string;
+  tags?: string;
+  created_at: number;
 }
 
 async function fetchRecordings(nodeId: string): Promise<RecEntry[]> {
@@ -116,6 +157,152 @@ export default function TermPage() {
   const [replay, setReplay] = useState<{ id: string; events: CastEvent[]; error?: string } | null>(null);
   const [replayLoading, setReplayLoading] = useState(false);
   const [verified, setVerified] = useState<Record<string, { ok: boolean; reason: string }>>({});
+
+  // FR-B7-3 端口转发区状态
+  const [pfRules, setPfRules] = useState<PfStatus[]>([]);
+  const [pfLoading, setPfLoading] = useState(false);
+  const [pfName, setPfName] = useState("");
+  const [pfMode, setPfMode] = useState("local");
+  const [pfListen, setPfListen] = useState("");
+  const [pfTarget, setPfTarget] = useState("");
+  const [pfBusy, setPfBusy] = useState(false);
+
+  const loadPfRules = useCallback(async () => {
+    setPfLoading(true);
+    try {
+      const res = await termExt(nodeId, { op: "pf_status" });
+      if (res.exit_code !== 0) throw new Error(res.output || "pf_status failed");
+      setPfRules(JSON.parse(res.output) as PfStatus[]);
+    } catch (e) {
+      message.error(`端口转发状态获取失败：${(e as Error).message}`);
+    } finally {
+      setPfLoading(false);
+    }
+  }, [nodeId]);
+
+  const addPfRule = async () => {
+    if (!pfName.trim() || !pfListen.trim() || !pfTarget.trim()) {
+      message.warning("名称、监听地址、目标地址均必填");
+      return;
+    }
+    setPfBusy(true);
+    try {
+      const res = await termExt(nodeId, {
+        op: "pf_add", name: pfName.trim(), mode: pfMode, listen: pfListen.trim(), target: pfTarget.trim(),
+      });
+      if (res.exit_code !== 0) throw new Error(res.output || "pf_add failed");
+      message.success("转发规则已添加");
+      setPfName(""); setPfListen(""); setPfTarget("");
+      await loadPfRules();
+    } catch (e) {
+      message.error(`添加失败：${(e as Error).message}`);
+    } finally {
+      setPfBusy(false);
+    }
+  };
+
+  const togglePfRule = async (id: string, enabled: boolean) => {
+    try {
+      const res = await termExt(nodeId, { op: "pf_set", id, enabled: String(enabled) });
+      if (res.exit_code !== 0) throw new Error(res.output || "pf_set failed");
+      await loadPfRules();
+    } catch (e) {
+      message.error(`启停失败：${(e as Error).message}`);
+    }
+  };
+
+  const removePfRule = async (id: string) => {
+    try {
+      const res = await termExt(nodeId, { op: "pf_remove", id });
+      if (res.exit_code !== 0) throw new Error(res.output || "pf_remove failed");
+      message.success("转发规则已删除");
+      await loadPfRules();
+    } catch (e) {
+      message.error(`删除失败：${(e as Error).message}`);
+    }
+  };
+
+  // FR-B7-4 命令库区状态
+  const [snips, setSnips] = useState<SnippetEntry[]>([]);
+  const [snipLoading, setSnipLoading] = useState(false);
+  const [snipName, setSnipName] = useState("");
+  const [snipCommand, setSnipCommand] = useState("");
+  const [snipDesc, setSnipDesc] = useState("");
+  const [snipTags, setSnipTags] = useState("");
+  const [snipEditing, setSnipEditing] = useState<string | null>(null); // 编辑中的片段 id
+  const [snipBusy, setSnipBusy] = useState(false);
+  const [runOutput, setRunOutput] = useState<{ id: string; code: number; text: string } | null>(null);
+  const [runBusy, setRunBusy] = useState(false);
+
+  const loadSnips = useCallback(async () => {
+    setSnipLoading(true);
+    try {
+      const res = await termExt(nodeId, { op: "cmd_list" });
+      if (res.exit_code !== 0) throw new Error(res.output || "cmd_list failed");
+      setSnips(JSON.parse(res.output) as SnippetEntry[]);
+    } catch (e) {
+      message.error(`命令库获取失败：${(e as Error).message}`);
+    } finally {
+      setSnipLoading(false);
+    }
+  }, [nodeId]);
+
+  const saveSnip = async () => {
+    if (!snipName.trim() || !snipCommand.trim()) {
+      message.warning("名称与命令均必填");
+      return;
+    }
+    setSnipBusy(true);
+    try {
+      const fields: Record<string, string | undefined> = {
+        name: snipName.trim(), command: snipCommand, description: snipDesc.trim(), tags: snipTags.trim(),
+      };
+      const res = snipEditing
+        ? await termExt(nodeId, { op: "cmd_update", id: snipEditing, ...fields })
+        : await termExt(nodeId, { op: "cmd_add", ...fields });
+      if (res.exit_code !== 0) throw new Error(res.output || "cmd save failed");
+      message.success(snipEditing ? "片段已更新" : "片段已添加");
+      setSnipName(""); setSnipCommand(""); setSnipDesc(""); setSnipTags(""); setSnipEditing(null);
+      await loadSnips();
+    } catch (e) {
+      message.error(`保存失败：${(e as Error).message}`);
+    } finally {
+      setSnipBusy(false);
+    }
+  };
+
+  const editSnip = (s: SnippetEntry) => {
+    setSnipEditing(s.id);
+    setSnipName(s.name);
+    setSnipCommand(s.command);
+    setSnipDesc(s.description ?? "");
+    setSnipTags(s.tags ?? "");
+  };
+
+  const removeSnip = async (id: string) => {
+    try {
+      const res = await termExt(nodeId, { op: "cmd_remove", id });
+      if (res.exit_code !== 0) throw new Error(res.output || "cmd_remove failed");
+      message.success("片段已删除");
+      if (snipEditing === id) setSnipEditing(null);
+      await loadSnips();
+    } catch (e) {
+      message.error(`删除失败：${(e as Error).message}`);
+    }
+  };
+
+  const runSnip = async (s: SnippetEntry) => {
+    setRunBusy(true);
+    try {
+      const res = await termExt(nodeId, { op: "cmd_run", id: s.id });
+      setRunOutput({ id: s.id, code: res.exit_code, text: res.output || "(无输出)" });
+      if (res.exit_code !== 0) message.warning(`命令退出码 ${res.exit_code}`);
+    } catch (e) {
+      message.error(`运行失败：${(e as Error).message}`);
+    } finally {
+      setRunBusy(false);
+    }
+  };
 
   const loadRecordings = useCallback(async () => {
     setRecLoading(true);
@@ -260,6 +447,101 @@ export default function TermPage() {
                 {ev.event_data}
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      <Typography.Title level={5} style={{ marginTop: 24 }}>端口转发（FR-B7-3）</Typography.Title>
+      <Space style={{ marginBottom: 8 }} wrap>
+        <Input placeholder="规则名称" value={pfName} onChange={(e) => setPfName(e.target.value)} style={{ width: 140 }} />
+        <Select value={pfMode} onChange={setPfMode} style={{ width: 110 }}
+          options={[{ value: "local", label: "本地转发" }, { value: "remote", label: "远程转发" }]} />
+        <Input placeholder="监听 0.0.0.0:8080" value={pfListen} onChange={(e) => setPfListen(e.target.value)} style={{ width: 200 }} />
+        <Input placeholder="目标 127.0.0.1:3306" value={pfTarget} onChange={(e) => setPfTarget(e.target.value)} style={{ width: 200 }} />
+        <Button icon={<ApiOutlined />} onClick={addPfRule} loading={pfBusy}>添加规则</Button>
+        <Button icon={<ReloadOutlined />} onClick={loadPfRules} loading={pfLoading}>刷新状态</Button>
+      </Space>
+      <Table<PfStatus>
+        rowKey="id"
+        size="small"
+        loading={pfLoading}
+        dataSource={pfRules}
+        pagination={{ pageSize: 5 }}
+        columns={[
+          { title: "名称", dataIndex: "name", width: 130 },
+          { title: "模式", dataIndex: "mode", width: 80, render: (m: string) => (m === "local" ? "本地" : "远程") },
+          { title: "监听", dataIndex: "listen_addr", width: 170 },
+          { title: "目标", dataIndex: "target_addr", width: 170 },
+          {
+            title: "运行",
+            key: "running",
+            width: 90,
+            render: (_: unknown, r: PfStatus) =>
+              r.running ? <Tag color="green">运行中</Tag> : <Tag>未运行</Tag>,
+          },
+          {
+            title: "异常",
+            dataIndex: "last_err",
+            width: 140,
+            render: (err: string | undefined) => (err ? <Typography.Text type="danger">{err}</Typography.Text> : "-"),
+          },
+          {
+            title: "操作",
+            key: "ops",
+            width: 150,
+            render: (_: unknown, r: PfStatus) => (
+              <Space>
+                <Switch size="small" checked={r.enabled} onChange={(v) => togglePfRule(r.id, v)} />
+                <Button size="small" danger icon={<DeleteOutlined />} onClick={() => removePfRule(r.id)}>删除</Button>
+              </Space>
+            ),
+          },
+        ]}
+      />
+
+      <Typography.Title level={5} style={{ marginTop: 24 }}>命令库（FR-B7-4）</Typography.Title>
+      <Space style={{ marginBottom: 8 }} wrap>
+        <Input placeholder="片段名称" value={snipName} onChange={(e) => setSnipName(e.target.value)} style={{ width: 140 }} />
+        <Input placeholder="命令，如 systemctl status nginx" value={snipCommand} onChange={(e) => setSnipCommand(e.target.value)} style={{ width: 280 }} />
+        <Input placeholder="备注（可选）" value={snipDesc} onChange={(e) => setSnipDesc(e.target.value)} style={{ width: 160 }} />
+        <Input placeholder="标签（可选，逗号分隔）" value={snipTags} onChange={(e) => setSnipTags(e.target.value)} style={{ width: 160 }} />
+        <Button type="primary" icon={<BookOutlined />} onClick={saveSnip} loading={snipBusy}>
+          {snipEditing ? "保存修改" : "添加片段"}
+        </Button>
+        {snipEditing && <Button onClick={() => { setSnipEditing(null); setSnipName(""); setSnipCommand(""); setSnipDesc(""); setSnipTags(""); }}>取消编辑</Button>}
+        <Button icon={<ReloadOutlined />} onClick={loadSnips} loading={snipLoading}>刷新列表</Button>
+      </Space>
+      <Table<SnippetEntry>
+        rowKey="id"
+        size="small"
+        loading={snipLoading}
+        dataSource={snips}
+        pagination={{ pageSize: 5 }}
+        columns={[
+          { title: "名称", dataIndex: "name", width: 130 },
+          { title: "命令", dataIndex: "command", ellipsis: true },
+          { title: "备注", dataIndex: "description", ellipsis: true, width: 160 },
+          { title: "标签", dataIndex: "tags", width: 120, render: (t: string | undefined) => (t ? t : "-") },
+          {
+            title: "操作",
+            key: "ops",
+            width: 200,
+            render: (_: unknown, s: SnippetEntry) => (
+              <Space>
+                <Button size="small" icon={<ThunderboltOutlined />} loading={runBusy && runOutput?.id === s.id}
+                  onClick={() => runSnip(s)}>运行</Button>
+                <Button size="small" onClick={() => editSnip(s)}>编辑</Button>
+                <Button size="small" danger icon={<DeleteOutlined />} onClick={() => removeSnip(s.id)}>删除</Button>
+              </Space>
+            ),
+          },
+        ]}
+      />
+      {runOutput && (
+        <div style={{ marginTop: 12 }}>
+          <Typography.Text type="secondary">运行结果（退出码 {runOutput.code}）</Typography.Text>
+          <div data-testid="snip-run-output" style={{ background: "#000", color: "#0f0", fontFamily: "monospace", fontSize: 12, maxHeight: 240, overflow: "auto", padding: 8, borderRadius: 4, whiteSpace: "pre-wrap" }}>
+            {runOutput.text}
           </div>
         </div>
       )}

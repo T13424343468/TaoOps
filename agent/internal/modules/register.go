@@ -94,7 +94,12 @@ func RegisterAll(r *registry.Registry, p Paths) (*backup.Manager, error) {
 			if err != nil {
 				return err
 			}
-			return term.Register(r, term.NewManagerWithRecording(rec))
+			// FR-B7-3/B7-4: RegisterExt delegates to the base handler and adds
+			// port-forwarding + command-library ops under the same command name.
+			return term.RegisterExt(r, term.NewManagerWithRecording(rec),
+				term.NewPortFwdManager(filepath.Join(p.DataDir, "portfwd", "rules.json")),
+				term.NewCmdLib(filepath.Join(p.DataDir, "cmdlib", "snippets.json")),
+			)
 		}},
 		{"cron", func() error {
 			return cron.Register(r, cron.NewManager(p.LogDir, filepath.Join(p.DataDir, "cron-scripts")))

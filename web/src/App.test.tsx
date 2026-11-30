@@ -1,7 +1,7 @@
 // Page smoke tests: one per prototype page (19 pages full coverage, v3.16).
 // Real-API pages are rendered with fetch mocked; mock-backed pages render as-is.
-import { describe, expect, it, vi, beforeAll } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi, beforeAll, afterEach } from "vitest";
+import { render, screen, waitFor, cleanup } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { ConfigProvider } from "antd";
 import zhCN from "antd/locale/zh_CN";
@@ -104,6 +104,8 @@ const renderAt = (el: React.ReactNode, path = "/") =>
   );
 
 describe("23 页全覆盖冒烟", () => {
+  // 各页冒烟共用 document.body，用例间必须卸载，避免跨页文本撞名（如"添加规则"）。
+  afterEach(cleanup);
   it("登录页：登录与初始化两个页签", () => {
     renderAt(<LoginPage onLogin={() => {}} />);
     expect(screen.getByText("TaoOps 控制台")).toBeTruthy();

@@ -34,3 +34,29 @@ public class GeoIpPolicyTests
         Assert.False(GeoIpPolicy.Allows("geo_delete", UserRole.Operator));
     }
 }
+
+/// <summary>
+/// FR-B7-3/B7-4 终端扩展权限矩阵：转发与片段查看只读、变更与运行操作员、未知默认拒绝。
+/// </summary>
+public class TermExtPolicyTests
+{
+    [Theory]
+    [InlineData("pf_status", UserRole.ReadOnly, true)]
+    [InlineData("pf_status", UserRole.Operator, true)]
+    [InlineData("pf_add", UserRole.ReadOnly, false)]
+    [InlineData("pf_add", UserRole.Operator, true)]
+    [InlineData("pf_add", UserRole.Admin, true)]
+    [InlineData("pf_remove", UserRole.ReadOnly, false)]
+    [InlineData("pf_set", UserRole.Operator, true)]
+    [InlineData("cmd_list", UserRole.ReadOnly, true)]
+    [InlineData("cmd_add", UserRole.ReadOnly, false)]
+    [InlineData("cmd_add", UserRole.Operator, true)]
+    [InlineData("cmd_update", UserRole.Operator, true)]
+    [InlineData("cmd_remove", UserRole.Operator, true)]
+    [InlineData("cmd_run", UserRole.ReadOnly, false)]
+    [InlineData("cmd_run", UserRole.Operator, true)]
+    public void Allows_MatchesRoleMatrix(string op, UserRole role, bool expected)
+    {
+        Assert.Equal(expected, TermPolicy.Allows(op, role));
+    }
+}

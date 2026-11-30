@@ -1884,6 +1884,27 @@ app.MapGet("/api/nodes/{id}/term/recordings/{recId}/verify", async (string id, s
     }
     catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
 });
+// FR-B7-3/B7-4 端口转发与命令库端点：按操作分级鉴权（TermPolicy），经下发桥审计留痕。
+app.MapPost("/api/nodes/{id}/term/ext", async (string id, TermExtRequest req, HttpContext http, NodeCommandBridge bridge) =>
+{
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !TermPolicy.Allows(req.Op ?? "", role))
+    {
+        return Results.Json(new { error = "insufficient role for term ext op" }, statusCode: 403);
+    }
+    var args = new List<string> { $"op={req.Op}" };
+    foreach (var (k, v) in new (string, string?)[] { ("id", req.Id), ("name", req.Name), ("mode", req.Mode), ("listen", req.Listen), ("target", req.Target), ("enabled", req.Enabled), ("command", req.Command), ("description", req.Description), ("tags", req.Tags) })
+    {
+        if (!string.IsNullOrEmpty(v)) args.Add($"{k}={v}");
+    }
+    try
+    {
+        var outcome = await bridge.DispatchAsync(id, "term.manage", args, req.TimeoutMs,
+            http.AuthUser(), roleStr, http.ClientIp());
+        return Results.Json(new { exit_code = outcome.ExitCode, output = outcome.Output, request_id = outcome.RequestId });
+    }
+    catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
+});
 app.MapPost("/api/nodes/{id}/cmd", async (string id, NodeCmdRequest req, HttpContext http, NodeCommandBridge bridge) =>
 {
     try

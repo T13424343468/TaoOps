@@ -288,7 +288,127 @@ func Handler(m *Manager) registry.Handler {
 	}
 }
 
-// Register installs the term handlers into r.
+// Register installs the term handlers into r. PortFwd (FR-B7-3) and
+// CmdLib (FR-B7-4) are optional: non-nil stores enable the ops.
 func Register(r *registry.Registry, m *Manager) error {
 	return r.Register("term.manage", Handler(m))
+}
+
+// RegisterExt wires the FR-B7-3/B7-4 extension ops into the same
+// "term.manage" handler via a delegating handler (keeps the single
+// command name for the whitelist).
+func RegisterExt(r *registry.Registry, m *Manager, pf *PortFwdManager, cl *CmdLib) error {
+	base := Handler(m)
+	return r.Register("term.manage", func(args map[string]any) (registry.Result, error) {
+		op, _ := args["op"].(string)
+		switch op {
+		case "pf_add":
+			if pf == nil {
+				return registry.Result{ExitCode: 1}, fmt.Errorf("term: portfwd disabled")
+			}
+			name, _ := args["name"].(string)
+			mode, _ := args["mode"].(string)
+			listen, _ := args["listen"].(string)
+			target, _ := args["target"].(string)
+			rule, err := pf.Add(name, mode, listen, target)
+			if err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			return registry.Result{ExitCode: 0, Output: "pf_add ok", Data: map[string]any{"id": rule.ID}}, nil
+		case "pf_remove":
+			if pf == nil {
+				return registry.Result{ExitCode: 1}, fmt.Errorf("term: portfwd disabled")
+			}
+			id, _ := args["id"].(string)
+			if err := pf.Remove(id); err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			return registry.Result{ExitCode: 0, Output: "pf_remove ok"}, nil
+		case "pf_set":
+			if pf == nil {
+				return registry.Result{ExitCode: 1}, fmt.Errorf("term: portfwd disabled")
+			}
+			id, _ := args["id"].(string)
+			enabled, _ := args["enabled"].(string)
+			if err := pf.SetEnabled(id, enabled == "true"); err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			return registry.Result{ExitCode: 0, Output: "pf_set ok"}, nil
+		case "pf_status":
+			if pf == nil {
+				return registry.Result{ExitCode: 1}, fmt.Errorf("term: portfwd disabled")
+			}
+			b, err := json.Marshal(pf.Status())
+			if err != nil {
+				return registry.Result{ExitCode: 1}, fmt.Errorf("term: pf_status marshal: %w", err)
+			}
+			return registry.Result{ExitCode: 0, Output: string(b)}, nil
+		case "cmd_add":
+			if cl == nil {
+				return registry.Result{ExitCode: 1}, fmt.Errorf("term: cmdlib disabled")
+			}
+			s, err := cl.Add(str(args, "name"), str(args, "command"), str(args, "description"), str(args, "tags"))
+			if err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			return registry.Result{ExitCode: 0, Output: "cmd_add ok", Data: map[string]any{"id": s.ID}}, nil
+		case "cmd_update":
+			if cl == nil {
+				return registry.Result{ExitCode: 1}, fmt.Errorf("term: cmdlib disabled")
+			}
+			id := str(args, "id")
+			if err := cl.Update(id, str(args, "name"), str(args, "command"), str(args, "description"), str(args, "tags")); err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			return registry.Result{ExitCode: 0, Output: "cmd_update ok"}, nil
+		case "cmd_remove":
+			if cl == nil {
+				return registry.Result{ExitCode: 1}, fmt.Errorf("term: cmdlib disabled")
+			}
+			if err := cl.Remove(str(args, "id")); err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			return registry.Result{ExitCode: 0, Output: "cmd_remove ok"}, nil
+		case "cmd_list":
+			if cl == nil {
+				return registry.Result{ExitCode: 1}, fmt.Errorf("term: cmdlib disabled")
+			}
+			b, err := json.Marshal(cl.List())
+			if err != nil {
+				return registry.Result{ExitCode: 1}, fmt.Errorf("term: cmd_list marshal: %w", err)
+			}
+			return registry.Result{ExitCode: 0, Output: string(b)}, nil
+		case "cmd_run":
+			// FR-B7-4 one-click run: reuse the session exec pipeline so
+			// timeout/truncation/recording stay on the same path.
+			if cl == nil {
+				return registry.Result{ExitCode: 1}, fmt.Errorf("term: cmdlib disabled")
+			}
+			id := str(args, "id")
+			var snip *Snippet
+			for _, s := range cl.List() {
+				if s.ID == id {
+					snip = &s
+					break
+				}
+			}
+			if snip == nil {
+				return registry.Result{ExitCode: 1}, fmt.Errorf("term: snippet %q not found", id)
+			}
+			session := m.Create()
+			defer func() { _ = m.Close(session.ID) }()
+			out, code, err := m.Exec(session.ID, snip.Command)
+			if err != nil {
+				return registry.Result{ExitCode: 1, Output: out}, err
+			}
+			return registry.Result{ExitCode: code, Output: out}, nil
+		}
+		return base(args)
+	})
+}
+
+// str reads a string arg (empty when absent or wrong type).
+func str(args map[string]any, key string) string {
+	s, _ := args[key].(string)
+	return s
 }
