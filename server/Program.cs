@@ -173,9 +173,20 @@ if (webDist is not null)
     // 注意：DefaultFilesOptions 无参构造不填 DefaultFileNames（internal 构造才填），必须显式设置。
     var defaultFiles = new DefaultFilesOptions { FileProvider = webProvider };
     defaultFiles.DefaultFileNames = ["index.html"];
+    // SPA 入口 index.html 必须禁缓存（引用哈希命名的产物，入口本身随版本变化）；
+    // 否则浏览器启发式缓存旧入口，升级后加载旧 bundle 报 404 或旧缺陷复现。
+    var spaOpts = new StaticFileOptions
+    {
+        FileProvider = webProvider,
+        OnPrepareResponse = ctx =>
+        {
+            if (ctx.File.Name == "index.html")
+                ctx.Context.Response.Headers.CacheControl = "no-cache";
+        },
+    };
     app.UseDefaultFiles(defaultFiles);
-    app.UseStaticFiles(new StaticFileOptions { FileProvider = webProvider });
-    app.MapFallbackToFile("index.html", new StaticFileOptions { FileProvider = webProvider });
+    app.UseStaticFiles(spaOpts);
+    app.MapFallbackToFile("index.html", spaOpts);
 }
 app.UseWebSockets();
 // 中间件次序：审计在外（401/403 拒绝也留痕），开放 API 鉴权次之（接管 /api/openapi/*），

@@ -1,0 +1,4 @@
+== 杀 Agent 进程，验证自动重连 ==
+agent recovered: yes
+== 重启 OpenResty，验证 WAF 规则仍在 ==
+waf after restart blocked: 200

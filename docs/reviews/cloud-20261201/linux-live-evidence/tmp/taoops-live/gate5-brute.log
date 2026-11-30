@@ -1,0 +1,12 @@
+== WAF 恶意载荷连发（SQLi/XSS/路径穿越变体各 20 发）==
+WAF blocked 0 / 60
+WAF events logged: 0
+0
+== 中控 API 畸形数据灌入 ==
+401
+401
+401
+401
+== 灌压后存活检查 ==
+server alive: 200
+waf alive: 200

@@ -1,0 +1,5 @@
+soak ok=589 fail=0
+== 长跑后资源与存活 ==
+server alive: 200
+waf alive: 200
+server rss_kb: 151184

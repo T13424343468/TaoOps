@@ -109,7 +109,8 @@ export default function MetricsPage() {
       xAxis: { type: "category", data: xs },
       yAxis: { type: "value", max: 100, axisLabel: { formatter: "{value}%" } },
       series: [
-        { name: "CPU%", type: "line", data: points.map((p) => Number(p.cpu_used_pct.toFixed(1))), showSymbol: false },
+        // 采样点可能缺 cpu_used_pct（首次采集前 ticks 不可算），缺值按 0 画线，防整页崩。
+        { name: "CPU%", type: "line", data: points.map((p) => Number(Number(p.cpu_used_pct ?? 0).toFixed(1))), showSymbol: false },
         { name: "内存%", type: "line", data: memPct.map((v) => Number(v.toFixed(1))), showSymbol: false },
       ],
     });
@@ -133,7 +134,7 @@ export default function MetricsPage() {
           <Radio.Button value={24}>近 24 小时</Radio.Button>
         </Radio.Group>
       </Space>
-      <Card size="small" title={latest ? `CPU ${latest.cpu_used_pct.toFixed(1)}% · 内存 ${fmtMem(latest.mem_used_kb)} / ${fmtMem(latest.mem_total_kb)}` : "暂无采样数据（中控每 60s 采集一次）"}>
+      <Card size="small" title={latest ? `CPU ${(latest.cpu_used_pct ?? 0).toFixed(1)}% · 内存 ${fmtMem(latest.mem_used_kb ?? 0)} / ${fmtMem(latest.mem_total_kb ?? 0)}` : "暂无采样数据（中控每 60s 采集一次）"}>
         <div ref={chartRef} style={{ width: "100%", height: 320 }} />
       </Card>
       <Card size="small" title="进程 Top10（按 CPU）" style={{ marginTop: 12 }}>
@@ -146,7 +147,7 @@ export default function MetricsPage() {
           columns={[
             { title: "PID", dataIndex: "pid" },
             { title: "进程", dataIndex: "name" },
-            { title: "CPU (ticks)", dataIndex: "cpu_pct", render: (v: number) => v.toFixed(0) },
+            { title: "CPU (ticks)", dataIndex: "cpu_pct", render: (v?: number) => (v ?? 0).toFixed(0) },
             { title: "内存", dataIndex: "mem_kb", render: (v: number) => fmtMem(v) },
           ]}
         />

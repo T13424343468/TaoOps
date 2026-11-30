@@ -1,0 +1,10 @@
+=== RUN   TestDockerLiveFire
+    livefire_test.go:33: live: pulled busybox:latest
+    livefire_test.go:39: live: container taoops-live-1 started
+    livefire_test.go:69: live: terminal exec output: live-ok-7
+    livefire_test.go:93: live: stop/start cycle OK
+    livefire_test.go:102: live: container and image removed; chain complete
+    livefire_test.go:130: live: audit trail verified (8 entries)
+--- PASS: TestDockerLiveFire (12.42s)
+PASS
+ok  	taoops/agent/internal/modules/docker	12.426s

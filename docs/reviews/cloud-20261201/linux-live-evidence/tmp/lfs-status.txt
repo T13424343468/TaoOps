@@ -1,0 +1,1 @@
+LFS_INSTALLED=no (hot reload degrades; access.lua pcall-guarded)
