@@ -108,6 +108,8 @@ jobs:
           sudo chmod -R 777 "$LIVE/backup"
           SA_PWD="Tx!$(openssl rand -hex 12)Aa"
           echo "SA_PWD=$SA_PWD" >> "$GITHUB_ENV"
+          # db 模块经 TAOOPS_MSSQL_PASSWORD 取凭据（multi.go mssqlEnv）
+          echo "TAOOPS_MSSQL_PASSWORD=$SA_PWD" >> "$GITHUB_ENV"
           docker run -d --name taoops-mssql \
             -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="$SA_PWD" \
             -v "$LIVE/backup:$LIVE/backup" \

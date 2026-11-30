@@ -14,7 +14,7 @@ import (
 )
 
 // execLookPath is a thin indirection over os/exec for tests.
-func execLookPath(bin string) (string, error) { return exec.LookPath(bin) }
+var execLookPath = func(bin string) (string, error) { return exec.LookPath(bin) }
 
 // Runner abstracts external command execution (nginx -t validation).
 // Mirrors sshmgr.Runner: injectable for tests, real exec in production.

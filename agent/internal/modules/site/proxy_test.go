@@ -3,10 +3,19 @@ package site
 import (
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 )
+
+// TestMain 统一注入 nginx 缺位：单测的站点片段含假 upstream（如 "a"），
+// 真实 nginx -t 对片段必失败（无 events 节、upstream 域名不可解析），
+// 真实校验由实弹脚本与生产覆盖；单测固定走桩校验臂，环境无关。
+func TestMain(m *testing.M) {
+	execLookPath = func(string) (string, error) { return "", exec.ErrNotFound }
+	os.Exit(m.Run())
+}
 
 func newProxyStore(t *testing.T) *ProxyStore {
 	t.Helper()
@@ -90,13 +99,14 @@ func TestProxyRollbackOnValidationFailure(t *testing.T) {
 		return "", "nginx: configuration file test failed", os.ErrPermission
 	}
 	// 有 nginx 时走 Run；无 nginx 时走桩校验——两种路径都要能触发失败。
-	// 这里直接让桩校验失败：把渲染目录改成不可写不现实，改为注入 Run 且
-	// 临时在 PATH 放一个假 nginx。
+	// TestMain 已统一注入 nginx 缺位，这里直接改查找到假 nginx 走真实 Run 臂。
 	fakeBin := t.TempDir()
 	if err := os.WriteFile(filepath.Join(fakeBin, "nginx"), []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("PATH", fakeBin+":"+os.Getenv("PATH"))
+	origLook := execLookPath
+	execLookPath = func(string) (string, error) { return filepath.Join(fakeBin, "nginx"), nil }
+	defer func() { execLookPath = origLook }()
 	if err := s.AddRule("app1", ProxyRule{ID: "r2", Path: "/v2", Upstream: "http://b"}); err == nil {
 		t.Fatal("validation failure should propagate")
 	} else if !strings.Contains(err.Error(), "rolled back") {

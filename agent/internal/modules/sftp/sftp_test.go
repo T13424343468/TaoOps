@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -191,7 +192,10 @@ func TestTestConnFailure(t *testing.T) {
 func TestTestConnPasswordNoSshpass(t *testing.T) {
 	s := testStore(t)
 	p, _ := s.SetConn(ConnProfile{Name: "a", Host: "h", Port: 22, User: "u", AuthMode: "password", Secret: "pw"})
-	// Sandbox has no sshpass; expect the honest limitation error.
+	// 注入 sshpass 缺位（runner 等环境可能装有 sshpass，单测只验缺位臂）。
+	orig := lookPath
+	lookPath = func(string) (string, error) { return "", exec.ErrNotFound }
+	defer func() { lookPath = orig }()
 	if err := s.TestConn(&p); err == nil || !strings.Contains(err.Error(), "sshpass") {
 		t.Fatalf("expected sshpass limitation error, got: %v", err)
 	}

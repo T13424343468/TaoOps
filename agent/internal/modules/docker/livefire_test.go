@@ -101,14 +101,22 @@ func TestDockerLiveFire(t *testing.T) {
 	}
 	t.Logf("live: container and image removed; chain complete")
 
-	// 8. 审计留痕核验
+	// 8. 审计留痕核验（审计为 JSONL，一行一条）
 	raw, err := os.ReadFile(audit)
 	if err != nil {
 		t.Fatalf("live: read audit: %v", err)
 	}
 	var entries []AuditEntry
-	if err := json.Unmarshal(raw, &entries); err != nil {
-		t.Fatalf("live: audit not valid JSON: %v", err)
+	for _, line := range strings.Split(strings.TrimSpace(string(raw)), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		var e AuditEntry
+		if err := json.Unmarshal([]byte(line), &e); err != nil {
+			t.Fatalf("live: audit line not valid JSON: %v (%q)", err, line)
+		}
+		entries = append(entries, e)
 	}
 	actions := map[string]bool{}
 	for _, e := range entries {

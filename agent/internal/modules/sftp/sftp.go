@@ -449,12 +449,15 @@ func sftpArgs(p *ConnProfile, batch string) []string {
 	return args
 }
 
+// lookPath is a thin indirection over os/exec for tests (sshpass presence).
+var lookPath = exec.LookPath
+
 // batchFile writes the sftp batch (commands only; no credentials inside).
 func (s *Store) batchFile(p *ConnProfile, cmds []string) (string, error) {
 	if p.AuthMode == "password" {
 		// Password auth with OpenSSH batch mode requires sshpass; without it
 		// the test fails fast with a clear error (honest limitation).
-		if _, err := exec.LookPath("sshpass"); err != nil {
+		if _, err := lookPath("sshpass"); err != nil {
 			return "", fmt.Errorf("sftp: password auth requires sshpass (not installed); use key auth")
 		}
 	}

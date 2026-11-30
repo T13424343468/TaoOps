@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -608,6 +609,9 @@ func TestHandlerErrorArmsAndRegister(t *testing.T) {
 func TestExecClosedSessionArmAndContainerExec(t *testing.T) {
 	// Reconnect closed 臂不可经公共 API 达（Close 即删会话），但
 	// 容器会话 exec 路径可达：容器名合法 → docker 不存在 → 非 ExitError 臂。
+	if _, err := exec.LookPath("docker"); err == nil {
+		t.Skip("docker 在位时容器 exec 会成功，本测试只验 docker 缺位臂（实弹覆盖在位臂）")
+	}
 	m := NewManager()
 	h := Handler(m)
 	res, err := h(map[string]any{"op": "attach_container", "container": "web"})
