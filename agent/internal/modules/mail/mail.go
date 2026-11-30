@@ -8,6 +8,7 @@ package mail
 import (
 	"bufio"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"os"
@@ -28,6 +29,10 @@ type Runner func(bin string, args []string, stdin string) (stdout, stderr string
 
 func runExec(bin string, args []string, stdin string) (string, string, error) {
 	cmd := exec.Command(bin, args...)
+	// 守护化命令（dovecot/postfix start）的子进程会继承 stdout/stderr 管道，
+	// 进程退出后管道 EOF 永不到来，cmd.Run 会永久挂起；WaitDelay 在进程退出
+	// 后限时收口残留管道，对正常同步命令零影响。
+	cmd.WaitDelay = 5 * time.Second
 	if stdin != "" {
 		cmd.Stdin = strings.NewReader(stdin)
 	}
@@ -35,6 +40,14 @@ func runExec(bin string, args []string, stdin string) (string, string, error) {
 	cmd.Stdout = &out
 	cmd.Stderr = &errBuf
 	err := cmd.Run()
+	if errors.Is(err, exec.ErrWaitDelay) && cmd.ProcessState != nil {
+		// 进程本体已退出，仅管道被守护子进程持有：按退出码判定成败。
+		if cmd.ProcessState.Success() {
+			err = nil
+		} else {
+			err = fmt.Errorf("%s: exit status %d", bin, cmd.ProcessState.ExitCode())
+		}
+	}
 	return out.String(), errBuf.String(), err
 }
 
