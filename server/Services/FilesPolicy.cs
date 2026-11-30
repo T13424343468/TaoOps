@@ -20,6 +20,10 @@ public static class FilesPolicy
         "download" or "trash_list" => UserRole.ReadOnly,
         // FR-B4-3 扩展：搜索为只读操作。
         "search" => UserRole.ReadOnly,
+        // FR-B4-4/5 扩展：分享列表与批量状态查看只读；创建/撤销/队列变更限操作员。
+        "share_list" => UserRole.ReadOnly,
+        "share_create" or "share_revoke" or "batch_create" or "batch_start" or
+        "batch_progress" or "batch_complete" or "batch_fail" => UserRole.Operator,
         "trash_delete" or "trash_restore" or "trash_purge" or "trash_clean" => UserRole.Operator,
         _ => UserRole.Admin,
     };
@@ -41,6 +45,9 @@ public sealed record FileEditRequest(string? Op, string? Path, string? Content, 
 
 /// <summary>FR-B4-3 文件搜索端点请求体。</summary>
 public sealed record FileSearchRequest(string? Root, string? Name, string? Content, string? Ext, int? LimitFiles, int TimeoutMs);
+
+/// <summary>FR-B4-4/5 外链与批量端点请求体（op 必填，字段随 op 取用）。</summary>
+public sealed record FileShareBatchRequest(string? Op, string? Path, string? Id, string? Token, string? Files, int TimeoutMs);
 
 /// <summary>把请求字段摊平成 key=value 参数（Agent 侧 parseKeyValues 约定）。</summary>
 internal static class FileEditArgs

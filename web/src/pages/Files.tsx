@@ -75,6 +75,58 @@ interface SearchHit {
   preview?: string;
 }
 
+interface ShareInfo {
+  id: string;
+  token: string;
+}
+
+interface ShareRecord {
+  id: string;
+  path: string;
+  expires_at: number;
+  revoked: boolean;
+}
+
+async function shareOp(nodeId: string, op: "share_create" | "share_revoke" | "share_list", path?: string, id?: string): Promise<CmdOutcome> {
+  return api<CmdOutcome>(`/api/nodes/${encodeURIComponent(nodeId)}/files/share`, {
+    method: "POST",
+    body: JSON.stringify({ op, path, id, timeoutMs: 30000 }),
+  });
+}
+
+async function batchOp(nodeId: string, op: string, batchId?: string, files?: string): Promise<CmdOutcome> {
+  return api<CmdOutcome>(`/api/nodes/${encodeURIComponent(nodeId)}/files/batch`, {
+    method: "POST",
+    body: JSON.stringify({ op, id: batchId, files, timeoutMs: 30000 }),
+  });
+}
+
+// FR-B4-6 Markdown 预览：纯文本转义后仅还原白名单标签，禁止 raw HTML 注入。
+export function renderMarkdownSafe(md: string): string {
+  const esc = md.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const lines = esc.split("\n");
+  const out: string[] = [];
+  let inCode = false;
+  for (const line of lines) {
+    if (/^```/.test(line)) { out.push(inCode ? "</code></pre>" : '<pre><code>'); inCode = !inCode; continue; }
+    if (inCode) { out.push(line); continue; }
+    let l = line
+      .replace(/^### (.*)$/, "<h3>$1</h3>")
+      .replace(/^## (.*)$/, "<h2>$1</h2>")
+      .replace(/^# (.*)$/, "<h1>$1</h1>");
+    if (!/^<(h1|h2|h3)/.test(l)) {
+      l = l
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*([^*]+)\*/g, "<em>$1</em>")
+        .replace(/`([^`]+)`/g, "<code>$1</code>");
+      out.push(l + "<br/>");
+    } else {
+      out.push(l);
+    }
+  }
+  return out.join("\n");
+}
+
 async function fileSearch(nodeId: string, root: string, name: string, content: string, ext: string): Promise<{ hits: SearchHit[]; truncated: boolean }> {
   const r = await api<CmdOutcome>(`/api/nodes/${encodeURIComponent(nodeId)}/files/search`, {
     method: "POST",
@@ -130,6 +182,13 @@ export default function FilesPage() {
   const [searchHits, setSearchHits] = useState<SearchHit[]>([]);
   const [searchTruncated, setSearchTruncated] = useState(false);
   const [searching, setSearching] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareRecords, setShareRecords] = useState<ShareRecord[]>([]);
+  const [lastShare, setLastShare] = useState<ShareInfo | null>(null);
+  const [batchFiles, setBatchFiles] = useState<File[]>([]);
+  const [batchRunning, setBatchRunning] = useState(false);
+  const [batchLog, setBatchLog] = useState<string[]>([]);
+  const [previewHtml, setPreviewHtml] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const uploadIdRef = useRef(0);
   const [msg, contextHolder] = message.useMessage();
@@ -310,6 +369,97 @@ export default function FilesPage() {
     finally { setSearching(false); }
   };
 
+  // FR-B4-4 外链分享：创建（token 只显示一次）、列表、撤销。
+  const loadShares = async () => {
+    try {
+      const r = await shareOp(nodeId, "share_list");
+      if (r.exit_code !== 0) { msg.error(r.output); return; }
+      const v = JSON.parse(r.output);
+      setShareRecords(Array.isArray(v?.shares) ? v.shares : []);
+    } catch (e) { msg.error(`分享列表加载失败：${(e as Error).message}`); }
+  };
+
+  const createShare = async (name: string) => {
+    const p = dir === "/" ? `/${name}` : `${dir}/${name}`;
+    try {
+      const r = await shareOp(nodeId, "share_create", p);
+      if (r.exit_code !== 0) { msg.error(r.output); return; }
+      const v = JSON.parse(r.output);
+      setLastShare({ id: v.id, token: v.token });
+      msg.success("外链已生成（token 仅显示一次，请立即保存）");
+      await loadShares();
+    } catch (e) { msg.error(`分享失败：${(e as Error).message}`); }
+  };
+
+  const revokeShare = async (id: string) => {
+    try {
+      const r = await shareOp(nodeId, "share_revoke", undefined, id);
+      if (r.exit_code !== 0) { msg.error(r.output); return; }
+      msg.success("已撤销");
+      await loadShares();
+    } catch (e) { msg.error(`撤销失败：${(e as Error).message}`); }
+  };
+
+  // FR-B4-5 批量上传：多文件队列，逐个走分块协议。
+  const doBatchUpload = async () => {
+    if (batchFiles.length === 0) { msg.warning("请先选择文件"); return; }
+    setBatchRunning(true);
+    setBatchLog([]);
+    const logs: string[] = [];
+    try {
+      const entries = batchFiles.map((f) => ({
+        Name: f.name,
+        DestPath: dir === "/" ? `/${f.name}` : `${dir}/${f.name}`,
+        TotalChunks: Math.ceil(f.size / UPLOAD_CHUNK) || 1,
+      }));
+      const cr = await batchOp(nodeId, "batch_create", undefined, JSON.stringify(entries));
+      if (cr.exit_code !== 0) throw new Error(cr.output);
+      const batchId = cr.output;
+      for (let i = 0; i < batchFiles.length; i++) {
+        const f = batchFiles[i];
+        const sr = await batchOp(nodeId, "batch_start", batchId, JSON.stringify(i));
+        if (sr.exit_code !== 0) { logs.push(`✗ ${f.name}: ${sr.output}`); setBatchLog([...logs]); continue; }
+        const uploadID = sr.output;
+        try {
+          const total = f.size;
+          for (let off = 0, idx = 0; off < total; off += UPLOAD_CHUNK, idx++) {
+            const buf = new Uint8Array(await f.slice(off, off + UPLOAD_CHUNK).arrayBuffer());
+            let b64 = "";
+            for (let j = 0; j < buf.length; j += 0x8000) {
+              b64 += btoa(String.fromCharCode(...buf.subarray(j, Math.min(j + 0x8000, buf.length))));
+            }
+            const r = await cmd(nodeId, [`op=chunk_b64`, `id=${uploadID}`, `index=${idx}`, `total=${total}`, `data=${b64}`]);
+            if (r.exit_code !== 0) throw new Error(r.output);
+          }
+          const fin = await cmd(nodeId, [`op=finish`, `id=${uploadID}`, `dest=${entries[i].DestPath}`]);
+          if (fin.exit_code !== 0) throw new Error(fin.output);
+          await batchOp(nodeId, "batch_complete", batchId, JSON.stringify(i));
+          logs.push(`✓ ${f.name}`);
+        } catch (e) {
+          await batchOp(nodeId, "batch_fail", batchId, JSON.stringify({ index: i, reason: (e as Error).message })).catch(() => {});
+          logs.push(`✗ ${f.name}: ${(e as Error).message}`);
+        }
+        setBatchLog([...logs]);
+      }
+      msg.success("批量上传结束");
+      await loadDir(nodeId, dir);
+    } catch (e) {
+      msg.error(`批量上传失败：${(e as Error).message}`);
+    } finally {
+      setBatchRunning(false);
+    }
+  };
+
+  // FR-B4-6 Markdown 预览：读取文件内容后安全渲染。
+  const openPreview = async (name: string) => {
+    const p = dir === "/" ? `/${name}` : `${dir}/${name}`;
+    try {
+      const r = await fileEdit(nodeId, "file_read", p);
+      if (r.exit_code !== 0) { msg.error(r.output); return; }
+      setPreviewHtml(renderMarkdownSafe(r.output));
+    } catch (e) { msg.error(`预览失败：${(e as Error).message}`); }
+  };
+
   return (
     <div>
       {contextHolder}
@@ -337,6 +487,13 @@ export default function FilesPage() {
         </Upload>
         <Button icon={<DeleteOutlined />} onClick={openTrash}>回收站</Button>
         <Button onClick={() => setSearchOpen(true)}>搜索</Button>
+        <Button onClick={() => { setShareOpen(true); void loadShares(); }}>外链分享</Button>
+        <Upload beforeUpload={(f) => { setBatchFiles((cur) => [...cur, f]); return false; }} showUploadList={false} multiple>
+          <Button>加批量队列</Button>
+        </Upload>
+        <Button loading={batchRunning} onClick={() => void doBatchUpload()} disabled={batchFiles.length === 0}>
+          批量上传({batchFiles.length})
+        </Button>
       </Space>
 
       <Card size="small" title={`目录：${dir}`}>
@@ -365,6 +522,8 @@ export default function FilesPage() {
                 e.is_dir ? null : (
                   <Space size="small">
                     <Button size="small" icon={<DownloadOutlined />} onClick={() => void doDownload(e.name)}>下载</Button>
+                    {/\.md$/i.test(e.name) && <Button size="small" onClick={() => void openPreview(e.name)}>预览</Button>}
+                    <Button size="small" onClick={() => void createShare(e.name)}>分享</Button>
                     <Popconfirm title={`删除 ${e.name}？（进回收站，可恢复）`} onConfirm={() => void trashDelete(e.name)}>
                       <Button size="small" danger>删除</Button>
                     </Popconfirm>
@@ -458,6 +617,61 @@ export default function FilesPage() {
           ]}
         />
       </Drawer>
+
+      <Drawer
+        title="外链分享"
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        width={680}
+      >
+        {lastShare && (
+          <Alert
+            type="success"
+            showIcon
+            style={{ marginBottom: 12 }}
+            message={`分享 ID：${lastShare.id}`}
+            description={<code style={{ wordBreak: "break-all" }}>token：{lastShare.token}（仅显示一次，请立即保存）</code>}
+          />
+        )}
+        <Table
+          size="small"
+          pagination={false}
+          rowKey="id"
+          dataSource={shareRecords}
+          locale={{ emptyText: "暂无分享链接" }}
+          columns={[
+            { title: "ID", dataIndex: "id", width: 180 },
+            { title: "路径", dataIndex: "path", ellipsis: true },
+            { title: "过期时间", width: 170, render: (_: unknown, r: ShareRecord) => new Date(r.expires_at * 1000).toLocaleString() },
+            { title: "状态", width: 90, render: (_: unknown, r: ShareRecord) => (r.revoked ? <Tag color="red">已撤销</Tag> : <Tag color="green">有效</Tag>) },
+            {
+              title: "操作",
+              render: (_: unknown, r: ShareRecord) =>
+                r.revoked ? null : (
+                  <Popconfirm title="撤销后链接立即失效，确认？" onConfirm={() => void revokeShare(r.id)}>
+                    <Button size="small" danger>撤销</Button>
+                  </Popconfirm>
+                ),
+            },
+          ]}
+        />
+      </Drawer>
+
+      <Drawer
+        title="Markdown 预览"
+        open={previewHtml !== null}
+        onClose={() => setPreviewHtml(null)}
+        width={640}
+      >
+        {/* 内容已经纯文本转义 + 白名单标签还原，无 raw HTML 注入面 */}
+        <div dangerouslySetInnerHTML={{ __html: previewHtml ?? "" }} />
+      </Drawer>
+
+      {batchLog.length > 0 && (
+        <Card size="small" title="批量上传进度" style={{ marginTop: 12 }}>
+          {batchLog.map((l, i) => <div key={i}>{l}</div>)}
+        </Card>
+      )}
     </div>
   );
 }

@@ -48,6 +48,22 @@ public class FilesPolicyTests
         Assert.Equal(expected, FilesPolicy.Allows(op, role));
     }
 
+    [Theory]
+    [InlineData("share_list", UserRole.ReadOnly, true)]
+    [InlineData("share_list", UserRole.Operator, true)]
+    [InlineData("share_create", UserRole.ReadOnly, false)]
+    [InlineData("share_create", UserRole.Operator, true)]
+    [InlineData("share_revoke", UserRole.ReadOnly, false)]
+    [InlineData("share_revoke", UserRole.Operator, true)]
+    [InlineData("batch_create", UserRole.ReadOnly, false)]
+    [InlineData("batch_create", UserRole.Operator, true)]
+    [InlineData("batch_start", UserRole.Operator, true)]
+    [InlineData("batch_status", UserRole.ReadOnly, false)]
+    public void Matrix_FrB44B45_Extensions(string op, UserRole role, bool expected)
+    {
+        Assert.Equal(expected, FilesPolicy.Allows(op, role));
+    }
+
     [Fact]
     public void UnknownOp_DefaultsAdmin()
     {

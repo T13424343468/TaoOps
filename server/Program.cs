@@ -1744,6 +1744,53 @@ app.MapPost("/api/nodes/{id}/files/search", async (string id, FileSearchRequest 
     }
     catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
 });
+app.MapPost("/api/nodes/{id}/files/share", async (string id, FileShareBatchRequest req, HttpContext http, NodeCommandBridge bridge) =>
+{
+    // FR-B4-4: share ops via files.share handler (list ReadOnly; create/revoke Operator+).
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !FilesPolicy.Allows(req.Op ?? "", role))
+    {
+        return Results.Json(new { error = "insufficient role for files share op" }, statusCode: 403);
+    }
+    if (string.IsNullOrWhiteSpace(req.Op))
+    {
+        return Results.Json(new { error = "op required" }, statusCode: 400);
+    }
+    var args = new List<string> { $"op={req.Op}" };
+    if (!string.IsNullOrEmpty(req.Path)) args.Add($"path={req.Path}");
+    if (!string.IsNullOrEmpty(req.Id)) args.Add($"id={req.Id}");
+    if (!string.IsNullOrEmpty(req.Token)) args.Add($"token={req.Token}");
+    try
+    {
+        var outcome = await bridge.DispatchAsync(id, "files.share", args, req.TimeoutMs,
+            http.AuthUser(), roleStr, http.ClientIp());
+        return Results.Json(new { exit_code = outcome.ExitCode, output = outcome.Output, request_id = outcome.RequestId });
+    }
+    catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
+});
+app.MapPost("/api/nodes/{id}/files/batch", async (string id, FileShareBatchRequest req, HttpContext http, NodeCommandBridge bridge) =>
+{
+    // FR-B4-5: batch queue ops via files.batch handler (mutations Operator+).
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !FilesPolicy.Allows(req.Op ?? "", role))
+    {
+        return Results.Json(new { error = "insufficient role for files batch op" }, statusCode: 403);
+    }
+    if (string.IsNullOrWhiteSpace(req.Op))
+    {
+        return Results.Json(new { error = "op required" }, statusCode: 400);
+    }
+    var args = new List<string> { $"op={req.Op}" };
+    if (!string.IsNullOrEmpty(req.Id)) args.Add($"batch_id={req.Id}");
+    if (!string.IsNullOrEmpty(req.Files)) args.Add($"files={req.Files}");
+    try
+    {
+        var outcome = await bridge.DispatchAsync(id, "files.batch", args, req.TimeoutMs,
+            http.AuthUser(), roleStr, http.ClientIp());
+        return Results.Json(new { exit_code = outcome.ExitCode, output = outcome.Output, request_id = outcome.RequestId });
+    }
+    catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
+});
 app.MapPost("/api/nodes/{id}/cmd", async (string id, NodeCmdRequest req, HttpContext http, NodeCommandBridge bridge) =>
 {
     try

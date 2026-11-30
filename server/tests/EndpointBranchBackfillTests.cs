@@ -142,6 +142,44 @@ public class EndpointBranchBackfillTests
         Assert.Equal(HttpStatusCode.Forbidden, search.StatusCode);
     }
 
+    // ---- FR-B4-4/5 外链分享与批量上传端点 ----
+
+    [Fact]
+    public async Task FilesShare_MissingOp_400()
+    {
+        await AsAdmin();
+        var res = await _client.PostAsJsonAsync("/api/nodes/any-node/files/share",
+            new { op = (string?)null, timeoutMs = 1000 });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task FilesShare_ValidOp_UnknownNode_404()
+    {
+        await AsAdmin();
+        var res = await _client.PostAsJsonAsync("/api/nodes/ghost-node/files/share",
+            new { op = "share_list", timeoutMs = 1000 });
+        Assert.Equal(HttpStatusCode.NotFound, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task FilesBatch_MissingOp_400()
+    {
+        await AsAdmin();
+        var res = await _client.PostAsJsonAsync("/api/nodes/any-node/files/batch",
+            new { op = (string?)null, timeoutMs = 1000 });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task FilesBatch_ValidOp_UnknownNode_404()
+    {
+        await AsAdmin();
+        var res = await _client.PostAsJsonAsync("/api/nodes/ghost-node/files/batch",
+            new { op = "batch_status", id = "b1", timeoutMs = 1000 });
+        Assert.Equal(HttpStatusCode.NotFound, res.StatusCode);
+    }
+
     // ---- 缺陷回归：Admin 必须能过批量下发角色门（修复前被枚举顺序误拦 403）----
 
     [Fact]
