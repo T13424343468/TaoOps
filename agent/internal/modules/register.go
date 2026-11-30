@@ -25,8 +25,8 @@ import (
 	"taoops/agent/internal/modules/registry"
 	"taoops/agent/internal/modules/runtime"
 	"taoops/agent/internal/modules/s3mount"
-	"taoops/agent/internal/modules/sftp"
 	"taoops/agent/internal/modules/secguard"
+	"taoops/agent/internal/modules/sftp"
 	"taoops/agent/internal/modules/site"
 	"taoops/agent/internal/modules/sshmgr"
 	"taoops/agent/internal/modules/ssl"
@@ -66,7 +66,9 @@ func RegisterAll(r *registry.Registry, p Paths) (*backup.Manager, error) {
 			return db.Register(r, m)
 		}},
 		{"docker", func() error { return docker.Register(r, docker.NewManager(filepath.Join(p.LogDir, "docker.audit"))) }},
-		{"appdeploy", func() error { return appdeploy.Register(r, appdeploy.NewManager(filepath.Join(p.DataDir, "apps"), filepath.Join(p.LogDir, "appdeploy.audit"))) }},
+		{"appdeploy", func() error {
+			return appdeploy.Register(r, appdeploy.NewManager(filepath.Join(p.DataDir, "apps"), filepath.Join(p.LogDir, "appdeploy.audit")))
+		}},
 		{"apps", func() error {
 			if err := apps.Register(r, apps.NewManager(filepath.Join(p.DataDir, "app-versions"))); err != nil {
 				return err
@@ -77,8 +79,11 @@ func RegisterAll(r *registry.Registry, p Paths) (*backup.Manager, error) {
 			return apps.RegisterToolbox(r, apps.NewToolboxManager())
 		}},
 		{"files", func() error { return files.Register(r, files.NewAssembler(p.SessionDir)) }},
+		{"files.trash", func() error { return files.RegisterTrash(r, files.NewTrash(filepath.Join(p.DataDir, "trash"))) }},
 		{"term", func() error { return term.Register(r, term.NewManager()) }},
-		{"cron", func() error { return cron.Register(r, cron.NewManager(p.LogDir, filepath.Join(p.DataDir, "cron-scripts"))) }},
+		{"cron", func() error {
+			return cron.Register(r, cron.NewManager(p.LogDir, filepath.Join(p.DataDir, "cron-scripts")))
+		}},
 		{"env", func() error { return env.Register(r, env.NewManager(p.PackageDir, p.InstallDir)) }},
 		{"fw", func() error { return fw.Register(r, fw.NewManager(p.AuditPath)) }},
 		{"lb", func() error { return lb.Register(r, lb.NewManager(p.ConfDir, filepath.Join(p.LogDir, "lb.audit"))) }},
@@ -105,7 +110,9 @@ func RegisterAll(r *registry.Registry, p Paths) (*backup.Manager, error) {
 			))
 		}},
 		{"runtime", func() error { return runtime.Register(r, runtime.NewGuardStore(p.DataDir, p.BackupDir)) }},
-		{"sftp", func() error { return sftp.Register(r, sftp.NewStore(p.DataDir, p.BackupDir, loadOrCreateKey(p.DataDir))) }},
+		{"sftp", func() error {
+			return sftp.Register(r, sftp.NewStore(p.DataDir, p.BackupDir, loadOrCreateKey(p.DataDir)))
+		}},
 		{"s3mount", func() error { return s3mount.Register(r, s3mount.NewManager(p.DataDir)) }},
 		{"sshmgr", func() error {
 			return sshmgr.Register(r, sshmgr.NewManager(

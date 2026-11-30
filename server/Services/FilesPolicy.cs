@@ -3,16 +3,22 @@ using TaoOps.Server.Auth;
 namespace TaoOps.Server.Services;
 
 /// <summary>
-/// FR-A25 在线文件编辑权限策略：file_read/file_write 均为变更动作
-/// （配置文件读写属敏感操作）限 Operator 及以上；未知操作默认 Admin
-/// （默认拒绝）。单一正源，端点与矩阵测试共用。
+/// FR-A25 在线文件编辑权限策略 + FR-B4-1/B4-2 文件扩展（下载/回收站）：
+/// 查询类（file_read/download/trash_list）只读放行；变更类
+/// （file_write/trash_delete/trash_restore/trash_purge/trash_clean）限
+/// Operator 及以上；未知操作默认 Admin（默认拒绝）。单一正源，端点与
+/// 矩阵测试共用。
 /// </summary>
 public static class FilesPolicy
 {
     /// <summary>操作 → 最低角色。未知操作默认 Admin（默认拒绝）。</summary>
     public static UserRole RequiredRole(string op) => op switch
     {
+        // FR-A25 既有口径：配置文件读写均属敏感操作，保持 Operator。
         "file_read" or "file_write" => UserRole.Operator,
+        // FR-B4-1/B4-2 扩展：下载与回收站查看只读；回收站变更限操作员。
+        "download" or "trash_list" => UserRole.ReadOnly,
+        "trash_delete" or "trash_restore" or "trash_purge" or "trash_clean" => UserRole.Operator,
         _ => UserRole.Admin,
     };
 

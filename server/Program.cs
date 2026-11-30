@@ -1673,6 +1673,47 @@ app.MapPost("/api/nodes/{id}/files/edit", async (string id, FileEditRequest req,
     }
     catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
 });
+app.MapPost("/api/nodes/{id}/files/download", async (string id, FileEditRequest req, HttpContext http, NodeCommandBridge bridge) =>
+{
+    // FR-B4-1: ranged download page via files.manage op=download (ReadOnly+).
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !FilesPolicy.Allows("download", role))
+    {
+        return Results.Json(new { error = "insufficient role for files download" }, statusCode: 403);
+    }
+    var args = new List<string> { "op=download" };
+    if (!string.IsNullOrEmpty(req.Path)) args.Add($"path={req.Path}");
+    args.Add("offset=0");
+    args.Add("length=0");
+    try
+    {
+        var outcome = await bridge.DispatchAsync(id, "files.manage", args, req.TimeoutMs,
+            http.AuthUser(), roleStr,
+            http.ClientIp());
+        return Results.Json(new { exit_code = outcome.ExitCode, output = outcome.Output, request_id = outcome.RequestId });
+    }
+    catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
+});
+app.MapPost("/api/nodes/{id}/files/trash", async (string id, FileEditRequest req, HttpContext http, NodeCommandBridge bridge) =>
+{
+    // FR-B4-2: trash ops via files.trash handler (list ReadOnly; mutations Operator+).
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !FilesPolicy.Allows(req.Op ?? "", role))
+    {
+        return Results.Json(new { error = "insufficient role for files trash op" }, statusCode: 403);
+    }
+    var args = new List<string> { $"op={req.Op}" };
+    if (!string.IsNullOrEmpty(req.Path)) args.Add($"path={req.Path}");
+    if (!string.IsNullOrEmpty(req.Content)) args.Add($"id={req.Content}");
+    try
+    {
+        var outcome = await bridge.DispatchAsync(id, "files.trash", args, req.TimeoutMs,
+            http.AuthUser(), roleStr,
+            http.ClientIp());
+        return Results.Json(new { exit_code = outcome.ExitCode, output = outcome.Output, request_id = outcome.RequestId });
+    }
+    catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
+});
 app.MapPost("/api/nodes/{id}/cmd", async (string id, NodeCmdRequest req, HttpContext http, NodeCommandBridge bridge) =>
 {
     try

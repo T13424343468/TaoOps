@@ -5,6 +5,7 @@
 package files
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -304,6 +305,29 @@ func Handler(a *Assembler) registry.Handler {
 				return registry.Result{ExitCode: 1}, err
 			}
 			return registry.Result{ExitCode: 0, Output: "ok"}, nil
+		case "download": // FR-B4-1: ranged download page (base64 in output)
+			path, _ := args["path"].(string)
+			offset, _ := toInt64(args["offset"])
+			length, _ := toInt64(args["length"])
+			data, total, err := Download(path, offset, length)
+			if err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			return registry.Result{ExitCode: 0, Output: EncodeDownload(data, total)}, nil
+		case "chunk_b64": // FR-B4-1: binary-safe chunk upload (base64 payload)
+			id, _ := args["id"].(string)
+			idx, _ := toInt64(args["index"])
+			total, _ := toInt64(args["total"])
+			data, _ := args["data"].(string)
+			raw, err := base64.StdEncoding.DecodeString(data)
+			if err != nil {
+				return registry.Result{ExitCode: 1}, fmt.Errorf("files: invalid base64 chunk: %w", err)
+			}
+			n, err := a.PutChunk(id, idx, raw, total)
+			if err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			return registry.Result{ExitCode: 0, Output: "ok", Data: map[string]any{"received": n}}, nil
 		}
 		return registry.Result{ExitCode: 2}, fmt.Errorf("files: unknown op %q", op)
 	}
@@ -312,6 +336,53 @@ func Handler(a *Assembler) registry.Handler {
 // Register installs the files handlers into r.
 func Register(r *registry.Registry, a *Assembler) error {
 	return r.Register("files.manage", Handler(a))
+}
+
+// TrashHandler returns the registry handler "files.trash" (FR-B4-2).
+func TrashHandler(tr *Trash) registry.Handler {
+	return func(args map[string]any) (registry.Result, error) {
+		op, _ := args["op"].(string)
+		switch op {
+		case "trash_delete":
+			path, _ := args["path"].(string)
+			id, err := tr.Delete(path)
+			if err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			return registry.Result{ExitCode: 0, Output: id}, nil
+		case "trash_list":
+			items, err := tr.List()
+			if err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			b, _ := json.Marshal(map[string]any{"items": items})
+			return registry.Result{ExitCode: 0, Output: string(b)}, nil
+		case "trash_restore":
+			id, _ := args["id"].(string)
+			if err := tr.Restore(id); err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			return registry.Result{ExitCode: 0, Output: "restored"}, nil
+		case "trash_purge":
+			id, _ := args["id"].(string)
+			if err := tr.Purge(id); err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			return registry.Result{ExitCode: 0, Output: "purged"}, nil
+		case "trash_clean":
+			n, err := tr.Clean()
+			if err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			return registry.Result{ExitCode: 0, Output: fmt.Sprintf("removed %d", n)}, nil
+		}
+		return registry.Result{ExitCode: 2}, fmt.Errorf("files: unknown trash op %q", op)
+	}
+}
+
+// RegisterTrash installs the trash handler into r.
+func RegisterTrash(r *registry.Registry, tr *Trash) error {
+	return r.Register("files.trash", TrashHandler(tr))
 }
 
 func toInt64(v any) (int64, bool) {

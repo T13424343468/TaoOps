@@ -22,6 +22,23 @@ public class FilesPolicyTests
         Assert.Equal(expected, FilesPolicy.Allows(op, role));
     }
 
+    [Theory]
+    [InlineData("download", UserRole.ReadOnly, true)]
+    [InlineData("download", UserRole.Admin, true)]
+    [InlineData("trash_list", UserRole.ReadOnly, true)]
+    [InlineData("trash_delete", UserRole.ReadOnly, false)]
+    [InlineData("trash_delete", UserRole.Operator, true)]
+    [InlineData("trash_restore", UserRole.ReadOnly, false)]
+    [InlineData("trash_restore", UserRole.Operator, true)]
+    [InlineData("trash_purge", UserRole.Operator, true)]
+    [InlineData("trash_purge", UserRole.Admin, true)]
+    [InlineData("trash_clean", UserRole.ReadOnly, false)]
+    [InlineData("trash_clean", UserRole.Operator, true)]
+    public void Matrix_FrB41B42_Extensions(string op, UserRole role, bool expected)
+    {
+        Assert.Equal(expected, FilesPolicy.Allows(op, role));
+    }
+
     [Fact]
     public void UnknownOp_DefaultsAdmin()
     {
@@ -47,5 +64,12 @@ public class FilesPolicyTests
         var args = FileEditArgs.Build(req);
         Assert.Equal(2, args.Count);
         Assert.DoesNotContain(args, a => a.StartsWith("content="));
+    }
+
+    [Fact]
+    public void UnknownTrashOp_DefaultsAdmin()
+    {
+        Assert.Equal(UserRole.Admin, FilesPolicy.RequiredRole("trash_nope"));
+        Assert.False(FilesPolicy.Allows("trash_nope", UserRole.Operator));
     }
 }

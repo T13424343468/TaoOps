@@ -17,6 +17,7 @@ func TestRegisterAllInstallsEveryModule(t *testing.T) {
 		PackageDir: filepath.Join(dir, "pkg"),
 		InstallDir: filepath.Join(dir, "opt"),
 		AuditPath:  filepath.Join(dir, "audit.log"),
+		DataDir:    filepath.Join(dir, "data"),
 	}
 	r := registry.New()
 	if _, err := RegisterAll(r, p); err != nil {
@@ -33,6 +34,7 @@ func TestRegisterAllInstallsEveryModule(t *testing.T) {
 		"docker.manage",
 		"env.manage",
 		"files.manage",
+		"files.trash",
 		"ftp.manage",
 		"fw.manage",
 		"lb.manage",
@@ -75,7 +77,7 @@ func TestRegisterAllTwiceIsIdempotent(t *testing.T) {
 	if _, err := RegisterAll(r, p); err != nil {
 		t.Fatalf("second RegisterAll: %v", err)
 	}
-	if len(r.Names()) != 30 {
+	if len(r.Names()) != 31 {
 		t.Fatalf("names = %v", r.Names())
 	}
 }

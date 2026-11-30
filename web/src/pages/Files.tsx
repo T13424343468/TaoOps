@@ -1,10 +1,14 @@
-import { useCallback, useEffect, useState } from "react";
-import { Alert, Button, Card, Drawer, Input, Popconfirm, Select, Space, Table, Tag, Typography, message } from "antd";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Alert, Button, Card, Drawer, Input, Popconfirm, Select, Space, Table, Tag, Typography, Upload, message } from "antd";
+import { UploadOutlined, DownloadOutlined, DeleteOutlined } from "@ant-design/icons";
 import { api } from "../api/client";
 
 // FR-A25 在线文件编辑器（真连）：目录浏览走 files.manage op=list（通用 cmd 通道），
 // 文本编辑走专用端点 /api/nodes/{id}/files/edit（file_read/file_write，均限 Operator+）。
-// Agent 侧约束：≤1MB、二进制（NUL 字节）拒绝、写前自动 .bak.<ts> 备份保留 5 份。
+// FR-B4-1：上传走 files.manage op=chunk_b64（base64 二进制安全分块）+ op=finish；
+// 下载走 /api/nodes/{id}/files/download（ReadOnly+，分页 base64）。
+// FR-B4-2：回收站走 /api/nodes/{id}/files/trash（查看只读，变更 Operator+）。
+// Agent 侧约束：编辑 ≤1MB、二进制（NUL 字节）拒绝、写前自动 .bak.<ts> 备份保留 5 份。
 interface NodeView {
   nodeId: string;
   hostname: string;
@@ -24,6 +28,15 @@ interface Entry {
   mode: string;
 }
 
+interface TrashItem {
+  id: string;
+  original_path: string;
+  name: string;
+  is_dir: boolean;
+  size: number;
+  deleted_at: number;
+}
+
 async function cmd(nodeId: string, args: string[]): Promise<CmdOutcome> {
   return api<CmdOutcome>(`/api/nodes/${encodeURIComponent(nodeId)}/cmd`, {
     method: "POST",
@@ -38,10 +51,35 @@ async function fileEdit(nodeId: string, op: "file_read" | "file_write", path: st
   });
 }
 
+async function fileDownloadPage(nodeId: string, path: string): Promise<{ total: number; size: number; data_b64: string }> {
+  const r = await api<CmdOutcome>(`/api/nodes/${encodeURIComponent(nodeId)}/files/download`, {
+    method: "POST",
+    body: JSON.stringify({ op: "download", path, timeoutMs: 60000 }),
+  });
+  if (r.exit_code !== 0) throw new Error(r.output);
+  return JSON.parse(r.output);
+}
+
+async function trashOp(nodeId: string, op: "trash_list" | "trash_delete" | "trash_restore" | "trash_purge" | "trash_clean", path?: string, id?: string): Promise<CmdOutcome> {
+  return api<CmdOutcome>(`/api/nodes/${encodeURIComponent(nodeId)}/files/trash`, {
+    method: "POST",
+    body: JSON.stringify({ op, path, content: id, timeoutMs: 30000 }),
+  });
+}
+
 function parseEntries(output: string): Entry[] {
   try {
     const v = JSON.parse(output);
     return Array.isArray(v?.entries) ? v.entries : [];
+  } catch {
+    return [];
+  }
+}
+
+function parseTrashItems(output: string): TrashItem[] {
+  try {
+    const v = JSON.parse(output);
+    return Array.isArray(v?.items) ? v.items : [];
   } catch {
     return [];
   }
@@ -53,6 +91,9 @@ function fmtSize(n: number): string {
   return `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
 
+// 上传分块大小：base64 后约 1.4MB，远低于 4MB 单块上限。
+const UPLOAD_CHUNK = 1 << 20;
+
 export default function FilesPage() {
   const [nodes, setNodes] = useState<NodeView[]>([]);
   const [nodeId, setNodeId] = useState<string>("");
@@ -62,6 +103,10 @@ export default function FilesPage() {
   const [editPath, setEditPath] = useState<string | null>(null);
   const [editContent, setEditContent] = useState("");
   const [editLoading, setEditLoading] = useState(false);
+  const [trashOpen, setTrashOpen] = useState(false);
+  const [trashItems, setTrashItems] = useState<TrashItem[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const uploadIdRef = useRef(0);
   const [msg, contextHolder] = message.useMessage();
 
   const loadNodes = useCallback(async () => {
@@ -117,12 +162,123 @@ export default function FilesPage() {
     }
   };
 
+  // FR-B4-1 上传：base64 分块 + 断点续传（先查已收分块）+ 合并到当前目录。
+  const doUpload = async (file: File) => {
+    if (!nodeId) { msg.error("请先选择节点"); return false; }
+    setUploading(true);
+    const uid = `web-${Date.now()}-${++uploadIdRef.current}`;
+    const dest = dir === "/" ? `/${file.name}` : `${dir}/${file.name}`;
+    try {
+      // 断点续传：查询已收分块，跳过重传
+      const resume = await cmd(nodeId, [`op=resume`, `id=${uid}`]);
+      const received: number[] = resume.exit_code === 0 ? JSON.parse(resume.output)?.received ?? [] : [];
+      const total = file.size;
+      for (let off = 0, idx = 0; off < total; off += UPLOAD_CHUNK, idx++) {
+        if (received.includes(idx)) continue;
+        const buf = new Uint8Array(await file.slice(off, off + UPLOAD_CHUNK).arrayBuffer());
+        let b64 = "";
+        for (let i = 0; i < buf.length; i += 0x8000) {
+          b64 += btoa(String.fromCharCode(...buf.subarray(i, Math.min(i + 0x8000, buf.length))));
+        }
+        const r = await cmd(nodeId, [`op=chunk_b64`, `id=${uid}`, `index=${idx}`, `total=${total}`, `data=${b64}`]);
+        if (r.exit_code !== 0) throw new Error(r.output);
+      }
+      const fin = await cmd(nodeId, [`op=finish`, `id=${uid}`, `dest=${dest}`]);
+      if (fin.exit_code !== 0) throw new Error(fin.output);
+      msg.success(`已上传：${file.name}`);
+      await loadDir(nodeId, dir);
+    } catch (e) {
+      msg.error(`上传失败：${(e as Error).message}`);
+    } finally {
+      setUploading(false);
+    }
+    return false;
+  };
+
+  // FR-B4-1 下载：分页拉取 base64 拼接后触发浏览器保存。
+  const doDownload = async (name: string) => {
+    const p = dir === "/" ? `/${name}` : `${dir}/${name}`;
+    try {
+      const chunks: Uint8Array[] = [];
+      let offset = 0;
+      for (;;) {
+        const page = await fileDownloadPage(nodeId, p);
+        const bin = atob(page.data_b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        chunks.push(bytes);
+        offset += page.size;
+        if (offset >= page.total) break;
+      }
+      const blob = new Blob(chunks as BlobPart[]);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      msg.error(`下载失败：${(e as Error).message}`);
+    }
+  };
+
+  const loadTrash = useCallback(async () => {
+    if (!nodeId) return;
+    try {
+      const r = await trashOp(nodeId, "trash_list");
+      if (r.exit_code !== 0) { msg.error(r.output); return; }
+      setTrashItems(parseTrashItems(r.output));
+    } catch (e) {
+      msg.error(`回收站加载失败：${(e as Error).message}`);
+    }
+  }, [nodeId, msg]);
+
+  const openTrash = () => { setTrashOpen(true); void loadTrash(); };
+
+  const trashRestore = async (id: string) => {
+    try {
+      const r = await trashOp(nodeId, "trash_restore", undefined, id);
+      if (r.exit_code !== 0) { msg.error(r.output); return; }
+      msg.success("已恢复");
+      await loadTrash();
+      await loadDir(nodeId, dir);
+    } catch (e) { msg.error(`恢复失败：${(e as Error).message}`); }
+  };
+
+  const trashPurge = async (id: string) => {
+    try {
+      const r = await trashOp(nodeId, "trash_purge", undefined, id);
+      if (r.exit_code !== 0) { msg.error(r.output); return; }
+      msg.success("已彻底删除");
+      await loadTrash();
+    } catch (e) { msg.error(`删除失败：${(e as Error).message}`); }
+  };
+
+  const trashClean = async () => {
+    try {
+      const r = await trashOp(nodeId, "trash_clean");
+      if (r.exit_code !== 0) { msg.error(r.output); return; }
+      msg.success(r.output);
+      await loadTrash();
+    } catch (e) { msg.error(`清理失败：${(e as Error).message}`); }
+  };
+
+  const trashDelete = async (name: string) => {
+    const p = dir === "/" ? `/${name}` : `${dir}/${name}`;
+    try {
+      const r = await trashOp(nodeId, "trash_delete", p);
+      if (r.exit_code !== 0) { msg.error(r.output); return; }
+      msg.success("已移入回收站（30 天后自动清理）");
+      await loadDir(nodeId, dir);
+    } catch (e) { msg.error(`删除失败：${(e as Error).message}`); }
+  };
+
   return (
     <div>
       {contextHolder}
       <Typography.Title level={4}>文件管理</Typography.Title>
       <Alert type="info" showIcon style={{ marginBottom: 12 }}
-        message="在线编辑小文本文件（≤1MB，二进制文件拒绝）：保存前自动在同目录生成 .bak.<时间戳> 备份，保留最近 5 份；读写均限 Operator 及以上并留审计。" />
+        message="在线编辑小文本文件（≤1MB，二进制文件拒绝）：保存前自动在同目录生成 .bak.<时间戳> 备份，保留最近 5 份；读写均限 Operator 及以上并留审计。上传支持分块断点续传；删除进回收站，保留 30 天可恢复。" />
       <Space style={{ marginBottom: 12 }}>
         <Select
           style={{ width: 260 }}
@@ -139,6 +295,10 @@ export default function FilesPage() {
           onPressEnter={() => void loadDir(nodeId, dir)}
         />
         <Button loading={busy} onClick={() => void loadDir(nodeId, dir)}>刷新</Button>
+        <Upload beforeUpload={doUpload} showUploadList={false} disabled={uploading}>
+          <Button icon={<UploadOutlined />} loading={uploading}>上传</Button>
+        </Upload>
+        <Button icon={<DeleteOutlined />} onClick={openTrash}>回收站</Button>
       </Space>
 
       <Card size="small" title={`目录：${dir}`}>
@@ -161,6 +321,18 @@ export default function FilesPage() {
             },
             { title: "大小", render: (_: unknown, e: Entry) => (e.is_dir ? "—" : fmtSize(e.size)) },
             { title: "权限", dataIndex: "mode", render: (m: string) => <Tag>{m}</Tag> },
+            {
+              title: "操作",
+              render: (_: unknown, e: Entry) =>
+                e.is_dir ? null : (
+                  <Space size="small">
+                    <Button size="small" icon={<DownloadOutlined />} onClick={() => void doDownload(e.name)}>下载</Button>
+                    <Popconfirm title={`删除 ${e.name}？（进回收站，可恢复）`} onConfirm={() => void trashDelete(e.name)}>
+                      <Button size="small" danger>删除</Button>
+                    </Popconfirm>
+                  </Space>
+                ),
+            },
           ]}
         />
       </Card>
@@ -184,6 +356,40 @@ export default function FilesPage() {
           </Popconfirm>
           <Button onClick={() => setEditPath(null)}>取消</Button>
         </Space>
+      </Drawer>
+
+      <Drawer
+        title="回收站"
+        open={trashOpen}
+        onClose={() => setTrashOpen(false)}
+        width={640}
+        extra={<Popconfirm title="清空全部过期项？（保留期 30 天）" onConfirm={() => void trashClean()}>
+          <Button size="small">清理过期项</Button>
+        </Popconfirm>}
+      >
+        <Table
+          size="small"
+          pagination={false}
+          rowKey="id"
+          dataSource={trashItems}
+          locale={{ emptyText: "回收站为空" }}
+          columns={[
+            { title: "原文件", dataIndex: "name" },
+            { title: "原路径", dataIndex: "original_path", ellipsis: true },
+            { title: "大小", render: (_: unknown, it: TrashItem) => (it.is_dir ? "—" : fmtSize(it.size)) },
+            {
+              title: "操作",
+              render: (_: unknown, it: TrashItem) => (
+                <Space size="small">
+                  <Button size="small" onClick={() => void trashRestore(it.id)}>恢复</Button>
+                  <Popconfirm title="彻底删除后不可恢复，确认？" onConfirm={() => void trashPurge(it.id)}>
+                    <Button size="small" danger>彻底删除</Button>
+                  </Popconfirm>
+                </Space>
+              ),
+            },
+          ]}
+        />
       </Drawer>
     </div>
   );
