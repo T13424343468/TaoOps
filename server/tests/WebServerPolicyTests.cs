@@ -65,7 +65,8 @@ public class WebServerPolicyTests
 }
 
 /// <summary>真实 HTTP 端点：401/403/400 分明、参数摊平契约、经下发桥审计留痕。</summary>
-public class WebServerEndpointTests : IClassFixture<TaoOpsWebAppFactory>
+[Collection("Integration")]
+public class WebServerEndpointTests
 {
     private readonly TaoOpsWebAppFactory _factory;
     private readonly HttpClient _client;

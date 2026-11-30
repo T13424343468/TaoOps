@@ -54,7 +54,8 @@ public class ProxyPolicyTests
     }
 }
 
-public class ProxyEndpointLiveFireTests : IClassFixture<TaoOpsWebAppFactory>
+[Collection("Integration")]
+public class ProxyEndpointLiveFireTests
 {
     private readonly TaoOpsWebAppFactory _factory;
     private readonly HttpClient _client;

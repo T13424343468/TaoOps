@@ -97,12 +97,14 @@ public sealed class K8sFakeApiFactory : WebApplicationFactory<Program>
 {
     public FakeK8sApiServer Api { get; } = new();
 
+    /// <summary>独立数据目录：进程级 TAOOPS_DATA_DIR 会被最后构造的 TaoOpsWebAppFactory 覆盖，
+    /// 本厂若与其共享目录，后台宿主写盘与登录读盘相撞会偶发 500（实拍定位）。</summary>
+    public string DataDir { get; } = Path.Combine(Path.GetTempPath(), "taoops-k8s-it-" + Guid.NewGuid().ToString("N"));
+
     public K8sFakeApiFactory()
     {
-        // 独立数据目录：进程级 TAOOPS_DATA_DIR 会被最后构造的 TaoOpsWebAppFactory 覆盖，
-        // 本厂若与其共享目录，后台宿主写盘与登录读盘相撞会偶发 500（实拍定位）。
         Environment.SetEnvironmentVariable("TAOOPS_INSECURE", "1");
-        Environment.SetEnvironmentVariable("TAOOPS_DATA_DIR", Path.Combine(Path.GetTempPath(), "taoops-k8s-it-" + Guid.NewGuid().ToString("N")));
+        Environment.SetEnvironmentVariable("TAOOPS_DATA_DIR", DataDir);
         Environment.SetEnvironmentVariable("TAOOPS_INGEST_POLL_SECONDS", "3600");
     }
 
@@ -150,13 +152,16 @@ public class K8sServiceBackfillTests : IDisposable
     private readonly HttpClient _client;
     private readonly string _dataDir;
 
-    public K8sServiceBackfillTests()
+    public K8sServiceBackfillTests(TaoOpsWebAppFactory shared)
     {
         _factory = new K8sFakeApiFactory();
         _factory.Api.StartAsync().GetAwaiter().GetResult();
         _client = _factory.CreateClient();
         _client.DefaultRequestHeaders.Authorization = new("Bearer", _factory.LoginAdminAsync().GetAwaiter().GetResult());
-        _dataDir = Environment.GetEnvironmentVariable("TAOOPS_DATA_DIR")!;
+        _dataDir = _factory.DataDir;
+        // 本厂宿主已建好：把进程级 TAOOPS_DATA_DIR 恢复指回共享夹具目录，
+        // 避免集合内后建宿主的类被钉到本厂目录（夹具偶发红根因，见总线 MSG-202611301055）。
+        Environment.SetEnvironmentVariable("TAOOPS_DATA_DIR", shared.DataDir);
     }
 
     public void Dispose()

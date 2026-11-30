@@ -11,7 +11,8 @@ namespace TaoOps.Server.Tests;
 /// FR-B8-1/2 趋势端点实弹：真实 HTTP 全链（真实 SQLite 落盘 → 端点查询 → 日报），
 /// 数据经 DI 注入真实 TrendStore（与采样器双写同一路径）。
 /// </summary>
-public class TrendEndpointLiveFireTests : IClassFixture<TaoOpsWebAppFactory>
+[Collection("Integration")]
+public class TrendEndpointLiveFireTests
 {
     private readonly TaoOpsWebAppFactory _factory;
     private readonly HttpClient _client;

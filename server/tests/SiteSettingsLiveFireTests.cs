@@ -34,7 +34,8 @@ public class SiteSettingsPolicyTests
 /// FR-B1-6 站点调优端点实弹：真实 HTTP 全链（登录→权限分级→经下发桥调被控端 site.manage
 /// settings_get/settings_set→base64 通道→配置渲染落盘）。
 /// </summary>
-public class SiteSettingsEndpointLiveFireTests : IClassFixture<TaoOpsWebAppFactory>
+[Collection("Integration")]
+public class SiteSettingsEndpointLiveFireTests
 {
     private readonly TaoOpsWebAppFactory _factory;
     private readonly HttpClient _client;

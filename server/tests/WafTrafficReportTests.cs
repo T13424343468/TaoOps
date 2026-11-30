@@ -9,9 +9,12 @@ using Xunit;
 namespace TaoOps.Server.Tests;
 
 /// <summary>FR-B5-4 流量限制与攻击报表测试。</summary>
-public class WafTrafficReportTests : IClassFixture<TaoOpsWebAppFactory>
+[Collection("Integration")]
+public class WafTrafficReportTests
 {
-    private readonly TaoOpsWebAppFactory _factory = new();
+    private readonly TaoOpsWebAppFactory _factory;
+
+    public WafTrafficReportTests(TaoOpsWebAppFactory factory) => _factory = factory;
 
     private HttpClient AdminClient()
     {

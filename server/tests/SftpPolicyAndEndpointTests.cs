@@ -88,7 +88,8 @@ public class SftpPolicyTests
     }
 }
 
-public class SftpEndpointLiveFireTests : IClassFixture<TaoOpsWebAppFactory>
+[Collection("Integration")]
+public class SftpEndpointLiveFireTests
 {
     private readonly TaoOpsWebAppFactory _factory;
     private readonly HttpClient _client;

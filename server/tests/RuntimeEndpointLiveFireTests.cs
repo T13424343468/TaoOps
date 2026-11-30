@@ -77,7 +77,8 @@ public class RuntimePolicyTests
     }
 }
 
-public class RuntimeEndpointLiveFireTests : IClassFixture<TaoOpsWebAppFactory>
+[Collection("Integration")]
+public class RuntimeEndpointLiveFireTests
 {
     private readonly TaoOpsWebAppFactory _factory;
     private readonly HttpClient _client;
