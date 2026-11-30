@@ -38,7 +38,7 @@ import {
 } from "./pages/configs";
 
 beforeAll(() => {
-  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     const u = String(url);
     const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
     if (u.includes("/api/waf/rules")) return json([]);
@@ -58,14 +58,27 @@ beforeAll(() => {
     if (u.includes("/webstats")) return json({ exit_code: 0, output: JSON.stringify([
       { date: "2026-11-25", site: "my-site", pv: 1234, uv: 890, status: { "200": 1200, "404": 34 }, bytes: 987654321, degraded: false, top_ips: [{ key: "1.2.3.4", count: 56 }], top_urls: [{ key: "/index.html", count: 78 }] },
     ]) });
-    if (u.includes("/docker")) return json({ exit_code: 0, output: JSON.stringify({
-      containers: [{ id: "abc123", names: ["web"], image: "nginx:1.25", state: "running", status: "Up 2 hours", ports: "80/tcp" }],
-      images: [{ repo: "nginx", tag: "1.25", id: "a1b2c3", size: "187MB", created: "2 weeks ago" }],
-      mirrors: ["https://docker.m.daocloud.io"],
-      registries: ["registry.example.com:5000"],
-    }) });
+    // FR-B3：docker 端点按请求 op 返回对应结构化结果（compose_check 不可用时 exit_code=1）。
+    if (u.includes("/docker")) {
+      let op = "";
+      try { op = (JSON.parse(String(init?.body ?? "{}")).op) || ""; } catch { op = ""; }
+      if (op === "compose_check") return json({ exit_code: 0, output: JSON.stringify({ available: true, version: "Docker Compose version v2.29.7" }) });
+      if (op === "compose_list") return json({ exit_code: 0, output: JSON.stringify([{ Name: "web", Status: "running(2)" }]) });
+      return json({ exit_code: 0, output: JSON.stringify({
+        containers: [{ id: "abc123", names: ["web"], image: "nginx:1.25", state: "running", status: "Up 2 hours", ports: "80/tcp" }],
+        images: [{ repo: "nginx", tag: "1.25", id: "a1b2c3", size: "187MB", created: "2 weeks ago" }],
+        mirrors: ["https://docker.m.daocloud.io"],
+        registries: ["registry.example.com:5000"],
+        networks: [{ name: "app-net", driver: "bridge", scope: "local" }],
+        volumes: [{ name: "app-data", driver: "local" }],
+        files: [{ name: "app.yml", size: 120, updated: Date.now() }],
+      }) });
+    }
     if (u.includes("/cron")) return json({ exit_code: 0, output: JSON.stringify({ jobs: [{ name: "nightly-backup", schedule: "0 2 * * *", command: "/usr/local/bin/backup.sh --full" }] }) });
-    if (u.includes("/site")) return json({ exit_code: 0, output: JSON.stringify({ sites: [{ name: "my-site", config: "server { listen 80; }", server_name: "example.com", proxy_pass: "http://127.0.0.1:3000" }] }) });
+    if (u.includes("/site")) return json({ exit_code: 0, output: JSON.stringify({ sites: [
+      { name: "my-site", config: "server { listen 80; }", server_name: "example.com", proxy_pass: "http://127.0.0.1:3000", source: "nginx" },
+      { name: "blog", config: "# taoops: source=container\nserver { listen 80; }", server_name: "blog.example.com", proxy_pass: "http://172.18.0.4:8080", source: "container" },
+    ] }) });
     if (u.includes("/db/ops")) return json({ exit_code: 0, output: JSON.stringify(["mysql-app_prod-20261125030000.sql"]) });
     if (u.includes("/ftp")) return json({ exit_code: 0, output: JSON.stringify([{ name: "deploy", root_dir: "/srv/ftp/deploy", allowed_dirs: ["/srv/ftp/deploy"], created_at: "2026-11-25 10:00" }]) });
     if (u.includes("/env")) return json({ exit_code: 0, output: JSON.stringify({ installed: true }) });
@@ -199,6 +212,16 @@ describe("23 页全覆盖冒烟", () => {
     expect(screen.getByText("私有仓库")).toBeTruthy();
     expect(screen.getByText("https://docker.m.daocloud.io")).toBeTruthy();
     expect(screen.getByText("registry.example.com:5000")).toBeTruthy();
+  });
+
+  it("Docker 页 FR-B3 扩展：网络/卷/编排/建站卡片（真连 docker 端点）", async () => {
+    renderAt(<DockerPage />);
+    await waitFor(() => expect(screen.getAllByText("app-net").length).toBeGreaterThan(0));
+    expect(screen.getByText("app-data")).toBeTruthy();
+    expect(screen.getByText(/compose 插件可用/)).toBeTruthy();
+    expect(screen.getByText(/Docker Compose version v2\.29\.7/)).toBeTruthy();
+    // 容器建站：来自网站页统一列表的「容器」来源站点
+    await waitFor(() => expect(screen.getByText("blog.example.com")).toBeTruthy());
   });
 
   it("网站页：站点列表真连（site 端点）", async () => {

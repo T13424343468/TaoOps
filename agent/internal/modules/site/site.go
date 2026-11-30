@@ -130,6 +130,9 @@ func (m *Manager) List() ([]map[string]string, error) {
 			"config":      string(data),
 			"server_name": extractDirective(string(data), "server_name"),
 			"proxy_pass":  extractDirective(string(data), "proxy_pass"),
+			// FR-B3-4：容器建站来源标记——docker.site_map 写入的 conf 带
+			// "# taoops: source=container" 首行标记，其余为 nginx 常规站点。
+			"source": siteSource(string(data)),
 		})
 	}
 	return out, nil
@@ -143,6 +146,20 @@ func extractDirective(cfg, directive string) string {
 		}
 	}
 	return ""
+}
+
+// siteSource classifies a conf by its source marker (FR-B3-4): conf files
+// written by docker.site_map carry "# taoops: source=container"; everything
+// else is a regular nginx-managed site. The marker literal is shared with
+// agent/internal/modules/docker (siteSourceMarker) — keep in sync.
+func siteSource(cfg string) string {
+	for _, line := range strings.Split(cfg, "\n") {
+		t := strings.TrimSpace(line)
+		if strings.HasPrefix(t, "# taoops: source=") {
+			return strings.TrimPrefix(t, "# taoops: source=")
+		}
+	}
+	return "nginx"
 }
 
 // Delete removes a site config after backing it up.

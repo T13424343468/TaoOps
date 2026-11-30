@@ -1846,9 +1846,11 @@ public sealed record CreateUserRequest(string? Username, string? Password, strin
 public sealed record ChangePasswordRequest(string? OldPassword, string? NewPassword);
 public sealed record NodeCmdRequest(string? Command, IReadOnlyList<string>? Args, int TimeoutMs);
 
-// ---- FR-A11 Docker 下发请求（backlog A 增加速器/仓库登录字段）----
+// ---- FR-A11 Docker 下发请求（backlog A 增加速器/仓库登录字段；FR-B3-1~4 增加网络/卷/编排/建站字段）----
 public sealed record DockerOpRequest(string? Op, string? Name, string? Ref, string? Command, int? Tail,
-    string? Addr, string? Registry, string? Username, string? Password, int TimeoutMs);
+    string? Addr, string? Registry, string? Username, string? Password, int TimeoutMs,
+    string? Driver = null, string? Subnet = null, string? Container = null, int? Port = null,
+    string? Domains = null, string? Project = null, string? File = null, string? ContentB64 = null);
 
 // ---- FR-A30 多机批量下发请求 ----
 public sealed record BatchOpRequest(string? Module, IReadOnlyList<string?>? Args, IReadOnlyList<string>? NodeIds);
@@ -2017,6 +2019,15 @@ internal static class DockerOpArgs
         if (!string.IsNullOrEmpty(req.Username)) args.Add($"username={req.Username}");
         if (!string.IsNullOrEmpty(req.Password)) args.Add($"password={req.Password}");
         if (req.Tail is int tail) args.Add($"tail={tail}");
+        // FR-B3-1~4：网络/卷/编排/建站字段。compose 文件内容走 base64（key=value 通道不携带换行）。
+        if (!string.IsNullOrEmpty(req.Driver)) args.Add($"driver={req.Driver}");
+        if (!string.IsNullOrEmpty(req.Subnet)) args.Add($"subnet={req.Subnet}");
+        if (!string.IsNullOrEmpty(req.Container)) args.Add($"container={req.Container}");
+        if (req.Port is int port) args.Add($"port={port}");
+        if (!string.IsNullOrEmpty(req.Domains)) args.Add($"domains={req.Domains}");
+        if (!string.IsNullOrEmpty(req.Project)) args.Add($"project={req.Project}");
+        if (!string.IsNullOrEmpty(req.File)) args.Add($"file={req.File}");
+        if (!string.IsNullOrEmpty(req.ContentB64)) args.Add($"content_b64={req.ContentB64}");
         return args;
     }
 }
