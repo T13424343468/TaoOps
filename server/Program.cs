@@ -982,8 +982,9 @@ app.MapPost("/api/nodes/{id}/proxy", async (string id, ProxyOpRequest req, HttpC
     }
     catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
 });
-// FR-B1-7/B9-3 进程守护端点：按操作分级鉴权（RuntimePolicy），经下发桥 runtime.guard 审计留痕；
-// 查询 ReadOnly，变更（set/delete/check）限 Operator，未知操作默认 Admin 拒绝。
+// FR-B1-7/B9-3 进程守护 + FR-B1-4 运行时项目端点：按操作分级鉴权（RuntimePolicy），经下发桥审计留痕；
+// project_* 操作走 runtime.projects 通道，其余走 runtime.guard；
+// 查询 ReadOnly，变更限 Operator，未知操作默认 Admin 拒绝。
 app.MapPost("/api/nodes/{id}/runtime", async (string id, RuntimeOpRequest req, HttpContext http, NodeCommandBridge bridge) =>
 {
     if (string.IsNullOrWhiteSpace(req.Op))
@@ -993,10 +994,11 @@ app.MapPost("/api/nodes/{id}/runtime", async (string id, RuntimeOpRequest req, H
     {
         return Results.Json(new { error = "insufficient role for runtime op" }, statusCode: 403);
     }
+    var module = (req.Op ?? "").StartsWith("project_", StringComparison.Ordinal) ? "runtime.projects" : "runtime.guard";
     var args = RuntimeOpArgs.Build(req);
     try
     {
-        var outcome = await bridge.DispatchAsync(id, "runtime.guard", args, req.TimeoutMs,
+        var outcome = await bridge.DispatchAsync(id, module, args, req.TimeoutMs,
             http.AuthUser(), roleStr,
             http.ClientIp());
         return Results.Json(new { exit_code = outcome.ExitCode, output = outcome.Output, request_id = outcome.RequestId });

@@ -37,6 +37,7 @@ import FwPage from "./pages/Fw";
 import SettingsPage from "./pages/Settings";
 import MailPage from "./pages/Mail";
 import GeoPage from "./pages/Geo";
+import RuntimePage from "./pages/Runtime";
 // FR-A29/A30：ai、nodes 两页切真（B3 收口），ModulePage 占位全部退役。
 
 const router = createHashRouter([
@@ -62,6 +63,7 @@ const router = createHashRouter([
     { path: "mail", element: <MailPage /> },
     { path: "waf", element: <WafPage /> },
     { path: "geo", element: <GeoPage /> },
+    { path: "runtime", element: <RuntimePage /> },
     { path: "fw", element: <FwPage /> },
     { path: "users", element: <UsersPage /> },
     { path: "settings", element: <SettingsPage /> },

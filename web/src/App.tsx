@@ -26,6 +26,7 @@ const NAV = [
     { key: "/apps", label: "应用部署" },
     { key: "/k8s", label: "K8s 集群" },
     { key: "/webstats", label: "网站统计" },
+    { key: "/runtime", label: "运行时" },
     { key: "/backup", label: "备份还原" },
     { key: "/migrate", label: "一键迁移" },
     { key: "/lb", label: "负载均衡" },

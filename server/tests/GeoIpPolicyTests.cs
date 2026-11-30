@@ -1,5 +1,6 @@
 using TaoOps.Server.Auth;
 using TaoOps.Server.Services;
+using Xunit;
 
 namespace TaoOps.Server.Tests;
 

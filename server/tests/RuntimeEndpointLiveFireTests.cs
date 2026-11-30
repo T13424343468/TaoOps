@@ -23,6 +23,16 @@ public class RuntimePolicyTests
     [InlineData("delete", UserRole.Operator, true)]
     [InlineData("check", UserRole.Operator, true)]
     [InlineData("check", UserRole.ReadOnly, false)]
+    // FR-B1-4 项目操作分级（runtime.projects 通道同表）
+    [InlineData("project_list", UserRole.ReadOnly, true)]
+    [InlineData("project_status", UserRole.ReadOnly, true)]
+    [InlineData("project_create", UserRole.ReadOnly, false)]
+    [InlineData("project_create", UserRole.Operator, true)]
+    [InlineData("project_start", UserRole.Operator, true)]
+    [InlineData("project_stop", UserRole.Operator, true)]
+    [InlineData("project_enable", UserRole.Operator, true)]
+    [InlineData("project_delete", UserRole.Operator, true)]
+    [InlineData("project_delete", UserRole.ReadOnly, false)]
     [InlineData("bogus_op", UserRole.Admin, true)] // 未知操作默认 Admin（默认拒绝低角色）
     [InlineData("bogus_op", UserRole.Operator, false)]
     [InlineData("bogus_op", UserRole.ReadOnly, false)]
@@ -58,7 +68,7 @@ public class RuntimePolicyTests
     public void Build_FlattensRuleFields()
     {
         var args = RuntimeOpArgs.Build(new RuntimeOpRequest("set", null, "web", "myapp",
-            "name", "/bin/sleep,300", 60, true, 30_000));
+            "name", "/bin/sleep,300", 60, true, TimeoutMs: 30_000));
         Assert.Contains("op=set", args);
         Assert.Contains("name=web", args);
         Assert.Contains("match=myapp", args);
@@ -71,9 +81,35 @@ public class RuntimePolicyTests
         Assert.Single(minimal);
         // Id 非空臂 + enabled=false 臂
         var full = RuntimeOpArgs.Build(new RuntimeOpRequest("set", "g-1", "web", "myapp",
-            "name", "/bin/sleep,300", 60, false, 30_000));
+            "name", "/bin/sleep,300", 60, false, TimeoutMs: 30_000));
         Assert.Contains("id=g-1", full);
         Assert.Contains("enabled=false", full);
+    }
+
+    [Fact]
+    public void Build_FlattensProjectFields()
+    {
+        // FR-B1-4：项目字段摊平（runtime.projects 通道契约）
+        var args = RuntimeOpArgs.Build(new RuntimeOpRequest("project_create", "web1", "官网",
+            null, null, null, null, null, "node", "node,server.js", "/srv/web", 3000, true, null));
+        Assert.Contains("op=project_create", args);
+        Assert.Contains("id=web1", args);
+        Assert.Contains("name=官网", args);
+        Assert.Contains("kind=node", args);
+        Assert.Contains("start_cmd=node,server.js", args);
+        Assert.Contains("work_dir=/srv/web", args);
+        Assert.Contains("port=3000", args);
+        Assert.Contains("autostart=true", args);
+        // enable=false 臂（project_enable 用）
+        var dis = RuntimeOpArgs.Build(new RuntimeOpRequest("project_enable", "web1",
+            null, null, null, null, null, null, null, null, null, null, null, false));
+        Assert.Contains("enable=false", dis);
+        // 项目字段缺省时不摊平（守护通道请求只带守护字段）
+        var guard = RuntimeOpArgs.Build(new RuntimeOpRequest("list", null, null, null,
+            null, null, null, null));
+        Assert.DoesNotContain(guard, a => a.StartsWith("kind=", StringComparison.Ordinal));
+        Assert.DoesNotContain(guard, a => a.StartsWith("port=", StringComparison.Ordinal));
+        Assert.DoesNotContain(guard, a => a.StartsWith("enable=", StringComparison.Ordinal));
     }
 }
 
@@ -130,6 +166,15 @@ public class RuntimeEndpointLiveFireTests
     }
 
     [Fact]
+    public async Task RuntimeProjectList_UnknownNode_Returns404()
+    {
+        // FR-B1-4：project_* 操作路由 runtime.projects 通道（桥接未知节点 404）
+        var res = await _client.PostAsJsonAsync("/api/nodes/ghost/runtime",
+            new RuntimeOpRequest("project_list", null, null, null, null, null, null, null));
+        Assert.Equal(HttpStatusCode.NotFound, res.StatusCode);
+    }
+
+    [Fact]
     public async Task Runtime_Unauthenticated_Returns401()
     {
         using var anon = _factory.CreateClient();
@@ -154,7 +199,7 @@ public class RuntimeEndpointLiveFireTests
         using var ro = _factory.CreateClient();
         ro.DefaultRequestHeaders.Authorization = new("Bearer", token);
         var res = await ro.PostAsJsonAsync("/api/nodes/n1/runtime",
-            new RuntimeOpRequest("set", null, "web", "myapp", "name", "/bin/sleep,300", 60, true, 30_000));
+            new RuntimeOpRequest("set", null, "web", "myapp", "name", "/bin/sleep,300", 60, true, TimeoutMs: 30_000));
         Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
     }
 }

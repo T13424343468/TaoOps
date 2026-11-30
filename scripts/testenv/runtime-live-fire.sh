@@ -19,6 +19,7 @@ log "[受限] 沙箱无 systemd，systemd 单元式守护不可用；进程级�
 
 export TAOOPS_RUNTIME_LIVE=1 TAOOPS_RUNTIME_LIVE_DIR="$DATA_DIR"
 cd "$SRC/agent"
+export PATH="/root/workspace/.local/go/bin:$PATH"
 log "执行 TestGuardLiveFire 全链（/proc 自证→受控拉起→kill 崩溃→再拉起新 pid→注入拒绝→状态持久）"
 go test ./internal/modules/runtime/ -run TestGuardLiveFire -v -count=1 -timeout 120s 2>&1 | tee -a "$OUT" | grep -E "PASS|FAIL|SKIP|ok " | sed 's/^/    /'
 go test ./internal/modules/runtime/ -run TestGuardLiveFire -count=1 -timeout 120s > /dev/null
