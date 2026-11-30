@@ -7,9 +7,11 @@ package term
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"os/exec"
 	"regexp"
+	"strconv"
 	"sync"
 	"time"
 
@@ -29,17 +31,28 @@ type Session struct {
 	closed    bool
 }
 
-// Manager tracks terminal sessions.
+// Manager tracks terminal sessions. Rec (FR-B7-1) is optional: nil keeps
+// the pre-recording behavior, non-nil persists every session's output as
+// an asciicast v2 recording.
 type Manager struct {
 	mu       sync.Mutex
 	sessions map[string]*Session
 	Now      func() time.Time
 	nextID   int
+	Rec      *RecordingStore
 }
 
-// NewManager returns an empty session manager.
+// NewManager returns an empty session manager (recording disabled).
 func NewManager() *Manager {
 	return &Manager{sessions: make(map[string]*Session), Now: time.Now}
+}
+
+// NewManagerWithRecording returns a session manager that records every
+// session's output (FR-B7-1).
+func NewManagerWithRecording(rec *RecordingStore) *Manager {
+	m := NewManager()
+	m.Rec = rec
+	return m
 }
 
 // Create opens a session and returns it with a reconnect token.
@@ -49,6 +62,7 @@ func (m *Manager) Create() *Session {
 
 // CreateInContainer opens a session optionally bound to a container
 // (FR-A11: op=attach_container); session routing stays unchanged.
+// With recording enabled (FR-B7-1) the session recording starts here.
 func (m *Manager) CreateInContainer(container string) *Session {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -60,6 +74,11 @@ func (m *Manager) CreateInContainer(container string) *Session {
 		Container: container,
 	}
 	m.sessions[s.ID] = s
+	if m.Rec != nil {
+		// Recording failure must not fail session creation; the session
+		// keeps working unrecorded (same degrade path as audit write errs).
+		_ = m.Rec.Start(s.ID, container)
+	}
 	return s
 }
 
@@ -81,16 +100,23 @@ func (m *Manager) Reconnect(id, token string) (*Session, error) {
 	return s, nil
 }
 
-// Close terminates a session; further reconnects fail.
+// Close terminates a session; further reconnects fail. The session
+// recording (FR-B7-1), if any, is finalized with its SHA-256 pinned.
 func (m *Manager) Close(id string) error {
 	m.mu.Lock()
-	defer m.mu.Unlock()
 	s, ok := m.sessions[id]
+	if ok {
+		s.closed = true
+		delete(m.sessions, id)
+	}
+	rec := m.Rec
+	m.mu.Unlock()
 	if !ok {
 		return fmt.Errorf("term: session %q not found", id)
 	}
-	s.closed = true
-	delete(m.sessions, id)
+	if rec != nil {
+		_ = rec.Close(id)
+	}
 	return nil
 }
 
@@ -123,6 +149,11 @@ func (m *Manager) Exec(id string, command string) (string, int, error) {
 		}
 	}
 	_ = s
+	if m.Rec != nil {
+		// FR-B7-1: persist the output block with its elapsed timestamp;
+		// a recording write failure degrades to unrecorded output.
+		_ = m.Rec.Append(id, out.String())
+	}
 	return out.String(), code, nil
 }
 
@@ -133,6 +164,45 @@ func (m *Manager) tokenOf(id string) string {
 		return s.Token
 	}
 	return ""
+}
+
+// pageArgs parses offset/length handler args. The dispatch bridge sends
+// key=value strings; direct handler tests may pass native ints.
+func pageArgs(args map[string]any) (int64, int64, error) {
+	parse := func(key string, def int64) (int64, error) {
+		v, ok := args[key]
+		if !ok || v == nil {
+			return def, nil
+		}
+		switch n := v.(type) {
+		case string:
+			if n == "" {
+				return def, nil
+			}
+			p, err := strconv.ParseInt(n, 10, 64)
+			if err != nil {
+				return 0, fmt.Errorf("term: invalid %s %q", key, n)
+			}
+			return p, nil
+		case float64:
+			return int64(n), nil
+		case int:
+			return int64(n), nil
+		case int64:
+			return n, nil
+		default:
+			return 0, fmt.Errorf("term: invalid %s type %T", key, v)
+		}
+	}
+	offset, err := parse("offset", 0)
+	if err != nil {
+		return 0, 0, err
+	}
+	length, err := parse("length", 0)
+	if err != nil {
+		return 0, 0, err
+	}
+	return offset, length, nil
 }
 
 // Handler returns the registry handler "term.manage".
@@ -171,6 +241,48 @@ func Handler(m *Manager) registry.Handler {
 				return registry.Result{ExitCode: 1, Output: out}, err
 			}
 			return registry.Result{ExitCode: code, Output: out}, nil
+		case "rec_list":
+			// FR-B7-1: recording list (read-only).
+			if m.Rec == nil {
+				return registry.Result{ExitCode: 1}, fmt.Errorf("term: recording disabled")
+			}
+			entries := m.Rec.List()
+			b, err := json.Marshal(entries)
+			if err != nil {
+				return registry.Result{ExitCode: 1}, fmt.Errorf("term: rec_list marshal: %w", err)
+			}
+			return registry.Result{ExitCode: 0, Output: string(b)}, nil
+		case "rec_read":
+			// FR-B7-1: paged replay read (read-only), base64 page like files.download.
+			if m.Rec == nil {
+				return registry.Result{ExitCode: 1}, fmt.Errorf("term: recording disabled")
+			}
+			id, _ := args["id"].(string)
+			offset, length, err := pageArgs(args)
+			if err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			data, total, sha, err := m.Rec.Read(id, offset, length)
+			if err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			return registry.Result{ExitCode: 0, Output: EncodeRecordingPage(data, total, sha)}, nil
+		case "rec_verify":
+			// FR-B7-1: recording integrity check (read-only): structure +
+			// pinned SHA-256 comparison.
+			if m.Rec == nil {
+				return registry.Result{ExitCode: 1}, fmt.Errorf("term: recording disabled")
+			}
+			id, _ := args["id"].(string)
+			ok, reason, err := m.Rec.Verify(id)
+			if err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			out := fmt.Sprintf(`{"id":%q,"ok":%t,"reason":%q}`, id, ok, reason)
+			if !ok {
+				return registry.Result{ExitCode: 1, Output: out}, nil
+			}
+			return registry.Result{ExitCode: 0, Output: out}, nil
 		}
 		return registry.Result{ExitCode: 2}, fmt.Errorf("term: unknown op %q", op)
 	}
