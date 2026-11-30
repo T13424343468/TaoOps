@@ -855,6 +855,25 @@ app.MapPost("/api/nodes/{id}/docker", async (string id, DockerOpRequest req, Htt
     }
     catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
 });
+// FR-B5-5 离线 IP 库端点：按操作分级鉴权（GeoIpPolicy），经下发桥审计留痕。
+app.MapPost("/api/nodes/{id}/geoip", async (string id, GeoIpRequest req, HttpContext http, NodeCommandBridge bridge) =>
+{
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !GeoIpPolicy.Allows(req.Op ?? "", role))
+    {
+        return Results.Json(new { error = "insufficient role for geoip op" }, statusCode: 403);
+    }
+    var args = new List<string> { $"op={req.Op}" };
+    if (!string.IsNullOrEmpty(req.Ips)) args.Add($"ips={req.Ips}");
+    if (!string.IsNullOrEmpty(req.Rules)) args.Add($"rules={req.Rules}");
+    try
+    {
+        var outcome = await bridge.DispatchAsync(id, "geoip.manage", args, 0,
+            http.AuthUser(), roleStr, http.ClientIp());
+        return Results.Json(new { exit_code = outcome.ExitCode, output = outcome.Output, request_id = outcome.RequestId });
+    }
+    catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
+});
 // FR-A12 网站统计专用端点：按操作分级鉴权（WebStatsPolicy），经下发桥审计留痕。
 app.MapPost("/api/nodes/{id}/webstats", async (string id, WebStatsOpRequest req, HttpContext http, NodeCommandBridge bridge) =>
 {

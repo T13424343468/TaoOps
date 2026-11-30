@@ -34,6 +34,7 @@ const NAV = [
   ]},
   { key: "g-sec", label: "安全", children: [
     { key: "/waf", label: "WAF 防火墙" },
+    { key: "/geo", label: "GEO 地区限制" },
     { key: "/fw", label: "主机防火墙" },
     { key: "/users", label: "用户管理" },
     { key: "/audit", label: "权限与审计" },

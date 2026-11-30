@@ -19,6 +19,7 @@ import (
 	"taoops/agent/internal/modules/files"
 	"taoops/agent/internal/modules/ftp"
 	"taoops/agent/internal/modules/fw"
+	"taoops/agent/internal/modules/geoip"
 	"taoops/agent/internal/modules/lb"
 	"taoops/agent/internal/modules/logclean"
 	"taoops/agent/internal/modules/mail"
@@ -109,6 +110,15 @@ func RegisterAll(r *registry.Registry, p Paths) (*backup.Manager, error) {
 		{"migrate", func() error { return migrate.Register(r, migrate.NewManager(backupMgr)) }},
 		{"secguard", func() error {
 			return secguard.Register(r, secguard.NewManager(secguard.FromEnv(filepath.Join(p.ConfDir, "secguard.json"))))
+		}},
+		{"geoip", func() error {
+			gm := geoip.NewManager(filepath.Join(p.ConfDir, "geoip", "rules.json"))
+			if err := gm.Load(); err != nil {
+				// FR-B5-5: corrupt rules keep builtin-only classification;
+				// the error is surfaced via geoip.manage op=rules, not fatal.
+				_ = err
+			}
+			return geoip.Register(r, gm)
 		}},
 		{"tamperguard", func() error {
 			return tamperguard.Register(r, tamperguard.NewGuard(tamperguard.ParsePaths(os.Getenv("TAOOPS_TAMPER_PATHS")), os.Getenv("TAOOPS_TAMPER_BPF_PIN"), "", 0))

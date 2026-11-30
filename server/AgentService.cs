@@ -18,6 +18,11 @@ public class AgentService : Grpc.AgentService.AgentServiceBase
         "cron.manage", "env.manage", "fw.manage", "backup.manage", "ftp.manage",
         "sec.manage", "docker.manage", "webstats.manage", "migrate.manage", "lb.manage",
         "logclean.manage", "ssl.manage", "app.deploy", "tamper.guard", "runtime.guard",
+        // FR-B9/B4/B2/B5/B7 扩展模块命令（与被控端 register.go 单一正源对齐）。
+        "apps.manage", "apps.tasks", "apps.toolbox", "runtime.projects",
+        "files.trash", "files.search", "files.share", "files.batch",
+        "sftp.manage", "mail.manage", "webserver.manage", "sshmgr.manage",
+        "s3mount.manage", "geoip.manage",
     };
     private static readonly char[] ForbiddenChars = { ';', '|', '&', '`', '$' };
 
