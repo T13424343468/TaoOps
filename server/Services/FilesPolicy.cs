@@ -18,6 +18,8 @@ public static class FilesPolicy
         "file_read" or "file_write" => UserRole.Operator,
         // FR-B4-1/B4-2 扩展：下载与回收站查看只读；回收站变更限操作员。
         "download" or "trash_list" => UserRole.ReadOnly,
+        // FR-B4-3 扩展：搜索为只读操作。
+        "search" => UserRole.ReadOnly,
         "trash_delete" or "trash_restore" or "trash_purge" or "trash_clean" => UserRole.Operator,
         _ => UserRole.Admin,
     };
@@ -36,6 +38,9 @@ public static class FilesPolicy
 
 /// <summary>FR-A25 文件编辑端点请求体。</summary>
 public sealed record FileEditRequest(string? Op, string? Path, string? Content, int TimeoutMs);
+
+/// <summary>FR-B4-3 文件搜索端点请求体。</summary>
+public sealed record FileSearchRequest(string? Root, string? Name, string? Content, string? Ext, int? LimitFiles, int TimeoutMs);
 
 /// <summary>把请求字段摊平成 key=value 参数（Agent 侧 parseKeyValues 约定）。</summary>
 internal static class FileEditArgs

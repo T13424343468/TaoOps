@@ -8,6 +8,7 @@ import { api } from "../api/client";
 // FR-B4-1：上传走 files.manage op=chunk_b64（base64 二进制安全分块）+ op=finish；
 // 下载走 /api/nodes/{id}/files/download（ReadOnly+，分页 base64）。
 // FR-B4-2：回收站走 /api/nodes/{id}/files/trash（查看只读，变更 Operator+）。
+// FR-B4-3：搜索走 /api/nodes/{id}/files/search（按名/内容，纯 Go 遍历，限流+深度上限）。
 // Agent 侧约束：编辑 ≤1MB、二进制（NUL 字节）拒绝、写前自动 .bak.<ts> 备份保留 5 份。
 interface NodeView {
   nodeId: string;
@@ -67,6 +68,23 @@ async function trashOp(nodeId: string, op: "trash_list" | "trash_delete" | "tras
   });
 }
 
+interface SearchHit {
+  path: string;
+  kind: "name" | "content";
+  line?: number;
+  preview?: string;
+}
+
+async function fileSearch(nodeId: string, root: string, name: string, content: string, ext: string): Promise<{ hits: SearchHit[]; truncated: boolean }> {
+  const r = await api<CmdOutcome>(`/api/nodes/${encodeURIComponent(nodeId)}/files/search`, {
+    method: "POST",
+    body: JSON.stringify({ root, name: name || null, content: content || null, ext: ext || null, timeoutMs: 60000 }),
+  });
+  if (r.exit_code !== 0) throw new Error(r.output);
+  const v = JSON.parse(r.output);
+  return { hits: Array.isArray(v?.hits) ? v.hits : [], truncated: !!v?.truncated };
+}
+
 function parseEntries(output: string): Entry[] {
   try {
     const v = JSON.parse(output);
@@ -105,6 +123,13 @@ export default function FilesPage() {
   const [editLoading, setEditLoading] = useState(false);
   const [trashOpen, setTrashOpen] = useState(false);
   const [trashItems, setTrashItems] = useState<TrashItem[]>([]);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchName, setSearchName] = useState("");
+  const [searchContent, setSearchContent] = useState("");
+  const [searchExt, setSearchExt] = useState("");
+  const [searchHits, setSearchHits] = useState<SearchHit[]>([]);
+  const [searchTruncated, setSearchTruncated] = useState(false);
+  const [searching, setSearching] = useState(false);
   const [uploading, setUploading] = useState(false);
   const uploadIdRef = useRef(0);
   const [msg, contextHolder] = message.useMessage();
@@ -273,6 +298,18 @@ export default function FilesPage() {
     } catch (e) { msg.error(`删除失败：${(e as Error).message}`); }
   };
 
+  const doSearch = async () => {
+    if (!searchName.trim() && !searchContent.trim()) { msg.warning("请填写名称或内容关键字"); return; }
+    setSearching(true);
+    try {
+      const { hits, truncated } = await fileSearch(nodeId, dir, searchName.trim(), searchContent.trim(), searchExt.trim());
+      setSearchHits(hits);
+      setSearchTruncated(truncated);
+      if (truncated) msg.info("结果过多，已截断（上限 500 条）");
+    } catch (e) { msg.error(`搜索失败：${(e as Error).message}`); }
+    finally { setSearching(false); }
+  };
+
   return (
     <div>
       {contextHolder}
@@ -299,6 +336,7 @@ export default function FilesPage() {
           <Button icon={<UploadOutlined />} loading={uploading}>上传</Button>
         </Upload>
         <Button icon={<DeleteOutlined />} onClick={openTrash}>回收站</Button>
+        <Button onClick={() => setSearchOpen(true)}>搜索</Button>
       </Space>
 
       <Card size="small" title={`目录：${dir}`}>
@@ -388,6 +426,35 @@ export default function FilesPage() {
                 </Space>
               ),
             },
+          ]}
+        />
+      </Drawer>
+
+      <Drawer
+        title={`搜索（根目录：${dir}）`}
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        width={720}
+      >
+        <Space.Compact style={{ width: "100%" }}>
+          <Input addonBefore="名称" value={searchName} onChange={(e) => setSearchName(e.target.value)} placeholder="文件名关键字（可空）" />
+          <Input addonBefore="内容" value={searchContent} onChange={(e) => setSearchContent(e.target.value)} placeholder="内容关键字（可空）" onPressEnter={() => void doSearch()} />
+          <Input addonBefore="类型" value={searchExt} onChange={(e) => setSearchExt(e.target.value)} placeholder="如 .log（可空）" style={{ width: 220 }} />
+          <Button type="primary" loading={searching} onClick={() => void doSearch()}>搜索</Button>
+        </Space.Compact>
+        {searchTruncated && <Alert type="warning" showIcon style={{ marginTop: 8 }} message="结果已按上限 500 条截断，可加关键字或扩展名过滤缩小范围" />}
+        <Table
+          size="small"
+          style={{ marginTop: 12 }}
+          pagination={{ pageSize: 20 }}
+          rowKey={(h) => `${h.kind}:${h.path}:${h.line ?? 0}`}
+          dataSource={searchHits}
+          locale={{ emptyText: "尚无结果，填写关键字后搜索" }}
+          columns={[
+            { title: "类型", width: 80, render: (_: unknown, h: SearchHit) => <Tag>{h.kind === "name" ? "按名" : "内容"}</Tag> },
+            { title: "路径", dataIndex: "path", ellipsis: true },
+            { title: "行号", width: 70, render: (_: unknown, h: SearchHit) => h.line ?? "—" },
+            { title: "预览", dataIndex: "preview", ellipsis: true },
           ]}
         />
       </Drawer>

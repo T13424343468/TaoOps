@@ -39,6 +39,15 @@ public class FilesPolicyTests
         Assert.Equal(expected, FilesPolicy.Allows(op, role));
     }
 
+    [Theory]
+    [InlineData("search", UserRole.ReadOnly, true)]
+    [InlineData("search", UserRole.Operator, true)]
+    [InlineData("search", UserRole.Admin, true)]
+    public void Matrix_FrB43_Search(string op, UserRole role, bool expected)
+    {
+        Assert.Equal(expected, FilesPolicy.Allows(op, role));
+    }
+
     [Fact]
     public void UnknownOp_DefaultsAdmin()
     {

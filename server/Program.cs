@@ -1714,6 +1714,36 @@ app.MapPost("/api/nodes/{id}/files/trash", async (string id, FileEditRequest req
     }
     catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
 });
+app.MapPost("/api/nodes/{id}/files/search", async (string id, FileSearchRequest req, HttpContext http, NodeCommandBridge bridge) =>
+{
+    // FR-B4-3: search via files.search handler (ReadOnly+).
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !FilesPolicy.Allows("search", role))
+    {
+        return Results.Json(new { error = "insufficient role for files search" }, statusCode: 403);
+    }
+    if (string.IsNullOrWhiteSpace(req.Name) && string.IsNullOrWhiteSpace(req.Content))
+    {
+        return Results.Json(new { error = "name or content required" }, statusCode: 400);
+    }
+    if (string.IsNullOrWhiteSpace(req.Root))
+    {
+        return Results.Json(new { error = "root required" }, statusCode: 400);
+    }
+    var args = new List<string> { "op=search", $"root={req.Root}" };
+    if (!string.IsNullOrEmpty(req.Name)) args.Add($"name={req.Name}");
+    if (!string.IsNullOrEmpty(req.Content)) args.Add($"content={req.Content}");
+    if (!string.IsNullOrEmpty(req.Ext)) args.Add($"ext={req.Ext}");
+    if (req.LimitFiles is > 0) args.Add($"limit_files={req.LimitFiles}");
+    try
+    {
+        var outcome = await bridge.DispatchAsync(id, "files.search", args, req.TimeoutMs,
+            http.AuthUser(), roleStr,
+            http.ClientIp());
+        return Results.Json(new { exit_code = outcome.ExitCode, output = outcome.Output, request_id = outcome.RequestId });
+    }
+    catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
+});
 app.MapPost("/api/nodes/{id}/cmd", async (string id, NodeCmdRequest req, HttpContext http, NodeCommandBridge bridge) =>
 {
     try
