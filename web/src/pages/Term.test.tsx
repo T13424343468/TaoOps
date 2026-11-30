@@ -65,7 +65,12 @@ function ok(output: string) {
   return Promise.resolve({ exit_code: 0, output, request_id: "r" });
 }
 
-afterEach(cleanup);
+afterEach(async () => {
+  // 先冲掉挂起的 React 调度宏任务（MessageChannel 回调），避免 jsdom
+  // 环境拆除后 window 已删才触发 performWorkUntilDeadline 的竞态崩溃。
+  await new Promise((r) => setTimeout(r, 0));
+  cleanup();
+});
 
 beforeEach(() => {
   mockApi.mockReset();

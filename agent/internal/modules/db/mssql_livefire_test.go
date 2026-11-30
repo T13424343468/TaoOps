@@ -59,9 +59,9 @@ func TestMssqlLiveFire(t *testing.T) {
 	if err := m.DropExt("sqlserver", db); err != nil {
 		t.Fatalf("live: drop db: %v", err)
 	}
-	if _, stderr, err := m.Run("sqlcmd",
-		[]string{"-Q", fmt.Sprintf("SELECT name FROM sys.databases WHERE name = N'%s'", db)}, "",
-	); err != nil || strings.Contains(stderr, db) {
+	probeArgs := append([]string{"-S", creds.server, "-U", creds.user}, creds.passwordArgs()...)
+	probeArgs = append(probeArgs, "-Q", fmt.Sprintf("SELECT name FROM sys.databases WHERE name = N'%s'", db))
+	if _, stderr, err := m.Run("sqlcmd", probeArgs, ""); err != nil || strings.Contains(stderr, db) {
 		// 查询成功且无该行即通过；sqlcmd 无行时不报错，这里仅记录
 		t.Logf("live: post-drop probe err=%v stderr=%s", err, stderr)
 	}
@@ -73,9 +73,9 @@ func TestMssqlLiveFire(t *testing.T) {
 	t.Logf("live: database %s restored from %s", db, filepath.Base(bak))
 
 	// 6. 数据一致比对：还原后行仍在
-	out, stderr, err := m.Run("sqlcmd",
-		[]string{"-Q", "SELECT v FROM [taoops_live_db].[dbo].[t1] WHERE id = 1"}, "",
-	)
+	verifyArgs := append([]string{"-S", creds.server, "-U", creds.user}, creds.passwordArgs()...)
+	verifyArgs = append(verifyArgs, "-Q", "SELECT v FROM [taoops_live_db].[dbo].[t1] WHERE id = 1")
+	out, stderr, err := m.Run("sqlcmd", verifyArgs, "")
 	if err != nil {
 		t.Fatalf("live: verify query: %v (%s)", err, stderr)
 	}
