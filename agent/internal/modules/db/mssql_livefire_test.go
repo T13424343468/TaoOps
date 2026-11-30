@@ -36,7 +36,8 @@ func TestMssqlLiveFire(t *testing.T) {
 	// 2. 建表写数（真实 sqlcmd 执行；凭据与模块同源，经包装器进容器）
 	creds := mssqlEnv()
 	seedArgs := append([]string{"-S", creds.server, "-U", creds.user}, creds.passwordArgs()...)
-	seedArgs = append(seedArgs, "-Q", "CREATE TABLE [t1](id INT PRIMARY KEY, v NVARCHAR(20)); INSERT [t1] VALUES (1, N'live-ok')")
+	// sqlcmd 默认连 master，必须显式 USE 目标库，否则表建到 master、备份库为空。
+	seedArgs = append(seedArgs, "-Q", fmt.Sprintf("USE [%s]; CREATE TABLE [t1](id INT PRIMARY KEY, v NVARCHAR(20)); INSERT [t1] VALUES (1, N'live-ok')", db))
 	if _, stderr, err := m.Run("sqlcmd", seedArgs, ""); err != nil {
 		t.Fatalf("live: seed table: %v (%s)", err, stderr)
 	}
