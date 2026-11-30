@@ -138,6 +138,28 @@ type Image struct {
 	Containers []string `json:"containers,omitempty"`
 }
 
+// flexNames tolerates the docker CLI change: `docker ps --format '{{json .}}'`
+// emitted Names as []string up to engine 27, as a plain string on newer
+// engines (28+). Both normalize to a one-element list for a single row.
+type flexNames []string
+
+func (n *flexNames) UnmarshalJSON(b []byte) error {
+	if len(b) > 0 && b[0] == '"' {
+		var s string
+		if err := json.Unmarshal(b, &s); err != nil {
+			return err
+		}
+		*n = []string{s}
+		return nil
+	}
+	var s []string
+	if err := json.Unmarshal(b, &s); err != nil {
+		return err
+	}
+	*n = s
+	return nil
+}
+
 // ListContainers returns all containers (running and stopped).
 func (m *Manager) ListContainers() ([]Container, error) {
 	out, err := m.run("ps", "-a", "--format", "{{json .}}")
@@ -152,12 +174,12 @@ func (m *Manager) ListContainers() ([]Container, error) {
 			continue
 		}
 		var row struct {
-			ID     string   `json:"ID"`
-			Names  []string `json:"Names"`
-			Image  string   `json:"Image"`
-			State  string   `json:"State"`
-			Status string   `json:"Status"`
-			Ports  string   `json:"Ports"`
+			ID     string    `json:"ID"`
+			Names  flexNames `json:"Names"`
+			Image  string    `json:"Image"`
+			State  string    `json:"State"`
+			Status string    `json:"Status"`
+			Ports  string    `json:"Ports"`
 		}
 		if jerr := json.Unmarshal([]byte(line), &row); jerr != nil {
 			return nil, fmt.Errorf("docker: parse ps row: %w", jerr)

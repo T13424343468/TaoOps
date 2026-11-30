@@ -70,6 +70,26 @@ func TestListContainers(t *testing.T) {
 	}
 }
 
+// TestListContainersStringNames locks the docker 28+ tolerance: newer engines
+// emit Names as a plain string in `docker ps --format '{{json .}}'` output.
+func TestListContainersStringNames(t *testing.T) {
+	m := &Manager{
+		Run: func(bin string, args []string, stdin string) (string, string, error) {
+			return `{"ID":"abc123","Names":"web","Image":"nginx:1.25","State":"running","Status":"Up 2 hours","Ports":"80/tcp"}`, "", nil
+		},
+		Socket:    DefaultSocket,
+		AuditPath: filepath.Join(t.TempDir(), "audit.jsonl"),
+		Now:       func() time.Time { return time.Unix(1700000000, 0) },
+	}
+	list, err := m.ListContainers()
+	if err != nil || len(list) != 1 {
+		t.Fatalf("ListContainers: %v %v", list, err)
+	}
+	if list[0].Names == nil || len(list[0].Names) != 1 || list[0].Names[0] != "web" {
+		t.Fatalf("string Names not normalized: %+v", list[0])
+	}
+}
+
 func TestContainerActionValidation(t *testing.T) {
 	m, _ := newMgr(t, false)
 	if err := m.ContainerAction("start", ""); err == nil {

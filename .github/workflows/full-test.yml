@@ -18,10 +18,10 @@ jobs:
       - name: 检出代码
         uses: actions/checkout@v4
 
-      - name: 安装 Node 20
+      - name: 安装 Node 22（与本地开发对齐；Node 20 下 undici 解压拦截器与 vitest forks 池不兼容）
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
           cache-dependency-path: web/package-lock.json
 
@@ -130,7 +130,7 @@ jobs:
           exec docker exec -i taoops-mssql /opt/mssql-tools18/bin/sqlcmd -C "$@"
           EOF
           sudo chmod +x /usr/local/bin/sqlcmd
-          sqlcmd -Q "SELECT 1" && echo "wrapper OK"
+          sqlcmd -S localhost -U sa -P "$SA_PWD" -Q "SELECT 1" && echo "wrapper OK"
 
       - name: SQL Server 实弹全链（建库→写数→备份→删库→还原→数据比对→清理）
         working-directory: agent
