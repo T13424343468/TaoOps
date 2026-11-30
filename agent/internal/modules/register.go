@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 
 	"taoops/agent/internal/modules/appdeploy"
 	"taoops/agent/internal/modules/apps"
@@ -83,7 +84,17 @@ func RegisterAll(r *registry.Registry, p Paths) (*backup.Manager, error) {
 		{"files.search", func() error { return files.RegisterSearch(r) }},
 		{"files.share", func() error { return files.RegisterShare(r, files.NewShareManager(filepath.Join(p.DataDir, "shares.json"))) }},
 		{"files.batch", func() error { return files.RegisterBatch(r, files.NewBatchQueue()) }},
-		{"term", func() error { return term.Register(r, term.NewManager()) }},
+		{"term", func() error {
+			// FR-B7-1: session recordings (asciicast v2), path & retention configurable.
+			rec, err := term.NewRecordingStore(
+				envOrPath("TAOOPS_TERM_REC_DIR", filepath.Join(p.DataDir, "term-recordings")),
+				envIntOr("TAOOPS_TERM_REC_RETENTION_DAYS", 30),
+			)
+			if err != nil {
+				return err
+			}
+			return term.Register(r, term.NewManagerWithRecording(rec))
+		}},
 		{"cron", func() error {
 			return cron.Register(r, cron.NewManager(p.LogDir, filepath.Join(p.DataDir, "cron-scripts")))
 		}},
@@ -158,3 +169,23 @@ func loadOrCreateKey(dataDir string) []byte {
 }
 
 func randRead(b []byte) (int, error) { return rand.Read(b) }
+
+// envOrPath returns the env value or def when unset/empty (FR-B7-1
+// recording dir override).
+func envOrPath(key, def string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return def
+}
+
+// envIntOr returns the env value parsed as int or def when unset/empty
+// or malformed (FR-B7-1 retention days override).
+func envIntOr(key string, def int) int {
+	if v := os.Getenv(key); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			return n
+		}
+	}
+	return def
+}

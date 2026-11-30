@@ -49,14 +49,17 @@ func NewManager(backupDir string) *Manager {
 }
 
 func checkEngine(engine string) error {
-	if engine != "mysql" && engine != "postgresql" {
-		return fmt.Errorf("db: unsupported engine %q", engine)
+	if engine == "mysql" || engine == "postgresql" || extEngines[engine] {
+		return nil
 	}
-	return nil
+	return fmt.Errorf("db: unsupported engine %q", engine)
 }
 
 // Create creates a database of the given engine.
 func (m *Manager) Create(engine, name string) error {
+	if extEngines[engine] {
+		return m.CreateExt(engine, name)
+	}
 	if err := checkEngine(engine); err != nil {
 		return err
 	}
@@ -80,6 +83,9 @@ func (m *Manager) Create(engine, name string) error {
 
 // Drop removes a database.
 func (m *Manager) Drop(engine, name string) error {
+	if extEngines[engine] {
+		return m.DropExt(engine, name)
+	}
 	if err := checkEngine(engine); err != nil {
 		return err
 	}
@@ -101,6 +107,9 @@ func (m *Manager) Drop(engine, name string) error {
 // Backup dumps a database into BackupDir with a timestamped name and
 // returns the file path.
 func (m *Manager) Backup(engine, name string) (string, error) {
+	if extEngines[engine] {
+		return m.BackupExt(engine, name)
+	}
 	if err := checkEngine(engine); err != nil {
 		return "", err
 	}
@@ -131,6 +140,9 @@ func (m *Manager) Backup(engine, name string) (string, error) {
 
 // Restore loads a dump file back into a database via the engine CLI.
 func (m *Manager) Restore(engine, name, dumpPath string) error {
+	if extEngines[engine] {
+		return m.RestoreExt(engine, name, dumpPath)
+	}
 	if err := checkEngine(engine); err != nil {
 		return err
 	}
@@ -162,7 +174,19 @@ func (m *Manager) ListBackups(engine string) ([]string, error) {
 	prefix := engine + "-"
 	var out []string
 	for _, e := range entries {
-		if strings.HasPrefix(e.Name(), prefix) && strings.HasSuffix(e.Name(), ".sql") {
+		if !strings.HasPrefix(e.Name(), prefix) {
+			continue
+		}
+		switch {
+		case strings.HasSuffix(e.Name(), ".sql"):
+			out = append(out, e.Name())
+		case engine == "redis" && strings.HasSuffix(e.Name(), ".rdb"):
+			out = append(out, e.Name())
+		case engine == "mongodb" && strings.HasSuffix(e.Name(), ".archive"):
+			out = append(out, e.Name())
+		case engine == "sqlserver" && strings.HasSuffix(e.Name(), ".bak"):
+			out = append(out, e.Name())
+		case engine == "sqlite" && strings.HasSuffix(e.Name(), ".db"):
 			out = append(out, e.Name())
 		}
 	}
@@ -332,6 +356,71 @@ func Handler(m *Manager) registry.Handler {
 				return registry.Result{ExitCode: 1}, err
 			}
 			return registry.Result{ExitCode: 0, Output: out}, nil
+		// FR-B2-1 SQLite integrity check.
+		case "sqlite_check":
+			res, err := m.SQLiteCheck(name)
+			if err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			return registry.Result{ExitCode: 0, Output: res}, nil
+		// FR-B2-2 binlog incremental backup ops.
+		case "binlog_status":
+			on, raw, err := m.BinlogStatus()
+			if err != nil {
+				return registry.Result{ExitCode: 1, Output: raw}, err
+			}
+			return registry.Result{ExitCode: 0, Output: map[bool]string{true: "ON", false: "OFF"}[on]}, nil
+		case "binlog_backup":
+			files, err := m.BinlogBackup()
+			if err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			out, _ := json.Marshal(files)
+			return registry.Result{ExitCode: 0, Output: string(out), Data: map[string]any{"files": files}}, nil
+		case "binlog_restore":
+			stop, _ := args["stop_datetime"].(string)
+			// 下发桥以 key=value 字符串传参：files 为逗号分隔清单。
+			var files []string
+			if raw, ok := args["files"].(string); ok && raw != "" {
+				for _, f := range strings.Split(raw, ",") {
+					if f = strings.TrimSpace(f); f != "" {
+						files = append(files, f)
+					}
+				}
+			}
+			if err := m.BinlogRestore(stop, files); err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			return registry.Result{ExitCode: 0, Output: "binlog restored"}, nil
+		// FR-B2-3 quota ops.
+		case "quota_set":
+			// 下发桥以 key=value 字符串传参：limits 为 "db:bytes,db2:bytes2"。
+			limits := map[string]int64{}
+			if raw, ok := args["limits"].(string); ok && raw != "" {
+				for _, pair := range strings.Split(raw, ",") {
+					kv := strings.SplitN(strings.TrimSpace(pair), ":", 2)
+					if len(kv) != 2 {
+						continue
+					}
+					var n int64
+					if _, err := fmt.Sscanf(strings.TrimSpace(kv[1]), "%d", &n); err == nil {
+						limits[strings.TrimSpace(kv[0])] = n
+					}
+				}
+			}
+			action, _ := args["action"].(string)
+			if err := m.QuotaSet(QuotaConfig{Limits: limits, Action: action}); err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			return registry.Result{ExitCode: 0, Output: "quota saved"}, nil
+		case "quota_check":
+			eng, _ := args["quota_engine"].(string)
+			usages, paused, err := m.QuotaCheck(eng)
+			if err != nil {
+				return registry.Result{ExitCode: 1}, err
+			}
+			out, _ := json.Marshal(map[string]any{"usage": usages, "paused": paused})
+			return registry.Result{ExitCode: 0, Output: string(out), Data: map[string]any{"usage": usages, "paused": paused}}, nil
 		}
 		return registry.Result{ExitCode: 2}, fmt.Errorf("db: unknown op %q", op)
 	}

@@ -269,7 +269,11 @@ export default function Db() {
               onChange={setEngine}
               options={[
                 { value: "mysql", label: "MySQL" },
-                { value: "postgres", label: "PostgreSQL" },
+                { value: "postgresql", label: "PostgreSQL" },
+                { value: "redis", label: "Redis" },
+                { value: "mongodb", label: "MongoDB" },
+                { value: "sqlserver", label: "SQL Server" },
+                { value: "sqlite", label: "SQLite" },
               ]}
             />
             <Button onClick={refresh}>刷新</Button>
@@ -319,6 +323,63 @@ export default function Db() {
           提示：还原前请在上方"库名"输入框填写目标库名；对已有库可点"备份"生成快照。
         </Typography.Text>
       </Card>
+      {engine === "sqlite" && (
+        <Card title="SQLite 完整性检查">
+          <Popconfirm title="对填写的库文件执行 PRAGMA integrity_check？">
+            <Button onClick={async () => {
+              const name = form.getFieldValue("name") as string | undefined;
+              if (!name) { message.error("请先填写库名"); return; }
+              await runOp("sqlite_check", { name }, "完整性检查");
+            }}>检查完整性</Button>
+          </Popconfirm>
+        </Card>
+      )}
+      {engine === "mysql" && (
+        <Card title="增量备份（binlog）">
+          <Space>
+            <Button onClick={async () => {
+              try {
+                const res = await dbOp(nodeId, { op: "binlog_status" });
+                message.info(res.output === "ON" ? "二进制日志已开启" : "二进制日志未开启，需先在 my.cnf 配置 log_bin 并重启");
+              } catch { message.error("查询失败"); }
+            }}>查询状态</Button>
+            <Popconfirm title="刷新并备份全部二进制日志文件？">
+              <Button onClick={async () => {
+                try {
+                  const res = await dbOp(nodeId, { op: "binlog_backup" });
+                  if (res.exit_code !== 0) { message.error(`备份失败：${res.output}`); return; }
+                  message.success("增量备份完成");
+                } catch (e) { message.error(`备份失败：${e instanceof Error ? e.message : "未知错误"}`); }
+              }}>立即备份</Button>
+            </Popconfirm>
+          </Space>
+        </Card>
+      )}
+      {(engine === "mysql" || engine === "postgresql") && (
+        <Card title="数据库配额">
+          <Form.Item name="quotaLimits" label="限额（库名:字节，逗号分隔）">
+            <Input placeholder="如 shop:1073741824,logs:536870912" style={{ minWidth: 320 }} />
+          </Form.Item>
+          <Space>
+            <Button onClick={async () => {
+              const limits = form.getFieldValue("quotaLimits") as string | undefined;
+              if (!limits) { message.error("请先填写限额"); return; }
+              try {
+                const res = await dbOp(nodeId, { op: "quota_set", limits, action: "notify" });
+                if (res.exit_code !== 0) { message.error(`保存失败：${res.output}`); return; }
+                message.success("配额已保存（动作：通知）");
+              } catch (e) { message.error(`保存失败：${e instanceof Error ? e.message : "未知错误"}`); }
+            }}>保存限额</Button>
+            <Button onClick={async () => {
+              try {
+                const res = await dbOp(nodeId, { op: "quota_check", quota_engine: engine });
+                if (res.exit_code !== 0) { message.error(`查询失败：${res.output}`); return; }
+                message.info(`用量：${res.output}`);
+              } catch (e) { message.error(`查询失败：${e instanceof Error ? e.message : "未知错误"}`); }
+            }}>查询用量</Button>
+          </Space>
+        </Card>
+      )}
     </Space>
   );
 }

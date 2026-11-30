@@ -69,6 +69,12 @@ type Manager struct {
 	// DOCKER_CONFIG env or ~/.docker/config.json). Tests override both.
 	DaemonJSON   string
 	DockerConfig string
+	// FR-B3-3/B3-4: managed compose directory and the shared site conf
+	// directory (same dir the site module serves). Empty falls back to
+	// TAOOPS_DATA_DIR / TAOOPS_CONF_DIR, then the production defaults —
+	// see composeDir()/siteConfDir() in extension.go. Tests override both.
+	ComposeDir  string
+	SiteConfDir string
 	mu           sync.Mutex
 	Now          func() time.Time
 }
@@ -693,6 +699,10 @@ func Handler(m *Manager) registry.Handler {
 				return registry.Result{ExitCode: 1}, err
 			}
 			return registry.Result{ExitCode: 0, Output: "logout ok"}, nil
+		}
+		// FR-B3-1~4：网络/卷/编排/建站扩展操作（extension.go）；未命中回落 unknown op。
+		if res, err, ok := m.extOp(args); ok {
+			return res, err
 		}
 		return registry.Result{ExitCode: 2}, fmt.Errorf("docker: unknown op %q", op)
 	}

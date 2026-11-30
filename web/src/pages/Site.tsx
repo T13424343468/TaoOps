@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Button, Card, Drawer, Form, Input, InputNumber, Popconfirm, Select, Space, Table, Typography, message } from "antd";
+import { Button, Card, Drawer, Form, Input, InputNumber, Popconfirm, Select, Space, Table, Tag, Typography, message } from "antd";
 import { api } from "../api/client";
 
 // 网站页（真连 POST /api/nodes/{id}/site，backlog B2 切真）。
@@ -22,6 +22,8 @@ interface SiteRow {
   config: string;
   server_name: string;
   proxy_pass: string;
+  // FR-B3-4：站点来源——docker.site_map 写入的容器站点标记为 container。
+  source?: string;
 }
 
 // FR-B1-1/B1-2 Web 服务器与 PHP 多版本（webserver.manage 通道）。
@@ -213,6 +215,13 @@ export default function Site() {
             { title: "站点名", dataIndex: "name" },
             { title: "域名", dataIndex: "server_name", ellipsis: true },
             { title: "反代目标", dataIndex: "proxy_pass", ellipsis: true },
+            {
+              // FR-B3-4：来源标记——容器站点与 nginx 站点同一列表、同一真相。
+              title: "来源",
+              width: 90,
+              render: (_, row: SiteRow) =>
+                row.source === "container" ? <Tag color="blue">容器</Tag> : <Tag>Nginx</Tag>,
+            },
             {
               title: "操作",
               render: (_, row) => (

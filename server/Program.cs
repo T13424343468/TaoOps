@@ -1791,6 +1791,80 @@ app.MapPost("/api/nodes/{id}/files/batch", async (string id, FileShareBatchReque
     }
     catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
 });
+// ---- FR-B7-1 终端录像审计 API（回放只读：GET 口径让 ReadOnly 角色可达，
+// A12 中间件只拦写方法；录像文件哈希经既有审计哈希链落账，不另起第二套）----
+app.MapGet("/api/nodes/{id}/term/recordings", async (string id, HttpContext http, NodeCommandBridge bridge) =>
+{
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !TermPolicy.Allows("rec_list", role))
+    {
+        return Results.Json(new { error = "insufficient role for term recordings" }, statusCode: 403);
+    }
+    try
+    {
+        var outcome = await bridge.DispatchAsync(id, "term.manage", new List<string> { "op=rec_list" }, 0,
+            http.AuthUser(), roleStr, http.ClientIp());
+        return Results.Json(new { exit_code = outcome.ExitCode, output = outcome.Output, request_id = outcome.RequestId });
+    }
+    catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
+});
+app.MapGet("/api/nodes/{id}/term/recordings/{recId}/replay", async (string id, string recId, HttpContext http, NodeCommandBridge bridge, AuditStore audit) =>
+{
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !TermPolicy.Allows("rec_read", role))
+    {
+        return Results.Json(new { error = "insufficient role for term recording replay" }, statusCode: 403);
+    }
+    var offset = long.TryParse(http.Request.Query["offset"], out var o) ? o : 0;
+    var length = int.TryParse(http.Request.Query["length"], out var l) ? l : 0;
+    var args = new List<string> { "op=rec_read", $"id={recId}", $"offset={offset}", $"length={length}" };
+    try
+    {
+        var outcome = await bridge.DispatchAsync(id, "term.manage", args, 0,
+            http.AuthUser(), roleStr, http.ClientIp());
+        // 录像文件哈希进既有审计哈希链（FR-B7-1）：回放取到的内容以
+        // sha256 落账，篡改任一历史条目即断链可检出。
+        audit.Append(new AuditEvent
+        {
+            Ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            User = http.AuthUser(),
+            Role = roleStr,
+            Action = "term.recording.replay",
+            Target = $"/api/nodes/{id}/term/recordings/{recId}",
+            Ip = http.ClientIp(),
+            Result = outcome.ExitCode == 0 ? $"sha256={ExtractRecordingSha256(outcome.Output) ?? "unknown"}" : outcome.ExitCode.ToString(),
+        });
+        return Results.Json(new { exit_code = outcome.ExitCode, output = outcome.Output, request_id = outcome.RequestId });
+    }
+    catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
+});
+app.MapGet("/api/nodes/{id}/term/recordings/{recId}/verify", async (string id, string recId, HttpContext http, NodeCommandBridge bridge, AuditStore audit) =>
+{
+    var roleStr = http.AuthRole();
+    if (!Enum.TryParse<UserRole>(roleStr, out var role) || !TermPolicy.Allows("rec_verify", role))
+    {
+        return Results.Json(new { error = "insufficient role for term recording verify" }, statusCode: 403);
+    }
+    var args = new List<string> { "op=rec_verify", $"id={recId}" };
+    try
+    {
+        var outcome = await bridge.DispatchAsync(id, "term.manage", args, 0,
+            http.AuthUser(), roleStr, http.ClientIp());
+        // 校验结论（含录像哈希）同样进既有审计哈希链。
+        audit.Append(new AuditEvent
+        {
+            Ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            User = http.AuthUser(),
+            Role = roleStr,
+            Action = "term.recording.verify",
+            Target = $"/api/nodes/{id}/term/recordings/{recId}",
+            Ip = http.ClientIp(),
+            Result = outcome.ExitCode == 0 ? $"ok=true;sha256={ExtractRecordingSha256(outcome.Output) ?? "unknown"}" : $"ok=false;{outcome.Output}",
+        });
+        return Results.Json(new { exit_code = outcome.ExitCode, output = outcome.Output, request_id = outcome.RequestId });
+    }
+    catch (BridgeException ex) { return Results.Json(new { error = ex.Message }, statusCode: ex.StatusCode); }
+});
 app.MapPost("/api/nodes/{id}/cmd", async (string id, NodeCmdRequest req, HttpContext http, NodeCommandBridge bridge) =>
 {
     try
@@ -1808,6 +1882,24 @@ app.Run();
 // ---- 传输装配（可测化：Kestrel TLS/h2c 配置抽出，集成测试直测三分支）----
 public partial class Program
 {
+    /// <summary>
+    /// FR-B7-1：从 rec_read/rec_verify 的桥输出 JSON 中提取录像文件 sha256；
+    /// 输出非预期形状（如 Agent 端错误文本）返回 null，由调用方落 "unknown"。
+    /// </summary>
+    internal static string? ExtractRecordingSha256(string output)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(output);
+            return doc.RootElement.TryGetProperty("sha256", out var sha) &&
+                   sha.ValueKind == JsonValueKind.String ? sha.GetString() : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>
     /// 传输模式装配（契约 §1）：默认 TLS（自签证书落数据目录，重启复用）；
     /// TAOOPS_INSECURE=1 走明文 h2c（仅本地回环测试）；insecure + ASPNETCORE_URLS
@@ -1846,9 +1938,11 @@ public sealed record CreateUserRequest(string? Username, string? Password, strin
 public sealed record ChangePasswordRequest(string? OldPassword, string? NewPassword);
 public sealed record NodeCmdRequest(string? Command, IReadOnlyList<string>? Args, int TimeoutMs);
 
-// ---- FR-A11 Docker 下发请求（backlog A 增加速器/仓库登录字段）----
+// ---- FR-A11 Docker 下发请求（backlog A 增加速器/仓库登录字段；FR-B3-1~4 增加网络/卷/编排/建站字段）----
 public sealed record DockerOpRequest(string? Op, string? Name, string? Ref, string? Command, int? Tail,
-    string? Addr, string? Registry, string? Username, string? Password, int TimeoutMs);
+    string? Addr, string? Registry, string? Username, string? Password, int TimeoutMs,
+    string? Driver = null, string? Subnet = null, string? Container = null, int? Port = null,
+    string? Domains = null, string? Project = null, string? File = null, string? ContentB64 = null);
 
 // ---- FR-A30 多机批量下发请求 ----
 public sealed record BatchOpRequest(string? Module, IReadOnlyList<string?>? Args, IReadOnlyList<string>? NodeIds);
@@ -2017,6 +2111,15 @@ internal static class DockerOpArgs
         if (!string.IsNullOrEmpty(req.Username)) args.Add($"username={req.Username}");
         if (!string.IsNullOrEmpty(req.Password)) args.Add($"password={req.Password}");
         if (req.Tail is int tail) args.Add($"tail={tail}");
+        // FR-B3-1~4：网络/卷/编排/建站字段。compose 文件内容走 base64（key=value 通道不携带换行）。
+        if (!string.IsNullOrEmpty(req.Driver)) args.Add($"driver={req.Driver}");
+        if (!string.IsNullOrEmpty(req.Subnet)) args.Add($"subnet={req.Subnet}");
+        if (!string.IsNullOrEmpty(req.Container)) args.Add($"container={req.Container}");
+        if (req.Port is int port) args.Add($"port={port}");
+        if (!string.IsNullOrEmpty(req.Domains)) args.Add($"domains={req.Domains}");
+        if (!string.IsNullOrEmpty(req.Project)) args.Add($"project={req.Project}");
+        if (!string.IsNullOrEmpty(req.File)) args.Add($"file={req.File}");
+        if (!string.IsNullOrEmpty(req.ContentB64)) args.Add($"content_b64={req.ContentB64}");
         return args;
     }
 }
