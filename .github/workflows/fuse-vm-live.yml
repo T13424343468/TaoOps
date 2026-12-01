@@ -57,8 +57,8 @@ jobs:
           $SSH sudo apt-get update -qq
           $SSH sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq fuse3 bindfs
           $SSH ls -l /dev/fuse
-          $SSH mkdir -p ~/src ~/mnt
-          $SSH bindfs ~/src ~/mnt
+          $SSH 'mkdir -p ~/src ~/mnt'
+          $SSH 'bindfs ~/src ~/mnt'
           echo 'echo hello-fuse > ~/mnt/t.txt && grep -q hello-fuse ~/src/t.txt && echo FUSE-BINDFS-OK' | $SSH bash
           $SSH mount | grep fuse
 
@@ -129,10 +129,14 @@ jobs:
           $SSH /tmp/s3mount-probe /tmp/probe-data testbucket /home/taoops/bucketmnt http://127.0.0.1:8333 taoops taoops
           echo 'ls -la ~/bucketmnt; mount | grep s3fs' | $SSH bash || true
 
+      - name: 整理证据权限
+        if: always()
+        run: sudo cp /tmp/serial.log /tmp/fuse-vm-serial.log && sudo chmod 644 /tmp/fuse-vm-serial.log
+
       - name: 上传证据
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: fuse-vm-evidence
-          path: /tmp/serial.log
+          path: /tmp/fuse-vm-serial.log
           if-no-files-found: ignore
