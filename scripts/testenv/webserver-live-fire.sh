@@ -39,12 +39,12 @@ import (
 func main() {
 	dir := os.Args[1]
 	m := webserver.NewManager(dir+"/php", dir+"/conf/webserver.conf", dir+"/backup")
-	// 1) 配置写入
-	if _, err := m.ConfigSet("worker_processes = 4"); err != nil {
+	// 1) 配置写入（合法 nginx main 级指令；runner 装有真实 nginx，走 nginx -t 校验）
+	if _, err := m.ConfigSet("worker_processes 4;"); err != nil {
 		panic(err)
 	}
 	// 2) 替换留备份
-	backup, err := m.ConfigSet("worker_processes = 8")
+	backup, err := m.ConfigSet("worker_processes 8;")
 	if err != nil || backup == "" {
 		panic("backup missing")
 	}
@@ -55,7 +55,7 @@ func main() {
 	}
 	m.Validate = nil
 	block, _ := m.ConfigGet()
-	if block != "worker_processes = 8" {
+	if block != "worker_processes 8;" {
 		panic("rollback mismatch: " + block)
 	}
 	// 4) PHP 符号链接切换
