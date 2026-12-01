@@ -320,7 +320,9 @@ func (m *Manager) defaultValidate(content string) error {
 		if err := tmp.Close(); err != nil {
 			return err
 		}
-		if _, stderr, err := m.Run("nginx", []string{"-t", "-c", tmpPath}, ""); err != nil {
+		// 非 root 环境（云真机 runner）下 nginx -t 会尝试打开默认 pid/error_log
+		// 路径报 Permission denied：用 -g 覆盖到临时目录，只保留语法校验语义。
+		if _, stderr, err := m.Run("nginx", []string{"-t", "-c", tmpPath, "-g", "pid /tmp/taoops-nginx-test.pid; error_log /tmp/taoops-nginx-test-error.log;"}, ""); err != nil {
 			return fmt.Errorf("%s", stderr)
 		}
 		return nil

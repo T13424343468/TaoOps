@@ -54,12 +54,12 @@ done
 # 5. 等全部注册上线
 for i in $(seq 1 60); do
   COUNT=$(curl -sk "https://127.0.0.1:$PORT/api/nodes" -H "Authorization: Bearer $TOKEN" \
-    | grep -o '"commandConnected":true' | wc -l)
+    | grep -o '"commandConnected":true' | wc -l || true)
   [ "$COUNT" -ge "$N" ] && break
   sleep 2
 done
 COUNT=$(curl -sk "https://127.0.0.1:$PORT/api/nodes" -H "Authorization: Bearer $TOKEN" \
-  | grep -o '"commandConnected":true' | wc -l)
+  | grep -o '"commandConnected":true' | wc -l || true)
 echo "[$(date '+%F %T')] 在线节点：$COUNT/$N"
 [ "$COUNT" -ge "$N" ] || { echo "FATAL: only $COUNT/$N online"; tail -5 "$LIVE/agent1.log"; exit 1; }
 
