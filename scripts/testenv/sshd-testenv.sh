@@ -62,6 +62,9 @@ start() {
   else
     echo "sshd test target died after start"; tail -10 "$LOG"; return 1
   fi
+  # root 起靶后 pid/log 文件为 root 属主（-E 日志 0600），交还给调用用户，
+  # 否则 sshmgr 实弹读审计日志报 permission denied（2026-12-01 云真机实跑暴露）。
+  $SUDO chown "$(id -u):$(id -g)" "$LOG" "$DIR/sshd.pid" 2>/dev/null || true
 }
 
 stop() {
@@ -76,6 +79,7 @@ reload() { # 按当前配置文件重启（live-fire 改端口后调用）
   $SUDO "$BIN" -f "$CFG" -E "$LOG"
   sleep 1
   $SUDO kill -0 "$(cat "$DIR/sshd.pid" 2>/dev/null)" 2>/dev/null && echo "reloaded on port $(grep -m1 '^Port ' "$CFG" | awk '{print $2}')"
+  $SUDO chown "$(id -u):$(id -g)" "$LOG" "$DIR/sshd.pid" 2>/dev/null || true
 }
 
 case "${1:-}" in
