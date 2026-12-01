@@ -5,5 +5,30 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: echo
-        run: echo alive
+      - name: runner specs & nested virt
+        run: |
+          echo "CPU: $(nproc) vCPU"
+          free -g | head -2
+          df -h / | tail -1
+          if [ -e /dev/kvm ]; then echo "KVM: available (nested virtualization OK, VM path viable)"; ls -l /dev/kvm; else echo "KVM: NOT available"; fi
+
+      - name: install real services (no VM needed)
+        run: |
+          set -e
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nginx mysql-server
+          sudo systemctl start nginx mysql
+          sleep 2
+
+      - name: verify nginx real
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1/)
+          echo "nginx real: HTTP $code"
+          test "$code" = "200"
+
+      - name: verify mysql real
+        run: |
+          sudo mysql -e "CREATE DATABASE IF NOT EXISTS probe1201; USE probe1201; CREATE TABLE t(id INT); INSERT INTO t VALUES(42);"
+          result=$(sudo mysql -N -e "SELECT id FROM probe1201.t;")
+          echo "mysql real: SELECT returned $result"
+          test "$result" = "42"
