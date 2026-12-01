@@ -300,12 +300,27 @@ func (m *Manager) ConfigSet(content string) (string, error) {
 
 // defaultValidate prefers nginx -t when the binary is available; otherwise
 // falls back to structural checks (balanced braces, no stray markers).
+// 校验候选配置写到同目录临时文件（nginx -t 需要文件真实存在；候选尚未落盘，
+// 直接 -c 指向目标路径会报 No such file or directory——云真机实弹抓出）。
 func (m *Manager) defaultValidate(content string) error {
 	if stdout, _, err := m.Run("which", []string{"nginx"}, ""); err == nil && strings.TrimSpace(stdout) != "" {
 		if err := os.MkdirAll(filepath.Dir(m.ConfPath), 0o755); err != nil {
 			return err
 		}
-		if _, stderr, err := m.Run("nginx", []string{"-t", "-c", m.ConfPath}, ""); err != nil {
+		tmp, err := os.CreateTemp(filepath.Dir(m.ConfPath), "webserver-validate-*.conf")
+		if err != nil {
+			return err
+		}
+		tmpPath := tmp.Name()
+		defer os.Remove(tmpPath)
+		if _, err := tmp.WriteString(content); err != nil {
+			tmp.Close()
+			return err
+		}
+		if err := tmp.Close(); err != nil {
+			return err
+		}
+		if _, stderr, err := m.Run("nginx", []string{"-t", "-c", tmpPath}, ""); err != nil {
 			return fmt.Errorf("%s", stderr)
 		}
 		return nil
