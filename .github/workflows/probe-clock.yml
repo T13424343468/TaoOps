@@ -57,27 +57,34 @@ jobs:
           # 2) T0 记账 + 起一个前台观察进程（模拟产品常驻进程，不重启）
           $SSH 'date +%F-%T > /tmp/t0.txt; cat /tmp/t0.txt'
           $SSH 'nohup bash -c "for i in \$(seq 1 60); do date +%F-%T >> /tmp/clock.log; sleep 2; done" > /dev/null 2>&1 &'
-          # 3) 跨日日报模拟：当天没报就写一份（B8-2 逻辑原型）
-          $SSH 'cat > /tmp/daily-report.sh <<SH
+          # 3) 本地生成脚本（引号定界不展开），经 stdin 写入 VM
+          cat > /tmp/daily-report.sh <<'EOF'
           #!/bin/bash
           TODAY=$(date +%F)
           LAST=$(cat /tmp/last-report 2>/dev/null || echo none)
-          if [ "$TODAY" != "$LAST" ]; then echo "report-$TODAY" > /tmp/reports/$TODAY.txt; echo "$TODAY" > /tmp/last-report; echo "REPORTED $TODAY"; else echo "ALREADY $TODAY"; fi
-          SH
-          chmod +x /tmp/daily-report.sh; mkdir -p /tmp/reports'
-          $SSH '/tmp/daily-report.sh'
-          $SSH 'ls /tmp/reports'
-          # 4) 90 天保留模拟：造 3 条带日期的记录（1 天前 / 40 天前 / 120 天前），清理脚本删 90 天前的（B8-1 逻辑原型）
-          $SSH 'mkdir -p /tmp/records; for d in 1 40 120; do mkdir -p /tmp/records/$(date -d "-$d days" +%F); done; ls /tmp/records'
-          $SSH 'cat > /tmp/retention.sh <<SH
+          mkdir -p /tmp/reports
+          if [ "$TODAY" != "$LAST" ]; then
+            echo "report-$TODAY" > /tmp/reports/$TODAY.txt
+            echo "$TODAY" > /tmp/last-report
+            echo "REPORTED $TODAY"
+          else
+            echo "ALREADY $TODAY"
+          fi
+          EOF
+          cat > /tmp/retention.sh <<'EOF'
           #!/bin/bash
           CUT=$(date -d "-90 days" +%F)
+          echo "cutoff=$CUT"
           for d in /tmp/records/*/; do
-            [ "${d%/}" \< "$CUT" ] || continue
-            rm -rf "${d%/}"; echo "PURGED ${d%/}"
+            b=$(basename "$d")
+            if [[ "$b" < "$CUT" ]]; then rm -rf "$d"; echo "PURGED $b"; fi
           done
-          SH
-          chmod +x /tmp/retention.sh'
+          EOF
+          $SSH 'cat > /tmp/daily-report.sh && chmod +x /tmp/daily-report.sh' < /tmp/daily-report.sh
+          $SSH 'cat > /tmp/retention.sh && chmod +x /tmp/retention.sh' < /tmp/retention.sh
+          # 4) T0 当天：日报一份 + 造 3 条历史记录（1/40/120 天前）
+          $SSH '/tmp/daily-report.sh && ls /tmp/reports'
+          $SSH 'mkdir -p /tmp/records; for d in 1 40 120; do mkdir -p /tmp/records/$(date -d "-$d days" +%F); done; ls /tmp/records'
           # 5) 时钟跳变 +91 天（内核时钟整体前移，所有进程立即感知）
           echo "--- shifting clock +91 days ---"
           $SSH 'sudo date -s "+91 days" && date +%F-%T'
@@ -85,17 +92,18 @@ jobs:
           # 6) 断言 A：不重启的常驻进程观察到新时钟
           $SSH 'head -2 /tmp/clock.log; tail -2 /tmp/clock.log'
           T0=$($SSH 'cat /tmp/t0.txt')
-          NEW=$($SSH 'date +%F')
-          $SSH "awk -v t0=\"$T0\" 'BEGIN{ok=0} \$0 > t0 {ok=1} END{exit !ok}' /tmp/clock.log && echo PROC-OBSERVES-SHIFT || { echo PROC-DID-NOT-OBSERVE-SHIFT; exit 1; }"
-          # 7) 断言 B：跨日日报在时钟跳变后生成第二天报表（B8-2 可加速验证）
+          $SSH "awk -v t0=\"\$T0\" 'BEGIN{ok=0} \$0 > t0 {ok=1} END{exit !ok}' /tmp/clock.log && echo PROC-OBSERVES-SHIFT || { echo PROC-DID-NOT-OBSERVE-SHIFT; exit 1; }"
+          # 7) 断言 B：跨日日报在时钟跳变后生成新一天报表（B8-2 可加速验证）
           $SSH '/tmp/daily-report.sh'
-          $SSH 'ls /tmp/reports | tail -3'
-          $SSH "[ \"\$(ls /tmp/reports | wc -l)\" -ge 2 ] && echo CROSSDAY-OK || { echo CROSSDAY-FAIL; exit 1; }"
-          # 8) 断言 C：90 天保留清理按新时钟生效（B8-1 可加速验证）
+          $SSH 'ls /tmp/reports'
+          N=$($SSH 'ls /tmp/reports | wc -l')
+          [ "$N" -ge 2 ] && echo CROSSDAY-OK || { echo CROSSDAY-FAIL; exit 1; }
+          # 8) 断言 C：90 天保留按新时钟清理——跳变后新增记录应保留，历史记录全被清（B8-1 可加速验证）
+          $SSH 'mkdir -p /tmp/records/$(date +%F)'
           $SSH '/tmp/retention.sh'
           $SSH 'ls /tmp/records'
           LEFT=$($SSH 'ls /tmp/records | wc -l')
-          [ "$LEFT" = "2" ] && echo RETENTION-OK || { echo RETENTION-FAIL left=$LEFT; exit 1; }
+          [ "$LEFT" = "1" ] && echo RETENTION-OK || { echo RETENTION-FAIL left=$LEFT; exit 1; }
           echo ALL-CLOCK-PROBE-ASSERTIONS-PASSED
 
       - name: 时钟跳变后 VM 内基础服务可用性（SSH 仍通即留证）
