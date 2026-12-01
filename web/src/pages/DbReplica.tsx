@@ -62,11 +62,14 @@ export default function DbReplicaPage() {
   const [msg, contextHolder] = message.useMessage();
   const [grantForm] = Form.useForm();
 
+  // 被控端可能返回空 output（exit_code 非 0 但无输出），空文案 toast 改为兜底提示。
+  const errMsg = (out: string) => (out && out.trim() ? out : "操作失败：被控端未返回错误信息");
+
   const loadGrants = useCallback(async (id: string) => {
     if (!id) return;
     try {
       const r = await grantOp(id, { op: "db_grant_list" });
-      if (r.exit_code !== 0) { msg.error(r.output); return; }
+      if (r.exit_code !== 0) { msg.error(errMsg(r.output)); return; }
       try { setGrants(JSON.parse(r.output)); } catch { setGrants([]); }
     } catch (e) {
       msg.error(`授权列表加载失败：${(e as Error).message}`);
@@ -83,7 +86,7 @@ export default function DbReplicaPage() {
     if (!id) return;
     try {
       const r = await dbOp(id, { op: "replica_status" });
-      if (r.exit_code !== 0) { msg.error(r.output); return; }
+      if (r.exit_code !== 0) { msg.error(errMsg(r.output)); return; }
       try { setStatus(JSON.parse(r.output) as SlaveStatus); }
       catch { setStatus(null); }
     } catch (e) {
@@ -99,7 +102,7 @@ export default function DbReplicaPage() {
     setBusy(true);
     try {
       const r = await grantOp(nodeId, req);
-      if (r.exit_code !== 0) { msg.error(r.output); return; }
+      if (r.exit_code !== 0) { msg.error(errMsg(r.output)); return; }
       msg.success(ok);
       await loadGrants(nodeId);
       return r;
@@ -124,7 +127,7 @@ export default function DbReplicaPage() {
     setBusy(true);
     try {
       const r = await dbOp(nodeId, req);
-      if (r.exit_code !== 0) { msg.error(r.output); return; }
+      if (r.exit_code !== 0) { msg.error(errMsg(r.output)); return; }
       msg.success(ok);
       await loadStatus(nodeId);
       return r;

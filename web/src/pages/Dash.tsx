@@ -48,7 +48,8 @@ export default function DashPage() {
       const all = await Promise.all(
         list.map((n) => api<MetricPoint[]>(`/api/nodes/${encodeURIComponent(n.nodeId)}/metrics?hours=24`).catch(() => [] as MetricPoint[])),
       );
-      const peaks = all.flat().map((p) => p.cpu_used_pct);
+      // 采样点可能缺 cpu_used_pct 字段（旧版本被控端），过滤非有限值防 NaN 渲染。
+      const peaks = all.flat().map((p) => p?.cpu_used_pct).filter((v): v is number => typeof v === "number" && Number.isFinite(v));
       setPeakCpu(peaks.length > 0 ? Math.max(...peaks) : null);
     } catch { setPeakCpu(null); }
   }, []);
