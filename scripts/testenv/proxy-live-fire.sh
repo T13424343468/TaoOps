@@ -16,7 +16,11 @@ log() { echo "[$(date '+%F %T')] $*" | tee -a "$OUT"; }
 
 log "== WP12 反向代理实弹验证开始 =="
 log "靶场: 真实文件系统 $DATA_DIR（conf/ + backups/）"
-log "[受限] 沙箱无 nginx 二进制，nginx -t 语法校验不可用；走桩校验（括号平衡），渲染逻辑为纯函数，单测覆盖"
+if command -v nginx > /dev/null 2>&1; then
+  log "靶场: 真实 nginx $(nginx -v 2>&1) 在位，走真实 nginx -t 校验"
+else
+  log "[受限] 沙箱无 nginx 二进制，nginx -t 语法校验不可用；走桩校验（括号平衡），渲染逻辑为纯函数，单测覆盖"
+fi
 
 export TAOOPS_PROXY_LIVE=1 TAOOPS_PROXY_LIVE_DIR="$DATA_DIR"
 cd "$SRC/agent"
