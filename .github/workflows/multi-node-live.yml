@@ -35,7 +35,7 @@ jobs:
       - name: 多节点实弹（1 中控 + 5 被控端：注册/命令/监控全链）
         run: |
           set -o pipefail
-          bash scripts/testenv/multinode-live-fire.sh 5 2>&1 | tee /tmp/multinode-live.log
+          bash -x scripts/testenv/multinode-live-fire.sh 5 2>&1 | tee /tmp/multinode-live.log
 
       - name: 上传证据
         if: always()

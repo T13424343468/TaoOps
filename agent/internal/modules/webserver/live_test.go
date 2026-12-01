@@ -25,21 +25,21 @@ func TestLiveFireConfigAndSwitch(t *testing.T) {
 		Now:         time.Now,
 	}
 
-	// 1) 无原文件写入
-	if _, err := m.ConfigSet("worker_processes = 4"); err != nil {
+	// 1) 无原文件写入（nginx 在位时走真实 -t 校验，用合法 main 级指令）
+	if _, err := m.ConfigSet("worker_processes 4;"); err != nil {
 		t.Fatalf("first config_set: %v", err)
 	}
-	if block, _ := m.ConfigGet(); block != "worker_processes = 4" {
+	if block, _ := m.ConfigGet(); block != "worker_processes 4;" {
 		t.Fatalf("block = %q", block)
 	}
 
 	// 2) 替换并留备份
-	backup, err := m.ConfigSet("worker_processes = 8")
+	backup, err := m.ConfigSet("worker_processes 8;")
 	if err != nil || backup == "" {
 		t.Fatalf("second config_set: backup=%q err=%v", backup, err)
 	}
 	data, err := os.ReadFile(backup)
-	if err != nil || !strings.Contains(string(data), "worker_processes = 4") {
+	if err != nil || !strings.Contains(string(data), "worker_processes 4;") {
 		t.Fatalf("backup content = %q, err %v", string(data), err)
 	}
 
@@ -48,7 +48,7 @@ func TestLiveFireConfigAndSwitch(t *testing.T) {
 	if _, err := m.ConfigSet("broken"); err == nil {
 		t.Fatal("failing validation should error")
 	}
-	if block, _ := m.ConfigGet(); block != "worker_processes = 8" {
+	if block, _ := m.ConfigGet(); block != "worker_processes 8;" {
 		t.Fatalf("block after rollback = %q", block)
 	}
 	m.Validate = nil

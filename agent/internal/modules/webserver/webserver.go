@@ -313,7 +313,7 @@ func (m *Manager) defaultValidate(content string) error {
 		}
 		tmpPath := tmp.Name()
 		defer os.Remove(tmpPath)
-		if _, err := tmp.WriteString(content); err != nil {
+		if _, err := tmp.WriteString("events {}\n" + content); err != nil {
 			tmp.Close()
 			return err
 		}
