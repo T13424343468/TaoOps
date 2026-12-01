@@ -22,11 +22,15 @@ jobs:
           done
           [ -n "$URL" ] || { echo "NO-TUNNEL-URL"; cat tunnel.log; exit 1; }
           echo "TUNNEL_URL=$URL"
-          sleep 5
-          # 经公网边缘回源取页（runner 出口 → Cloudflare 边缘 → 隧道 → 本地服务）
-          BODY=$(curl -s --max-time 20 "$URL")
+          # DNS 就绪重试（新子域名解析需数秒）
+          BODY=""
+          for i in $(seq 1 12); do
+            BODY=$(curl -s --max-time 20 "$URL" || true)
+            echo "$BODY" | grep -q TAOOPS-TUNNEL-OK && break
+            echo "resolve/fetch retry $i"; sleep 5
+          done
           echo "$BODY"
           echo "$BODY" | grep -q TAOOPS-TUNNEL-OK && echo TUNNEL-PUBLIC-REACHABLE || { echo TUNNEL-FAIL; exit 1; }
-          # 再验一个动态路径（SPA 回退语义由面板侧负责，此处只证公网可达性）
+          # 再验一个任意路径（只证公网可达性）
           CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 "$URL/whatever")
           echo "arbitrary-path HTTP $CODE"
