@@ -1,0 +1,303 @@
+# TaoOps A 类真测矩阵云真机逐项实弹跑批（老板令 2026-12-01：赶紧跑，红绿都报）
+# 5 个并行 job 覆盖 A 类真测矩阵中可云真机实弹的全部环境类项目：
+#   webstack（nginx/php 栈）、runtimes（JDK/Node/Go/.NET 项目运行时）、
+#   dbstack（PG/Mongo/Redis/SQLite）、filesterm（文件/终端/SSH）、
+#   secmisc（安全加固/GeoIP/计划任务/主题/趋势/ACME/邮局）。
+# 每项逐脚本实弹、逐项收集 PASS/FAIL，任一 FAIL 该 job 红灯；日志全量上传 artifact 供修红。
+# 兼容层：脚本内 /root/workspace 沙箱硬编码路径在 runner 上预建并软链 go/dotnet。
+name: a-class-batch-live
+
+on:
+  workflow_dispatch:
+
+jobs:
+  webstack:
+    name: A类跑批① Web栈（nginx/php）
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+
+      - name: 沙箱路径兼容层
+        run: |
+          sudo mkdir -p /root/workspace/.local/go/bin /root/workspace/.local/dotnet /root/workspace/.local/testenv
+          sudo chown -R "$(whoami)" /root/workspace
+          ln -sf "$(command -v go)" /root/workspace/.local/go/bin/go
+
+      - name: 安装真实 Nginx 与 PHP
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nginx php-fpm php-cli
+          nginx -v; php -v | head -1
+
+      - name: 逐项实弹（webserver→proxy→sitesettings→pma）
+        run: |
+          set -o pipefail
+          rc=0
+          run_one(){
+            local tag="$1"; shift
+            echo "===== LIVE-FIRE: $tag ====="
+            if bash -x "$@" 2>&1 | tee "/tmp/${tag}.log"; then
+              echo "===== $tag: PASS ====="
+            else
+              echo "===== $tag: FAIL ====="
+              rc=1
+            fi
+          }
+          run_one webserver    scripts/testenv/webserver-live-fire.sh
+          run_one proxy        scripts/testenv/proxy-live-fire.sh
+          run_one sitesettings scripts/testenv/sitesettings-live-fire.sh
+          run_one pma          scripts/testenv/pma-live-fire.sh
+          exit $rc
+
+      - name: 上传证据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: webstack-evidence
+          path: |
+            /tmp/*.log
+            docs/reviews/live-fire-*.log
+          if-no-files-found: ignore
+
+  runtimes:
+    name: A类跑批② 运行时（JDK/Node/Go/.NET 项目）
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+
+      - name: 沙箱路径兼容层
+        run: |
+          sudo mkdir -p /root/workspace/.local/go/bin /root/workspace/.local/dotnet /root/workspace/.local/testenv
+          sudo chown -R "$(whoami)" /root/workspace
+          ln -sf "$(command -v go)" /root/workspace/.local/go/bin/go
+
+      - name: 安装真实 JDK 与 Node.js
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq default-jdk nodejs
+          java -version 2>&1 | head -1; node --version
+
+      - name: 逐项实弹（projects→runtime→apps）
+        run: |
+          set -o pipefail
+          rc=0
+          run_one(){
+            local tag="$1"; shift
+            echo "===== LIVE-FIRE: $tag ====="
+            if bash -x "$@" 2>&1 | tee "/tmp/${tag}.log"; then
+              echo "===== $tag: PASS ====="
+            else
+              echo "===== $tag: FAIL ====="
+              rc=1
+            fi
+          }
+          run_one projects scripts/testenv/projects-live-fire.sh
+          run_one runtime  scripts/testenv/runtime-live-fire.sh
+          run_one apps     scripts/testenv/apps-live-fire.sh /tmp/apps-data
+          exit $rc
+
+      - name: 上传证据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtimes-evidence
+          path: |
+            /tmp/*.log
+            docs/reviews/live-fire-*.log
+          if-no-files-found: ignore
+
+  dbstack:
+    name: A类跑批③ 数据库（PG/Mongo/Redis/SQLite）
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+
+      - name: 沙箱路径兼容层
+        run: |
+          sudo mkdir -p /root/workspace/.local/go/bin /root/workspace/.local/dotnet /root/workspace/.local/testenv
+          sudo chown -R "$(whoami)" /root/workspace
+          ln -sf "$(command -v go)" /root/workspace/.local/go/bin/go
+
+      - name: 安装真实 PostgreSQL / Redis / MongoDB 8.0
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq postgresql redis-server
+          sudo systemctl start postgresql || sudo service postgresql start || true
+          sudo service redis-server start || true
+          curl -fsSL https://www.mongodb.org/static/pgp/server-8.0.asc | sudo gpg -o /usr/share/keyrings/mongodb-server-8.0.gpg --dearmor
+          echo "deb [ arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg ] https://repo.mongodb.org/apt/ubuntu noble/mongodb-org/8.0 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb-org-8.0.list
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq mongodb-org
+          sudo systemctl start mongod || sudo service mongod start || true
+          psql --version; mongosh --version; redis-server --version
+
+      - name: 逐项实弹（pg-mongo→multidb）
+        run: |
+          set -o pipefail
+          rc=0
+          run_one(){
+            local tag="$1"; shift
+            echo "===== LIVE-FIRE: $tag ====="
+            if bash -x "$@" 2>&1 | tee "/tmp/${tag}.log"; then
+              echo "===== $tag: PASS ====="
+            else
+              echo "===== $tag: FAIL ====="
+              rc=1
+            fi
+          }
+          run_one pg-mongo scripts/testenv/pg-mongo-live-fire.sh
+          run_one multidb  scripts/testenv/multidb-live-fire.sh
+          exit $rc
+
+      - name: 上传证据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbstack-evidence
+          path: |
+            /tmp/*.log
+            docs/reviews/live-fire-*.log
+          if-no-files-found: ignore
+
+  filesterm:
+    name: A类跑批④ 文件/终端/SSH
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+
+      - name: 沙箱路径兼容层
+        run: |
+          sudo mkdir -p /root/workspace/.local/go/bin /root/workspace/.local/dotnet /root/workspace/.local/testenv
+          sudo chown -R "$(whoami)" /root/workspace
+          ln -sf "$(command -v go)" /root/workspace/.local/go/bin/go
+
+      - name: 安装真实 OpenSSH Server
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openssh-server
+          sshd -V 2>&1 | head -1 || true
+
+      - name: 逐项实弹（files→search→share-batch→termrec→portfwd→sftp→sshd）
+        run: |
+          set -o pipefail
+          rc=0
+          run_one(){
+            local tag="$1"; shift
+            echo "===== LIVE-FIRE: $tag ====="
+            if bash -x "$@" 2>&1 | tee "/tmp/${tag}.log"; then
+              echo "===== $tag: PASS ====="
+            else
+              echo "===== $tag: FAIL ====="
+              rc=1
+            fi
+          }
+          run_one files       scripts/testenv/files-live-fire.sh /tmp/f
+          run_one search      scripts/testenv/search-live-fire.sh /tmp/fs
+          run_one share-batch scripts/testenv/share-batch-live-fire.sh /tmp/fs
+          run_one termrec     scripts/testenv/termrec-live-fire.sh
+          run_one portfwd     scripts/testenv/portfwd-live-fire.sh
+          run_one sftp        scripts/testenv/sftp-live-fire.sh /tmp/sftp-live.log
+          run_one sshd        scripts/testenv/sshd-live-fire.sh /tmp/sshd-live.log
+          exit $rc
+
+      - name: 上传证据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: filesterm-evidence
+          path: |
+            /tmp/*.log
+            docs/reviews/live-fire-*.log
+          if-no-files-found: ignore
+
+  secmisc:
+    name: A类跑批⑤ 安全/GeoIP/计划任务/主题/趋势/ACME/邮局
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: 安装 Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+
+      - name: 沙箱路径兼容层
+        run: |
+          sudo mkdir -p /root/workspace/.local/go/bin /root/workspace/.local/dotnet /root/workspace/.local/testenv
+          sudo chown -R "$(whoami)" /root/workspace
+          ln -sf "$(command -v go)" /root/workspace/.local/go/bin/go
+          ln -sf "$(command -v dotnet)" /root/workspace/.local/dotnet/dotnet
+
+      - name: 安装真实邮局组件（Postfix/Dovecot/OpenDKIM）
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq postfix dovecot-imapd opendkim opendkim-tools
+          postfix -v 2>&1 | head -1 || true; dovecot --version; opendkim-genkey -h 2>&1 | head -1 || true
+
+      - name: 逐项实弹（sechard→geoip→cron-scripts→trends→themes→acme→mail）
+        run: |
+          set -o pipefail
+          rc=0
+          run_one(){
+            local tag="$1"; shift
+            echo "===== LIVE-FIRE: $tag ====="
+            if bash -x "$@" 2>&1 | tee "/tmp/${tag}.log"; then
+              echo "===== $tag: PASS ====="
+            else
+              echo "===== $tag: FAIL ====="
+              rc=1
+            fi
+          }
+          run_one sechard      scripts/testenv/sechard-live-fire.sh
+          run_one geoip        scripts/testenv/geoip-live-fire.sh /tmp/geoip-conf
+          run_one cron-scripts scripts/testenv/cron-scripts-live-fire.sh /tmp/cron-data
+          run_one trends       scripts/testenv/trends-live-fire.sh
+          run_one themes       scripts/testenv/themes-live-fire.sh
+          run_one acme         scripts/testenv/acme-live-fire.sh
+          run_one mail         scripts/testenv/mail-live-fire.sh /tmp/mail-live.log
+          exit $rc
+
+      - name: 上传证据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: secmisc-evidence
+          path: |
+            /tmp/*.log
+            docs/reviews/live-fire-*.log
+          if-no-files-found: ignore
