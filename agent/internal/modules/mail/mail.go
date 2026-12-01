@@ -149,6 +149,15 @@ mail_location = maildir:~/Maildir
 mail_privileged_group = mail
 first_valid_uid = 1000
 `
+	// dovecot 2.4 移除 mail_location，改为 mail_driver/mail_path
+	//（2026-12-01 云真机实跑暴露：Ubuntu 24.04 dovecot 2.4.2 报 Unknown setting: mail_location）。
+	dovecotBlock24 = `protocols = imap
+listen = *
+mail_driver = maildir
+mail_path = ~/Maildir
+mail_privileged_group = mail
+first_valid_uid = 1000
+`
 )
 
 func (m *Manager) accountsPath() string { return filepath.Join(m.DataDir, "mail-accounts.json") }
@@ -277,6 +286,19 @@ func (m *Manager) Status() (*Status, error) {
 	return st, nil
 }
 
+// dovecotConfigBlock returns the managed dovecot block matching the installed
+// dovecot generation: 2.4 renamed mail_location to mail_driver/mail_path.
+// Version probe failure falls back to the legacy (2.3) block.
+func (m *Manager) dovecotConfigBlock() string {
+	if out, err := m.runCmd("doveconf", "--version"); err == nil {
+		var maj, min int
+		if _, err := fmt.Sscanf(strings.TrimSpace(out), "%d.%d", &maj, &min); err == nil && (maj > 2 || (maj == 2 && min >= 4)) {
+			return dovecotBlock24
+		}
+	}
+	return dovecotBlock
+}
+
 // Setup orchestrates Postfix/Dovecot config: backup → write managed block →
 // validate (postfix check / doveconf -n) → apply (reload or start) → rollback
 // on any failure.
@@ -307,7 +329,7 @@ func (m *Manager) Setup(hostname, domain string) (string, error) {
 	if err := m.writeConfig(m.PostfixMainCF, block); err != nil {
 		return "", err
 	}
-	if err := m.writeConfig(m.DovecotConf, dovecotBlock); err != nil {
+	if err := m.writeConfig(m.DovecotConf, m.dovecotConfigBlock()); err != nil {
 		return "", err
 	}
 

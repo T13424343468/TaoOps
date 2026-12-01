@@ -49,14 +49,19 @@ start() {
   mkdir -p "$DIR"
   $SUDO mkdir -p /run/sshd
   ensure_keys
-  if [ -f "$DIR/sshd.pid" ] && kill -0 "$(cat "$DIR/sshd.pid")" 2>/dev/null; then echo "already running"; return 0; fi
+  if [ -f "$DIR/sshd.pid" ] && $SUDO kill -0 "$(cat "$DIR/sshd.pid")" 2>/dev/null; then echo "already running"; return 0; fi
   write_config "$PORT"
   # 靶场公钥：客户端公钥入 authorized_keys
   cat "$DIR/client_ed25519_key.pub" > "$DIR/authorized_keys"
   chmod 600 "$DIR/authorized_keys" "$CFG"
   $SUDO "$BIN" -f "$CFG" -E "$LOG" || { echo "sshd start failed"; tail -3 "$LOG"; return 1; }
   sleep 1
-  kill -0 "$(cat "$DIR/sshd.pid")" 2>/dev/null && echo "sshd test target up: port $PORT (cfg $CFG, log $LOG)"
+  # 探活也走 $SUDO：非 root 下对 root 进程 kill -0 会 EPERM（2026-12-01 云真机实跑暴露）
+  if $SUDO kill -0 "$(cat "$DIR/sshd.pid" 2>/dev/null)" 2>/dev/null; then
+    echo "sshd test target up: port $PORT (cfg $CFG, log $LOG)"
+  else
+    echo "sshd test target died after start"; tail -10 "$LOG"; return 1
+  fi
 }
 
 stop() {
@@ -70,7 +75,7 @@ reload() { # 按当前配置文件重启（live-fire 改端口后调用）
   sleep 1
   $SUDO "$BIN" -f "$CFG" -E "$LOG"
   sleep 1
-  kill -0 "$(cat "$DIR/sshd.pid")" 2>/dev/null && echo "reloaded on port $(grep -m1 '^Port ' "$CFG" | awk '{print $2}')"
+  $SUDO kill -0 "$(cat "$DIR/sshd.pid" 2>/dev/null)" 2>/dev/null && echo "reloaded on port $(grep -m1 '^Port ' "$CFG" | awk '{print $2}')"
 }
 
 case "${1:-}" in
