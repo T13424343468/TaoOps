@@ -1,0 +1,32 @@
+name: probe-tunnel
+on:
+  workflow_dispatch: {}
+
+jobs:
+  probe-tunnel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 起本地服务 + cloudflared 免费快速隧道
+        run: |
+          mkdir -p site && echo TAOOPS-TUNNEL-OK > site/index.html
+          (cd site && python3 -m http.server 8080 >/dev/null 2>&1 &)
+          wget -q https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -O cloudflared
+          chmod +x cloudflared
+          (./cloudflared tunnel --url http://localhost:8080 > tunnel.log 2>&1 &)
+          URL=""
+          for i in $(seq 1 30); do
+            URL=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' tunnel.log | head -1)
+            [ -n "$URL" ] && break
+            sleep 2
+          done
+          [ -n "$URL" ] || { echo "NO-TUNNEL-URL"; cat tunnel.log; exit 1; }
+          echo "TUNNEL_URL=$URL"
+          sleep 5
+          # 经公网边缘回源取页（runner 出口 → Cloudflare 边缘 → 隧道 → 本地服务）
+          BODY=$(curl -s --max-time 20 "$URL")
+          echo "$BODY"
+          echo "$BODY" | grep -q TAOOPS-TUNNEL-OK && echo TUNNEL-PUBLIC-REACHABLE || { echo TUNNEL-FAIL; exit 1; }
+          # 再验一个动态路径（SPA 回退语义由面板侧负责，此处只证公网可达性）
+          CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 "$URL/whatever")
+          echo "arbitrary-path HTTP $CODE"
