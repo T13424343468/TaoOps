@@ -10,3 +10,5 @@ results_wp*/
 docs/reviews/live-fire-proxy-20261129-2104*.log
 docs/reviews/live-fire-proxy-20261129-2105*.log
 docs/reviews/live-fire-proxy-20261129-21060[0-4].log
+secret.key
+agent/internal/modules/secret.key
