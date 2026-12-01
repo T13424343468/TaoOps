@@ -1,0 +1,138 @@
+name: fuse-vm-live
+on:
+  workflow_dispatch:
+
+jobs:
+  fuse-vm-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: KVM 探针与依赖安装
+        run: |
+          ls -l /dev/kvm
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qemu-system-x86 qemu-utils cloud-image-utils
+
+      - name: 准备 Debian 云镜像与 cloud-init seed
+        run: |
+          cd /tmp
+          wget -q https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-amd64.qcow2 -O vm.qcow2
+          qemu-img resize -f qcow2 vm.qcow2 8G
+          ssh-keygen -t ed25519 -N "" -f vmkey -C taoops-fuse-vm
+          PUB=$(cat vmkey.pub)
+          cat > user-data <<EOF
+          #cloud-config
+          ssh_pwauth: false
+          users:
+            - name: taoops
+              sudo: ALL=(ALL) NOPASSWD:ALL
+              shell: /bin/bash
+              ssh_authorized_keys:
+                - $PUB
+          EOF
+          printf 'instance-id: iid-taoops-fuse-01\nlocal-hostname: fusevm\n' > meta-data
+          cloud-localds seed.iso user-data meta-data
+
+      - name: 启动 VM 并等待 SSH
+        run: |
+          sudo qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 2048 \
+            -drive file=/tmp/vm.qcow2,if=virtio,format=qcow2 \
+            -drive file=/tmp/seed.iso,if=virtio,media=cdrom \
+            -netdev user,id=n0,hostfwd=tcp:127.0.0.1:2222-:22 -device virtio-net-pci,netdev=n0 \
+            -display none -daemonize -pidfile /tmp/qemu.pid -serial file:/tmp/serial.log
+          UP=0
+          for i in $(seq 1 60); do
+            if ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5 -p 2222 -i /tmp/vmkey taoops@127.0.0.1 'echo VM-UP' 2>/dev/null | grep -q VM-UP; then
+              UP=1; echo "VM up (try $i)"; break
+            fi
+            sleep 5
+          done
+          [ "$UP" = "1" ] || { echo "VM never came up"; tail -80 /tmp/serial.log; exit 1; }
+
+      - name: VM 内 FUSE 能力实弹（/dev/fuse + bindfs 真挂载）
+        run: |
+          SSH="ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p 2222 -i /tmp/vmkey taoops@127.0.0.1"
+          $SSH sudo apt-get update -qq
+          $SSH sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq fuse3 bindfs
+          $SSH ls -l /dev/fuse
+          $SSH mkdir -p ~/src ~/mnt
+          $SSH bindfs ~/src ~/mnt
+          echo 'echo hello-fuse > ~/mnt/t.txt && grep -q hello-fuse ~/src/t.txt && echo FUSE-BINDFS-OK' | $SSH bash
+          $SSH mount | grep fuse
+
+      - name: 产品级实弹（s3mount Manager + s3fs + weed S3 全在 VM 内）
+        run: |
+          SSH="ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p 2222 -i /tmp/vmkey taoops@127.0.0.1"
+          $SSH sudo bash -c 'echo user_allow_other >> /etc/fuse.conf'
+          $SSH sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq s3fs awscli
+          # SeaweedFS S3（真实对象存储，VM 内起服务）
+          $SSH wget -q https://github.com/seaweedfs/seaweedfs/releases/download/4.56/linux_amd64.tar.gz -O /tmp/weed.tgz
+          $SSH tar -xzf /tmp/weed.tgz -C /tmp weed
+          $SSH 'nohup /tmp/weed server -dir=/tmp/weedata -filer -s3 -master.volumeSizeLimitMB=1024 > /tmp/weed.log 2>&1 &'
+          for i in $(seq 1 30); do
+            if echo 'curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8333' | $SSH bash | grep -qE "200|403|405"; then echo "weed S3 up (try $i)"; break; fi
+            sleep 2
+          done
+          $SSH aws configure set aws_access_key_id taoops
+          $SSH aws configure set aws_secret_access_key taoops
+          $SSH aws configure set default.region us-east-1
+          $SSH aws configure set default.s3.addressing_style path
+          $SSH aws --endpoint-url http://127.0.0.1:8333 s3 mb s3://testbucket
+          # 产品探针：真实 s3mount Manager 代码路径（Add→MountOp→读写→UmountOp）
+          cat > agent/cmd/s3mount_vm_probe.go <<'EOF'
+          package main
+
+          import (
+          	"fmt"
+          	"os"
+          	"path/filepath"
+          	"time"
+
+          	"taoops/agent/internal/modules/s3mount"
+          )
+
+          func main() {
+          	dataDir, bucket, mountPoint, endpoint := os.Args[1], os.Args[2], os.Args[3], os.Args[4]
+          	ak, sk := os.Args[5], os.Args[6]
+          	m := s3mount.NewManager(dataDir)
+          	if _, err := m.Add("vm-live", mountPoint, bucket, 1, "s3fs"); err != nil {
+          		panic(err)
+          	}
+          	if err := m.MountOp(1, ak, sk, endpoint); err != nil {
+          		panic(err)
+          	}
+          	probe := filepath.Join(mountPoint, "probe.txt")
+          	var data []byte
+          	var err error
+          	for i := 0; i < 15; i++ { // s3fs 挂载就绪异步，轮询写读
+          		if err = os.WriteFile(probe, []byte("taoops-fuse-vm-live"), 0o644); err == nil {
+          			if data, err = os.ReadFile(probe); err == nil {
+          				break
+          			}
+          		}
+          		time.Sleep(time.Second)
+          	}
+          	if err != nil || string(data) != "taoops-fuse-vm-live" {
+          		panic(fmt.Sprintf("mount readback failed: %v %q", err, data))
+          	}
+          	if err := m.UmountOp(1); err != nil {
+          		panic(err)
+          	}
+          	fmt.Println("S3MOUNT-VM-PROBE-OK")
+          }
+          EOF
+          (cd agent && go build -o /tmp/s3mount-probe ./cmd/s3mount_vm_probe.go)
+          rm -f agent/cmd/s3mount_vm_probe.go
+          scp -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -P 2222 -i /tmp/vmkey /tmp/s3mount-probe taoops@127.0.0.1:/tmp/
+          $SSH /tmp/s3mount-probe /tmp/probe-data testbucket /home/taoops/bucketmnt http://127.0.0.1:8333 taoops taoops
+          echo 'ls -la ~/bucketmnt; mount | grep s3fs' | $SSH bash || true
+
+      - name: 上传证据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuse-vm-evidence
+          path: /tmp/serial.log
+          if-no-files-found: ignore

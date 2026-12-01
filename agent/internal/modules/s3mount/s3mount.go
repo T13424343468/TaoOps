@@ -194,13 +194,23 @@ func (m *Manager) pickTool(tool string) (string, error) {
 
 // buildMountCmd assembles the mount command for the chosen tool. AK/SK are
 // passed via args (s3fs needs a passwd-file; goofys takes env) — callers
-// must not log them. Returns bin+args.
-func buildMountCmd(tool, bucket, mountPoint string) (string, []string, error) {
+// must not log them. endpoint overrides the S3 API base for self-hosted
+// object stores (SeaweedFS/MinIO); empty means AWS S3 default. Returns bin+args.
+func buildMountCmd(tool, bucket, mountPoint, endpoint string) (string, []string, error) {
 	switch tool {
 	case "goofys":
-		return "goofys", []string{"-o", "allow_other", "--dir-mode", "0755", "--file-mode", "0644", bucket, mountPoint}, nil
+		args := []string{"--dir-mode", "0755", "--file-mode", "0644"}
+		if endpoint != "" {
+			args = append(args, "--endpoint", endpoint)
+		}
+		args = append(args, bucket, mountPoint)
+		return "goofys", args, nil
 	case "s3fs":
-		return "s3fs", []string{bucket, mountPoint, "-o", "allow_other,_netdev,use_path_request_style"}, nil
+		opts := "allow_other,_netdev,use_path_request_style"
+		if endpoint != "" {
+			opts += ",url=" + endpoint
+		}
+		return "s3fs", []string{bucket, mountPoint, "-o", opts}, nil
 	default:
 		return "", nil, fmt.Errorf("s3mount: unknown tool %q", tool)
 	}
@@ -208,7 +218,8 @@ func buildMountCmd(tool, bucket, mountPoint string) (string, []string, error) {
 
 // MountOp mounts the bucket at the configured point. Requires /dev/fuse and
 // the chosen tool binary; otherwise returns a clear restricted error.
-func (m *Manager) MountOp(id int, accessKey, secretKey string) error {
+// endpoint is the S3 API base for self-hosted stores; empty means AWS default.
+func (m *Manager) MountOp(id int, accessKey, secretKey, endpoint string) error {
 	if !m.Fuse() {
 		return fmt.Errorf("s3mount: /dev/fuse not available on this host; mount restricted")
 	}
@@ -233,7 +244,7 @@ func (m *Manager) MountOp(id int, accessKey, secretKey string) error {
 	if err := os.MkdirAll(mt.MountPoint, 0o755); err != nil {
 		return fmt.Errorf("s3mount: create mount point: %w", err)
 	}
-	bin, args, err := buildMountCmd(tool, mt.Bucket, mt.MountPoint)
+	bin, args, err := buildMountCmd(tool, mt.Bucket, mt.MountPoint, endpoint)
 	if err != nil {
 		return err
 	}
@@ -351,7 +362,8 @@ func Handler(m *Manager) registry.Handler {
 			idF, _ := args["id"].(float64)
 			ak, _ := args["access_key"].(string)
 			sk, _ := args["secret_key"].(string)
-			if err := m.MountOp(int(idF), ak, sk); err != nil {
+			endpoint, _ := args["endpoint"].(string)
+			if err := m.MountOp(int(idF), ak, sk, endpoint); err != nil {
 				return registry.Result{ExitCode: 1}, err
 			}
 			return registry.Result{ExitCode: 0, Output: fmt.Sprintf("mounted %d", int(idF))}, nil

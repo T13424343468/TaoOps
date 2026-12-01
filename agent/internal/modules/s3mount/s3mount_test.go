@@ -98,7 +98,7 @@ func TestRemoveAndMissing(t *testing.T) {
 func TestMountOpRestrictedWithoutFuse(t *testing.T) {
 	m, calls := newTestMgr(map[string]string{"datadir": t.TempDir(), "fuse": "0"})
 	_, _ = m.Add("n", "/mnt/x", "b", 1, "")
-	if err := m.MountOp(1, "AK", "SK"); err == nil || !strings.Contains(err.Error(), "restricted") {
+	if err := m.MountOp(1, "AK", "SK", ""); err == nil || !strings.Contains(err.Error(), "restricted") {
 		t.Fatalf("want restricted error, got %v", err)
 	}
 	if len(*calls) != 0 {
@@ -109,14 +109,14 @@ func TestMountOpRestrictedWithoutFuse(t *testing.T) {
 func TestMountOpBuildsGoofysCmd(t *testing.T) {
 	m, calls := newTestMgr(map[string]string{"datadir": t.TempDir(), "fuse": "1"})
 	_, _ = m.Add("n", "/mnt/x", "my-bucket", 1, "goofys") // explicit tool: no --version probe
-	if err := m.MountOp(1, "AKIA", "SECRET"); err != nil {
+	if err := m.MountOp(1, "AKIA", "SECRET", ""); err != nil {
 		t.Fatalf("mount: %v", err)
 	}
 	if len(*calls) != 1 {
 		t.Fatalf("want 1 mount call, got %v", *calls)
 	}
 	got := (*calls)[0]
-	if !strings.HasPrefix(got, "goofys -o allow_other") || !strings.Contains(got, "my-bucket /mnt/x") {
+	if !strings.HasPrefix(got, "goofys --dir-mode 0755") || !strings.Contains(got, "my-bucket /mnt/x") {
 		t.Fatalf("goofys cmd wrong: %s", got)
 	}
 	// Credentials must not appear in the command line for goofys.
@@ -131,7 +131,7 @@ func TestMountOpMissingTool(t *testing.T) {
 		return "", "", errors.New("not found")
 	}
 	_, _ = m.Add("n", "/mnt/x", "b", 1, "")
-	if err := m.MountOp(1, "", ""); err == nil || !strings.Contains(err.Error(), "no FUSE tool") {
+	if err := m.MountOp(1, "", "", ""); err == nil || !strings.Contains(err.Error(), "no FUSE tool") {
 		t.Fatalf("want no-tool error, got %v", err)
 	}
 }
@@ -147,7 +147,7 @@ func TestMountOpS3fsPasswdFile(t *testing.T) {
 		return "ok", "", nil
 	}
 	_, _ = m.Add("n", "/mnt/x", "b", 1, "s3fs")
-	if err := m.MountOp(1, "AKIA", "SECRET"); err != nil {
+	if err := m.MountOp(1, "AKIA", "SECRET", ""); err != nil {
 		t.Fatalf("mount: %v", err)
 	}
 	got := (*calls)[0]
@@ -167,7 +167,7 @@ func TestMountOpS3fsPasswdFile(t *testing.T) {
 func TestMountOpMountPointCreateFailure(t *testing.T) {
 	m, _ := newTestMgr(map[string]string{"datadir": t.TempDir(), "fuse": "1"})
 	_, _ = m.Add("n", "/proc/definitely/not/writable/x", "b", 1, "")
-	if err := m.MountOp(1, "", ""); err == nil || !strings.Contains(err.Error(), "create mount point") {
+	if err := m.MountOp(1, "", "", ""); err == nil || !strings.Contains(err.Error(), "create mount point") {
 		t.Fatalf("want mkdir failure, got %v", err)
 	}
 }
