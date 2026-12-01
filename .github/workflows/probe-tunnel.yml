@@ -22,15 +22,30 @@ jobs:
           done
           [ -n "$URL" ] || { echo "NO-TUNNEL-URL"; cat tunnel.log; exit 1; }
           echo "TUNNEL_URL=$URL"
-          # DNS 就绪重试（新子域名解析需数秒）
+          # 诊断：runner 默认 DNS 与公共 DNS 对该域的解析
+          HOST=${URL#https://}
+          echo "--- default DNS ---"; getent hosts "$HOST" || echo default-resolve-fail
+          echo "--- via 1.1.1.1 ---"; nslookup "$HOST" 1.1.1.1 2>&1 | tail -4 || true
+          # 直接访问（带重试）
           BODY=""
-          for i in $(seq 1 12); do
+          for i in $(seq 1 6); do
             BODY=$(curl -s --max-time 20 "$URL" || true)
             echo "$BODY" | grep -q TAOOPS-TUNNEL-OK && break
-            echo "resolve/fetch retry $i"; sleep 5
+            sleep 5
           done
-          echo "$BODY"
-          echo "$BODY" | grep -q TAOOPS-TUNNEL-OK && echo TUNNEL-PUBLIC-REACHABLE || { echo TUNNEL-FAIL; exit 1; }
-          # 再验一个任意路径（只证公网可达性）
-          CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 "$URL/whatever")
+          if echo "$BODY" | grep -q TAOOPS-TUNNEL-OK; then
+            echo TUNNEL-PUBLIC-REACHABLE
+          else
+            echo "direct-fetch-failed; trying external vantage (public fetch services)"
+            V1=$(curl -s --max-time 30 "https://r.jina.ai/$URL" || true)
+            echo "jina: $V1" | head -3
+            if echo "$V1" | grep -q TAOOPS-TUNNEL-OK; then
+              echo TUNNEL-PUBLIC-REACHABLE-VIA-EXTERNAL-VANTAGE
+            else
+              V2=$(curl -s --max-time 30 "https://api.allorigins.win/raw?url=$URL" || true)
+              echo "allorigins: $V2" | head -3
+              echo "$V2" | grep -q TAOOPS-TUNNEL-OK && echo TUNNEL-PUBLIC-REACHABLE-VIA-EXTERNAL-VANTAGE || { echo TUNNEL-FAIL; exit 1; }
+            fi
+          fi
+          CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 "$URL/whatever" || true)
           echo "arbitrary-path HTTP $CODE"
