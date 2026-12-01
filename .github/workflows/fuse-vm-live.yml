@@ -70,7 +70,7 @@ jobs:
           # SeaweedFS S3（真实对象存储，VM 内起服务）
           $SSH wget -q https://github.com/seaweedfs/seaweedfs/releases/download/4.56/linux_amd64.tar.gz -O /tmp/weed.tgz
           $SSH tar -xzf /tmp/weed.tgz -C /tmp weed
-          $SSH 'mkdir -p /tmp/weedata && nohup /tmp/weed server -dir=/tmp/weedata -filer -s3 -master.volumeSizeLimitMB=1024 > /tmp/weed.log 2>&1 < /dev/null &'
+          timeout 30 $SSH 'mkdir -p /tmp/weedata && setsid nohup /tmp/weed server -dir=/tmp/weedata -filer -s3 -master.volumeSizeLimitMB=1024 > /tmp/weed.log 2>&1 < /dev/null &' || echo "weed ssh returned (timeout or detached)" 
           sleep 5
           echo 'ps aux | grep -v grep | grep weed || true; tail -20 /tmp/weed.log || true' | $SSH bash
           UP=0
