@@ -1,0 +1,113 @@
+# TaoOps 云真机多节点 + 环境实弹（老板令 2026-12-01：多开云真机装虚拟机模拟多节点，每个细节测明白）
+# 说明：GitHub 托管 runner 之间网络不互通，多节点拓扑在一台云真机内以多进程真实走链
+#（1 中控 + N 被控端，gRPC 注册/命令下发/监控聚合全真协议）；matrix 多开 runner 并行
+# 跑不同模块组的环境类实弹（真实 MySQL/Nginx/PHP 等装在 runner 上）。
+name: multi-node-live
+
+on:
+  workflow_dispatch:
+
+jobs:
+  multinode:
+    name: 多节点实弹（1 控 5 被全链）
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: 安装 Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+
+      - name: 构建中控与被控端
+        run: |
+          dotnet build TaoOps.slnx -c Release --nologo -v q
+          mkdir -p /tmp/mn
+          (cd agent && go build -o /tmp/mn/agent ./cmd/agent && go build -o /tmp/mn/dispatch ./cmd/dispatch)
+
+      - name: 多节点实弹（1 中控 + 5 被控端：注册/命令/监控全链）
+        run: |
+          set -o pipefail
+          bash scripts/testenv/multinode-live-fire.sh 5 2>&1 | tee /tmp/multinode-live.log
+
+      - name: 上传证据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: multinode-evidence
+          path: /tmp/multinode-live.log
+          if-no-files-found: ignore
+
+  env-mysql:
+    name: 环境实弹：真实 MySQL/Redis 全链
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+
+      - name: 安装真实 MySQL Server 与 Redis
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq mysql-server redis-server
+          sudo systemctl start mysql 2>/dev/null || sudo service mysql start || true
+          sudo service redis-server start || true
+          mysql --version; redis-server --version
+
+      - name: 多数据库实弹（真实 MySQL/Redis/SQLite 全链）
+        run: |
+          set -o pipefail
+          bash scripts/testenv/multidb-live-fire.sh 2>&1 | tee /tmp/multidb-live.log
+
+      - name: 上传证据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: multidb-evidence
+          path: /tmp/multidb-live.log
+          if-no-files-found: ignore
+
+  env-web:
+    name: 环境实弹：真实 Nginx/PHP 全链
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+
+      - name: 安装真实 Nginx 与 PHP
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nginx php-fpm php-cli
+          sudo service nginx start || true
+          nginx -v; php -v | head -1
+
+      - name: Web 服务器实弹（真实 nginx 配置托管/备份/回滚）
+        run: |
+          set -o pipefail
+          bash scripts/testenv/webserver-live-fire.sh 2>&1 | tee /tmp/webserver-live.log
+
+      - name: 上传证据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: webserver-evidence
+          path: /tmp/webserver-live.log
+          if-no-files-found: ignore
