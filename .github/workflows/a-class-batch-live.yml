@@ -26,6 +26,7 @@ jobs:
 
       - name: 沙箱路径兼容层
         run: |
+          sudo chmod 711 /root
           sudo mkdir -p /root/workspace/.local/go/bin /root/workspace/.local/dotnet /root/workspace/.local/testenv
           sudo chown -R "$(whoami)" /root/workspace
           ln -sf "$(command -v go)" /root/workspace/.local/go/bin/go
@@ -81,6 +82,7 @@ jobs:
 
       - name: 沙箱路径兼容层
         run: |
+          sudo chmod 711 /root
           sudo mkdir -p /root/workspace/.local/go/bin /root/workspace/.local/dotnet /root/workspace/.local/testenv
           sudo chown -R "$(whoami)" /root/workspace
           ln -sf "$(command -v go)" /root/workspace/.local/go/bin/go
@@ -135,6 +137,7 @@ jobs:
 
       - name: 沙箱路径兼容层
         run: |
+          sudo chmod 711 /root
           sudo mkdir -p /root/workspace/.local/go/bin /root/workspace/.local/dotnet /root/workspace/.local/testenv
           sudo chown -R "$(whoami)" /root/workspace
           ln -sf "$(command -v go)" /root/workspace/.local/go/bin/go
@@ -195,6 +198,7 @@ jobs:
 
       - name: 沙箱路径兼容层
         run: |
+          sudo chmod 711 /root
           sudo mkdir -p /root/workspace/.local/go/bin /root/workspace/.local/dotnet /root/workspace/.local/testenv
           sudo chown -R "$(whoami)" /root/workspace
           ln -sf "$(command -v go)" /root/workspace/.local/go/bin/go
@@ -258,6 +262,7 @@ jobs:
 
       - name: 沙箱路径兼容层
         run: |
+          sudo chmod 711 /root
           sudo mkdir -p /root/workspace/.local/go/bin /root/workspace/.local/dotnet /root/workspace/.local/testenv
           sudo chown -R "$(whoami)" /root/workspace
           ln -sf "$(command -v go)" /root/workspace/.local/go/bin/go
