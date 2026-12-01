@@ -44,11 +44,13 @@ jobs:
           set -o pipefail
           rc=0
           mkdir -p /tmp/recordings
-          # 全程录屏：asciinema 落 .cast（回放级终端录屏），tee 同步落日志；rec 透传命令退出码
+          # 全程录屏：asciinema 落 .cast（回放级终端录屏），tee 同步落日志；rec 透传命令退出码。
+          # 每脚本 30 分钟硬超时（timeout -k 5 1800），防伪终端内挂死拖死整 job。
+          # root 臂：录屏进程整体以 root 跑（sudo 在伪终端内会挂 apt/debconf），录完交还属主。
           run_one(){
             local tag="$1"; shift
             echo "===== LIVE-FIRE: $tag ====="
-            if asciinema rec -q "/tmp/recordings/${tag}.cast" \
+            if timeout -k 5 1800 asciinema rec -q "/tmp/recordings/${tag}.cast" \
                 -c "set -o pipefail; bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
               echo "===== $tag: PASS ====="
             else
@@ -59,10 +61,12 @@ jobs:
           run_one_root(){
             local tag="$1"; shift
             echo "===== LIVE-FIRE: $tag (root) ====="
-            if asciinema rec -q "/tmp/recordings/${tag}.cast" \
-                -c "set -o pipefail; sudo env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
+            if sudo timeout -k 5 1800 asciinema rec -q "/tmp/recordings/${tag}.cast" \
+                -c "set -o pipefail; env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
+              sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log"
               echo "===== $tag: PASS ====="
             else
+              sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log" 2>/dev/null || true
               echo "===== $tag: FAIL ====="
               rc=1
             fi
@@ -115,11 +119,13 @@ jobs:
           set -o pipefail
           rc=0
           mkdir -p /tmp/recordings
-          # 全程录屏：asciinema 落 .cast（回放级终端录屏），tee 同步落日志；rec 透传命令退出码
+          # 全程录屏：asciinema 落 .cast（回放级终端录屏），tee 同步落日志；rec 透传命令退出码。
+          # 每脚本 30 分钟硬超时（timeout -k 5 1800），防伪终端内挂死拖死整 job。
+          # root 臂：录屏进程整体以 root 跑（sudo 在伪终端内会挂 apt/debconf），录完交还属主。
           run_one(){
             local tag="$1"; shift
             echo "===== LIVE-FIRE: $tag ====="
-            if asciinema rec -q "/tmp/recordings/${tag}.cast" \
+            if timeout -k 5 1800 asciinema rec -q "/tmp/recordings/${tag}.cast" \
                 -c "set -o pipefail; bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
               echo "===== $tag: PASS ====="
             else
@@ -130,10 +136,12 @@ jobs:
           run_one_root(){
             local tag="$1"; shift
             echo "===== LIVE-FIRE: $tag (root) ====="
-            if asciinema rec -q "/tmp/recordings/${tag}.cast" \
-                -c "set -o pipefail; sudo env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
+            if sudo timeout -k 5 1800 asciinema rec -q "/tmp/recordings/${tag}.cast" \
+                -c "set -o pipefail; env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
+              sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log"
               echo "===== $tag: PASS ====="
             else
+              sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log" 2>/dev/null || true
               echo "===== $tag: FAIL ====="
               rc=1
             fi
@@ -192,11 +200,13 @@ jobs:
           set -o pipefail
           rc=0
           mkdir -p /tmp/recordings
-          # 全程录屏：asciinema 落 .cast（回放级终端录屏），tee 同步落日志；rec 透传命令退出码
+          # 全程录屏：asciinema 落 .cast（回放级终端录屏），tee 同步落日志；rec 透传命令退出码。
+          # 每脚本 30 分钟硬超时（timeout -k 5 1800），防伪终端内挂死拖死整 job。
+          # root 臂：录屏进程整体以 root 跑（sudo 在伪终端内会挂 apt/debconf），录完交还属主。
           run_one(){
             local tag="$1"; shift
             echo "===== LIVE-FIRE: $tag ====="
-            if asciinema rec -q "/tmp/recordings/${tag}.cast" \
+            if timeout -k 5 1800 asciinema rec -q "/tmp/recordings/${tag}.cast" \
                 -c "set -o pipefail; bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
               echo "===== $tag: PASS ====="
             else
@@ -207,10 +217,12 @@ jobs:
           run_one_root(){
             local tag="$1"; shift
             echo "===== LIVE-FIRE: $tag (root) ====="
-            if asciinema rec -q "/tmp/recordings/${tag}.cast" \
-                -c "set -o pipefail; sudo env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
+            if sudo timeout -k 5 1800 asciinema rec -q "/tmp/recordings/${tag}.cast" \
+                -c "set -o pipefail; env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
+              sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log"
               echo "===== $tag: PASS ====="
             else
+              sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log" 2>/dev/null || true
               echo "===== $tag: FAIL ====="
               rc=1
             fi
@@ -261,11 +273,13 @@ jobs:
           set -o pipefail
           rc=0
           mkdir -p /tmp/recordings
-          # 全程录屏：asciinema 落 .cast（回放级终端录屏），tee 同步落日志；rec 透传命令退出码
+          # 全程录屏：asciinema 落 .cast（回放级终端录屏），tee 同步落日志；rec 透传命令退出码。
+          # 每脚本 30 分钟硬超时（timeout -k 5 1800），防伪终端内挂死拖死整 job。
+          # root 臂：录屏进程整体以 root 跑（sudo 在伪终端内会挂 apt/debconf），录完交还属主。
           run_one(){
             local tag="$1"; shift
             echo "===== LIVE-FIRE: $tag ====="
-            if asciinema rec -q "/tmp/recordings/${tag}.cast" \
+            if timeout -k 5 1800 asciinema rec -q "/tmp/recordings/${tag}.cast" \
                 -c "set -o pipefail; bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
               echo "===== $tag: PASS ====="
             else
@@ -276,10 +290,12 @@ jobs:
           run_one_root(){
             local tag="$1"; shift
             echo "===== LIVE-FIRE: $tag (root) ====="
-            if asciinema rec -q "/tmp/recordings/${tag}.cast" \
-                -c "set -o pipefail; sudo env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
+            if sudo timeout -k 5 1800 asciinema rec -q "/tmp/recordings/${tag}.cast" \
+                -c "set -o pipefail; env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
+              sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log"
               echo "===== $tag: PASS ====="
             else
+              sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log" 2>/dev/null || true
               echo "===== $tag: FAIL ====="
               rc=1
             fi
@@ -341,11 +357,13 @@ jobs:
           set -o pipefail
           rc=0
           mkdir -p /tmp/recordings
-          # 全程录屏：asciinema 落 .cast（回放级终端录屏），tee 同步落日志；rec 透传命令退出码
+          # 全程录屏：asciinema 落 .cast（回放级终端录屏），tee 同步落日志；rec 透传命令退出码。
+          # 每脚本 30 分钟硬超时（timeout -k 5 1800），防伪终端内挂死拖死整 job。
+          # root 臂：录屏进程整体以 root 跑（sudo 在伪终端内会挂 apt/debconf），录完交还属主。
           run_one(){
             local tag="$1"; shift
             echo "===== LIVE-FIRE: $tag ====="
-            if asciinema rec -q "/tmp/recordings/${tag}.cast" \
+            if timeout -k 5 1800 asciinema rec -q "/tmp/recordings/${tag}.cast" \
                 -c "set -o pipefail; bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
               echo "===== $tag: PASS ====="
             else
@@ -356,10 +374,12 @@ jobs:
           run_one_root(){
             local tag="$1"; shift
             echo "===== LIVE-FIRE: $tag (root) ====="
-            if asciinema rec -q "/tmp/recordings/${tag}.cast" \
-                -c "set -o pipefail; sudo env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
+            if sudo timeout -k 5 1800 asciinema rec -q "/tmp/recordings/${tag}.cast" \
+                -c "set -o pipefail; env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
+              sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log"
               echo "===== $tag: PASS ====="
             else
+              sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log" 2>/dev/null || true
               echo "===== $tag: FAIL ====="
               rc=1
             fi
