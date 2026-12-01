@@ -1,0 +1,4 @@
+=== RUN   TestSQLiteLiveFire
+--- PASS: TestSQLiteLiveFire (0.11s)
+PASS
+ok  	taoops/agent/internal/modules/db	0.111s

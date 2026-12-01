@@ -1,0 +1,162 @@
++ set -euo pipefail
++ export PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/usr/share/dotnet:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/usr/share/dotnet:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++++ dirname scripts/testenv/themes-live-fire.sh
+++ cd scripts/testenv
+++ pwd
++ BASE=/home/runner/work/TaoOps/TaoOps/scripts/testenv
+++ cd /home/runner/work/TaoOps/TaoOps/scripts/testenv/../..
+++ pwd
++ SRC=/home/runner/work/TaoOps/TaoOps
+++ date +%Y%m%d-%H%M%S
++ OUT=/home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-themes-20261201-175444.log
++ DATA_DIR=/root/workspace/.local/testenv/themes
++ PORT=5173
+++ dirname /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-themes-20261201-175444.log
++ mkdir -p /home/runner/work/TaoOps/TaoOps/docs/reviews /root/workspace/.local/testenv/themes
++ rm -rf '/root/workspace/.local/testenv/themes/*'
++ log '== WP19 主题定制实弹验证开始 =='
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-themes-20261201-175444.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:54:44] == WP19 主题定制实弹验证开始 =='
+[2026-12-01 17:54:44] == WP19 主题定制实弹验证开始 ==
++ log '靶场: 真实服务进程 + 真实 HTTP /root/workspace/.local/testenv/themes'
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-themes-20261201-175444.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:54:44] 靶场: 真实服务进程 + 真实 HTTP /root/workspace/.local/testenv/themes'
+[2026-12-01 17:54:44] 靶场: 真实服务进程 + 真实 HTTP /root/workspace/.local/testenv/themes
++ export TAOOPS_DATA_DIR=/root/workspace/.local/testenv/themes
++ TAOOPS_DATA_DIR=/root/workspace/.local/testenv/themes
++ export PATH=/root/workspace/.local/dotnet:/root/workspace/.local/go/bin:/home/runner/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/usr/share/dotnet:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/root/workspace/.local/dotnet:/root/workspace/.local/go/bin:/home/runner/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/usr/share/dotnet:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ cd /home/runner/work/TaoOps/TaoOps/server
++ trap cleanup EXIT
++ log '启动真实服务进程（端口 5173）'
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-themes-20261201-175444.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:54:44] 启动真实服务进程（端口 5173）'
+[2026-12-01 17:54:44] 启动真实服务进程（端口 5173）
++ SRV_PID=8612
++ TAOOPS_PORT=5173
++ dotnet run --no-build
+++ seq 1 60
++ for i in $(seq 1 60)
++ curl -skf https://127.0.0.1:5173/api/health
++ curl -skf https://127.0.0.1:5173/
++ sleep 1
++ for i in $(seq 1 60)
++ curl -skf https://127.0.0.1:5173/api/health
++ curl -skf https://127.0.0.1:5173/
++ break
++ log '服务进程就绪 (pid 8612)'
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-themes-20261201-175444.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:54:46] 服务进程就绪 (pid 8612)'
+[2026-12-01 17:54:46] 服务进程就绪 (pid 8612)
+++ curl -sk -o /dev/null -w '%{http_code}' -X PUT https://127.0.0.1:5173/api/themes -H 'Content-Type: application/json' -d '{"themeColor":"#00b96b","darkMode":false}'
++ CODE=401
++ log '① 未登录 PUT → 401（期望 401）'
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-themes-20261201-175444.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:54:46] ① 未登录 PUT → 401（期望 401）'
+[2026-12-01 17:54:46] ① 未登录 PUT → 401（期望 401）
++ [[ 401 == 401 ]]
+++ curl -sk -X POST https://127.0.0.1:5173/api/auth/login -H 'Content-Type: application/json' -d '{"username":"admin","password":"taoops-admin"}'
++ LOGIN='{"error":"invalid credentials"}'
+++ echo '{"error":"invalid credentials"}'
+++ python3 -c 'import sys,json;print(json.load(sys.stdin).get('\''token'\'','\'''\''))'
++ TOKEN=
++ [[ -z '' ]]
++ curl -sk -X POST https://127.0.0.1:5173/api/auth/bootstrap -H 'Content-Type: application/json' -d '{"username":"admin","password":"taoops-admin"}'
+++ curl -sk -X POST https://127.0.0.1:5173/api/auth/login -H 'Content-Type: application/json' -d '{"username":"admin","password":"taoops-admin"}'
++ LOGIN='{"token":"<REDACTED-TOKEN>","role":"Admin","username":"admin","expires_at_ms":1796176486200}'
+++ echo '{"token":"<REDACTED-TOKEN>","role":"Admin","username":"admin","expires_at_ms":1796176486200}'
+++ python3 -c 'import sys,json;print(json.load(sys.stdin).get('\''token'\'','\'''\''))'
++ TOKEN=<REDACTED-TOKEN>
++ log '② 登录取得 token（长度 43）'
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-themes-20261201-175444.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:54:46] ② 登录取得 token（长度 43）'
+[2026-12-01 17:54:46] ② 登录取得 token（长度 43）
++ [[ -n <REDACTED-TOKEN> ]]
++ AUTH='Authorization: Bearer <REDACTED-TOKEN>'
+++ curl -sk https://127.0.0.1:5173/api/themes -H 'Authorization: Bearer <REDACTED-TOKEN>'
++ DEF='{"theme_color":"#1677ff","dark_mode":true}'
++ log '③ 默认主题: {"theme_color":"#1677ff","dark_mode":true}（期望 #1677ff / dark=true）'
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-themes-20261201-175444.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:54:46] ③ 默认主题: {"theme_color":"#1677ff","dark_mode":true}（期望 #1677ff / dark=true）'
+[2026-12-01 17:54:46] ③ 默认主题: {"theme_color":"#1677ff","dark_mode":true}（期望 #1677ff / dark=true）
++ echo '{"theme_color":"#1677ff","dark_mode":true}'
++ grep -q '"theme_color":"#1677ff"'
+++ curl -sk -o /dev/null -w '%{http_code}' -X PUT https://127.0.0.1:5173/api/themes -H 'Authorization: Bearer <REDACTED-TOKEN>' -H 'Content-Type: application/json' -d '{"themeColor":"green","darkMode":false}'
++ CODE=400
++ log '④ 非法主题色 → 400（期望 400）'
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-themes-20261201-175444.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:54:46] ④ 非法主题色 → 400（期望 400）'
+[2026-12-01 17:54:46] ④ 非法主题色 → 400（期望 400）
++ [[ 400 == 400 ]]
+++ curl -sk -X PUT https://127.0.0.1:5173/api/themes -H 'Authorization: Bearer <REDACTED-TOKEN>' -H 'Content-Type: application/json' -d '{"themeColor":"#00b96b","darkMode":false}'
++ PUT='{"theme_color":"#00b96b","dark_mode":false,"note":"主题已落盘，刷新后全局生效"}'
++ log '⑤ PUT 合法主题: {"theme_color":"#00b96b","dark_mode":false,"note":"主题已落盘，刷新后全局生效"}'
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-themes-20261201-175444.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:54:46] ⑤ PUT 合法主题: {"theme_color":"#00b96b","dark_mode":false,"note":"主题已落盘，刷新后全局生效"}'
+[2026-12-01 17:54:46] ⑤ PUT 合法主题: {"theme_color":"#00b96b","dark_mode":false,"note":"主题已落盘，刷新后全局生效"}
++ echo '{"theme_color":"#00b96b","dark_mode":false,"note":"主题已落盘，刷新后全局生效"}'
++ grep -q '"theme_color":"#00b96b"'
+++ cat /root/workspace/.local/testenv/themes/theme.json
+++ tr -d '\n'
++ log '⑥ 落盘证据: {  "ThemeColor": "#00b96b",  "DarkMode": false}'
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-themes-20261201-175444.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:54:46] ⑥ 落盘证据: {  "ThemeColor": "#00b96b",  "DarkMode": false}'
+[2026-12-01 17:54:46] ⑥ 落盘证据: {  "ThemeColor": "#00b96b",  "DarkMode": false}
++ grep -q 00b96b /root/workspace/.local/testenv/themes/theme.json
++ kill 8612
++ wait 8612
++ SRV_PID=8713
++ TAOOPS_PORT=5173
++ dotnet run --no-build
+++ seq 1 60
++ for i in $(seq 1 60)
++ curl -skf https://127.0.0.1:5173/
++ sleep 1
++ for i in $(seq 1 60)
++ curl -skf https://127.0.0.1:5173/
++ break
+++ curl -sk -X POST https://127.0.0.1:5173/api/auth/login -H 'Content-Type: application/json' -d '{"username":"admin","password":"taoops-admin"}'
++ LOGIN2='{"token":"<REDACTED-TOKEN>","role":"Admin","username":"admin","expires_at_ms":1796176487702}'
+++ echo '{"token":"<REDACTED-TOKEN>","role":"Admin","username":"admin","expires_at_ms":1796176487702}'
+++ python3 -c 'import sys,json;print(json.load(sys.stdin).get('\''token'\'','\'''\''))'
++ TOKEN=<REDACTED-TOKEN>
++ AUTH='Authorization: Bearer <REDACTED-TOKEN>'
+++ curl -sk https://127.0.0.1:5173/api/themes -H 'Authorization: Bearer <REDACTED-TOKEN>'
++ AFTER='{"theme_color":"#00b96b","dark_mode":false}'
++ log '⑦ 重启后回读: {"theme_color":"#00b96b","dark_mode":false}（期望 #00b96b / dark=false）'
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-themes-20261201-175444.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:54:47] ⑦ 重启后回读: {"theme_color":"#00b96b","dark_mode":false}（期望 #00b96b / dark=false）'
+[2026-12-01 17:54:47] ⑦ 重启后回读: {"theme_color":"#00b96b","dark_mode":false}（期望 #00b96b / dark=false）
++ echo '{"theme_color":"#00b96b","dark_mode":false}'
++ grep -q '"theme_color":"#00b96b"'
++ echo '{"theme_color":"#00b96b","dark_mode":false}'
++ grep -q '"dark_mode":false'
+++ curl -sk https://127.0.0.1:5173/api/audit -H 'Authorization: Bearer <REDACTED-TOKEN>'
++ AUDIT='[{"seq":8,"ts":1796147687702,"user":"admin","role":"","action":"login","target":"/api/auth/login","ip":"::ffff:127.0.0.1","result":"ok","prevHash":"e22134cfc9aaa233e876688e4ffbf87261a4dd22f6cc876cd511f182efd4d14d","hash":"3a4f804a99142ca946f93eec37664635db82f01946a05585ae874a902be673a1"},{"seq":7,"ts":1796147686301,"user":"admin","role":"Admin","action":"PUT","target":"/api/themes","ip":"::ffff:127.0.0.1","result":"200","prevHash":"35bbfbb8acda22a0cb3f8ec099063d3a6df720f64eb7ba66d4c61fc0f4c6290f","hash":"e22134cfc9aaa233e876688e4ffbf87261a4dd22f6cc876cd511f182efd4d14d"},{"seq":6,"ts":0,"user":"admin","role":"Admin","action":"settings.theme","target":"theme","ip":"::ffff:127.0.0.1","result":"color=#00b96b dark=False","prevHash":"d6c9aff137fff8ef41b8d45508730864ea63255bc4c0e3274120edc195111fff","hash":"35bbfbb8acda22a0cb3f8ec099063d3a6df720f64eb7ba66d4c61fc0f4c6290f"},{"seq":5,"ts":1796147686280,"user":"admin","role":"Admin","action":"PUT","target":"/api/themes","ip":"::ffff:127.0.0.1","result":"400","prevHash":"3b49ab7a5494082ed0011382116d09a22e9ddb302fae5d07967dea3823e31894","hash":"d6c9aff137fff8ef41b8d45508730864ea63255bc4c0e3274120edc195111fff"},{"seq":4,"ts":1796147686200,"user":"admin","role":"","action":"login","target":"/api/auth/login","ip":"::ffff:127.0.0.1","result":"ok","prevHash":"4b5f0bda28bdd597837f3b8ab6a0a4504852a69ebcc366f56f6d98ac9905ece9","hash":"3b49ab7a5494082ed0011382116d09a22e9ddb302fae5d07967dea3823e31894"},{"seq":3,"ts":1796147686189,"user":"(anonymous)","role":"","action":"POST","target":"/api/auth/bootstrap","ip":"::ffff:127.0.0.1","result":"200","prevHash":"feb784f1aaf418c69e08f588462cc067bb595640d11a22bb4f964fc2d51dbfcf","hash":"4b5f0bda28bdd597837f3b8ab6a0a4504852a69ebcc366f56f6d98ac9905ece9"},{"seq":2,"ts":1796147686128,"user":"admin","role":"","action":"login","target":"/api/auth/login","ip":"::ffff:127.0.0.1","result":"invalid","prevHash":"27bde9d8ebc74742828e1cf2d5cfc2c75013813b0a1f5ca9118964a4f93ede26","hash":"feb784f1aaf418c69e08f588462cc067bb595640d11a22bb4f964fc2d51dbfcf"},{"seq":1,"ts":1796147686094,"user":"(anonymous)","role":"","action":"PUT","target":"/api/themes","ip":"::ffff:127.0.0.1","result":"401","prevHash":"","hash":"27bde9d8ebc74742828e1cf2d5cfc2c75013813b0a1f5ca9118964a4f93ede26"}]'
++ echo '[{"seq":8,"ts":1796147687702,"user":"admin","role":"","action":"login","target":"/api/auth/login","ip":"::ffff:127.0.0.1","result":"ok","prevHash":"e22134cfc9aaa233e876688e4ffbf87261a4dd22f6cc876cd511f182efd4d14d","hash":"3a4f804a99142ca946f93eec37664635db82f01946a05585ae874a902be673a1"},{"seq":7,"ts":1796147686301,"user":"admin","role":"Admin","action":"PUT","target":"/api/themes","ip":"::ffff:127.0.0.1","result":"200","prevHash":"35bbfbb8acda22a0cb3f8ec099063d3a6df720f64eb7ba66d4c61fc0f4c6290f","hash":"e22134cfc9aaa233e876688e4ffbf87261a4dd22f6cc876cd511f182efd4d14d"},{"seq":6,"ts":0,"user":"admin","role":"Admin","action":"settings.theme","target":"theme","ip":"::ffff:127.0.0.1","result":"color=#00b96b dark=False","prevHash":"d6c9aff137fff8ef41b8d45508730864ea63255bc4c0e3274120edc195111fff","hash":"35bbfbb8acda22a0cb3f8ec099063d3a6df720f64eb7ba66d4c61fc0f4c6290f"},{"seq":5,"ts":1796147686280,"user":"admin","role":"Admin","action":"PUT","target":"/api/themes","ip":"::ffff:127.0.0.1","result":"400","prevHash":"3b49ab7a5494082ed0011382116d09a22e9ddb302fae5d07967dea3823e31894","hash":"d6c9aff137fff8ef41b8d45508730864ea63255bc4c0e3274120edc195111fff"},{"seq":4,"ts":1796147686200,"user":"admin","role":"","action":"login","target":"/api/auth/login","ip":"::ffff:127.0.0.1","result":"ok","prevHash":"4b5f0bda28bdd597837f3b8ab6a0a4504852a69ebcc366f56f6d98ac9905ece9","hash":"3b49ab7a5494082ed0011382116d09a22e9ddb302fae5d07967dea3823e31894"},{"seq":3,"ts":1796147686189,"user":"(anonymous)","role":"","action":"POST","target":"/api/auth/bootstrap","ip":"::ffff:127.0.0.1","result":"200","prevHash":"feb784f1aaf418c69e08f588462cc067bb595640d11a22bb4f964fc2d51dbfcf","hash":"4b5f0bda28bdd597837f3b8ab6a0a4504852a69ebcc366f56f6d98ac9905ece9"},{"seq":2,"ts":1796147686128,"user":"admin","role":"","action":"login","target":"/api/auth/login","ip":"::ffff:127.0.0.1","result":"invalid","prevHash":"27bde9d8ebc74742828e1cf2d5cfc2c75013813b0a1f5ca9118964a4f93ede26","hash":"feb784f1aaf418c69e08f588462cc067bb595640d11a22bb4f964fc2d51dbfcf"},{"seq":1,"ts":1796147686094,"user":"(anonymous)","role":"","action":"PUT","target":"/api/themes","ip":"::ffff:127.0.0.1","result":"401","prevHash":"","hash":"27bde9d8ebc74742828e1cf2d5cfc2c75013813b0a1f5ca9118964a4f93ede26"}]'
++ grep -q settings.theme
++ log '⑧ 审计留痕: settings.theme 事件在链'
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-themes-20261201-175444.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:54:47] ⑧ 审计留痕: settings.theme 事件在链'
+[2026-12-01 17:54:47] ⑧ 审计留痕: settings.theme 事件在链
++ log '== WP19 主题定制实弹验证结束，全链 PASS，证据见 /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-themes-20261201-175444.log =='
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-themes-20261201-175444.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:54:47] == WP19 主题定制实弹验证结束，全链 PASS，证据见 /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-themes-20261201-175444.log =='
+[2026-12-01 17:54:47] == WP19 主题定制实弹验证结束，全链 PASS，证据见 /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-themes-20261201-175444.log ==
++ cleanup
++ [[ -n 8713 ]]
++ kill 8713

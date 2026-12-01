@@ -1,0 +1,98 @@
++ set -euo pipefail
++ OUT=/tmp/pg-mongo-live-fire.log
++ :
++ log '== WP28b PG/Mongo live-fire 开始 =='
++ tee -a /tmp/pg-mongo-live-fire.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:52:59] == WP28b PG/Mongo live-fire 开始 =='
+[2026-12-01 17:52:59] == WP28b PG/Mongo live-fire 开始 ==
++ for bin in psql pg_dump createdb dropdb mongosh
++ command -v psql
++ for bin in psql pg_dump createdb dropdb mongosh
++ command -v pg_dump
++ for bin in psql pg_dump createdb dropdb mongosh
++ command -v createdb
++ for bin in psql pg_dump createdb dropdb mongosh
++ command -v dropdb
++ for bin in psql pg_dump createdb dropdb mongosh
++ command -v mongosh
++ log '① psql/pg_dump/mongosh 二进制在位'
++ tee -a /tmp/pg-mongo-live-fire.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:52:59] ① psql/pg_dump/mongosh 二进制在位'
+[2026-12-01 17:52:59] ① psql/pg_dump/mongosh 二进制在位
++ PGDB=taoops_pg_live_3206
++ PGDB_R=taoops_pg_live_3206_restore
++ log '② PG: 建库 taoops_pg_live_3206'
++ tee -a /tmp/pg-mongo-live-fire.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:52:59] ② PG: 建库 taoops_pg_live_3206'
+[2026-12-01 17:52:59] ② PG: 建库 taoops_pg_live_3206
++ sudo -u postgres createdb taoops_pg_live_3206
++ log '③ PG: 真实写入'
++ tee -a /tmp/pg-mongo-live-fire.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:53:01] ③ PG: 真实写入'
+[2026-12-01 17:53:01] ③ PG: 真实写入
++ sudo -u postgres psql -q -d taoops_pg_live_3206 -c 'CREATE TABLE live_fire(id int PRIMARY KEY, val text);' -c 'INSERT INTO live_fire VALUES (1,'\''alpha'\''),(2,'\''beta'\''),(3,'\''伽马'\'');'
++ log '④ PG: pg_dump 备份'
++ tee -a /tmp/pg-mongo-live-fire.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:53:01] ④ PG: pg_dump 备份'
+[2026-12-01 17:53:01] ④ PG: pg_dump 备份
++ sudo -u postgres pg_dump taoops_pg_live_3206
++ wc -l /tmp/pg_live_dump.sql
+62 /tmp/pg_live_dump.sql
++ log '⑤ PG: dropdb 后还原'
++ tee -a /tmp/pg-mongo-live-fire.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:53:01] ⑤ PG: dropdb 后还原'
+[2026-12-01 17:53:01] ⑤ PG: dropdb 后还原
++ sudo -u postgres dropdb taoops_pg_live_3206
++ sudo -u postgres createdb taoops_pg_live_3206_restore
++ sudo -u postgres psql -q -d taoops_pg_live_3206_restore
+ set_config 
+------------
+ 
+(1 row)
+
+++ sudo -u postgres psql -tA -d taoops_pg_live_3206_restore -c 'SELECT string_agg(id::text || '\'':'\'' || val, '\'','\'' ORDER BY id) FROM live_fire'
++ GOT=1:alpha,2:beta,3:伽马
++ EXPECT=1:alpha,2:beta,3:伽马
++ '[' 1:alpha,2:beta,3:伽马 = 1:alpha,2:beta,3:伽马 ']'
++ log '⑥ PG: 还原数据一致比对 PASS（1:alpha,2:beta,3:伽马）'
++ tee -a /tmp/pg-mongo-live-fire.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:53:02] ⑥ PG: 还原数据一致比对 PASS（1:alpha,2:beta,3:伽马）'
+[2026-12-01 17:53:02] ⑥ PG: 还原数据一致比对 PASS（1:alpha,2:beta,3:伽马）
++ sudo -u postgres dropdb taoops_pg_live_3206_restore
++ rm -f /tmp/pg_live_dump.sql
++ log '⑦ Mongo: mongosh 真实写入'
++ tee -a /tmp/pg-mongo-live-fire.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:53:02] ⑦ Mongo: mongosh 真实写入'
+[2026-12-01 17:53:02] ⑦ Mongo: mongosh 真实写入
++ mongosh --quiet --eval $'\n  const db = db.getSiblingDB("taoops_live_fire");\n  db.live_fire.drop();\n  db.live_fire.insertMany([{_id:1, tag:"alpha"},{_id:2, tag:"beta"},{_id:3, tag:"伽马"}]);\n  db.live_fire.createIndex({tag:1});\n'
+tag_1
++ log '⑧ Mongo: 读回比对'
++ tee -a /tmp/pg-mongo-live-fire.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:53:02] ⑧ Mongo: 读回比对'
+[2026-12-01 17:53:02] ⑧ Mongo: 读回比对
+++ mongosh --quiet --eval $'\n  const r = db.getSiblingDB("taoops_live_fire").live_fire.find().sort({_id:1}).toArray();\n  print(r.map(x => x._id + ":" + x.tag).join(","));\n'
++ GOT_M=1:alpha,2:beta,3:伽马
++ EXPECT_M=1:alpha,2:beta,3:伽马
++ '[' 1:alpha,2:beta,3:伽马 = 1:alpha,2:beta,3:伽马 ']'
++ log '⑨ Mongo: 读回比对 PASS（1:alpha,2:beta,3:伽马）'
++ tee -a /tmp/pg-mongo-live-fire.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:53:02] ⑨ Mongo: 读回比对 PASS（1:alpha,2:beta,3:伽马）'
+[2026-12-01 17:53:02] ⑨ Mongo: 读回比对 PASS（1:alpha,2:beta,3:伽马）
++ mongosh --quiet --eval 'db.getSiblingDB("taoops_live_fire").dropDatabase()'
++ log '== WP28b PG/Mongo live-fire: ALL PASS =='
++ tee -a /tmp/pg-mongo-live-fire.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:53:03] == WP28b PG/Mongo live-fire: ALL PASS =='
+[2026-12-01 17:53:03] == WP28b PG/Mongo live-fire: ALL PASS ==
++ echo LIVE-FIRE-OK
+LIVE-FIRE-OK

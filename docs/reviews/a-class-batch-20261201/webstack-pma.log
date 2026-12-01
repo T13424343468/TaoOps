@@ -1,0 +1,57 @@
++ set -euo pipefail
++++ dirname scripts/testenv/pma-live-fire.sh
+++ cd scripts/testenv
+++ pwd
++ BASE=/home/runner/work/TaoOps/TaoOps/scripts/testenv
+++ cd /home/runner/work/TaoOps/TaoOps/scripts/testenv/../..
+++ pwd
++ SRC=/home/runner/work/TaoOps/TaoOps
+++ date +%Y%m%d-%H%M%S
++ OUT=/home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-pma-20261201-174949.log
++ LIVE_DIR=/root/workspace/.local/testenv/pma
+++ dirname /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-pma-20261201-174949.log
++ mkdir -p /home/runner/work/TaoOps/TaoOps/docs/reviews /root/workspace/.local/testenv/pma
++ rm -rf '/root/workspace/.local/testenv/pma/*'
++ log '== WP21 phpMyAdmin 集成实弹验证开始 =='
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-pma-20261201-174949.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:49:49] == WP21 phpMyAdmin 集成实弹验证开始 =='
+[2026-12-01 17:49:49] == WP21 phpMyAdmin 集成实弹验证开始 ==
++ log '靶场: 真实文件系统部署链（本地构造发行目录，真实下载需外网受限标注）'
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-pma-20261201-174949.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:49:49] 靶场: 真实文件系统部署链（本地构造发行目录，真实下载需外网受限标注）'
+[2026-12-01 17:49:49] 靶场: 真实文件系统部署链（本地构造发行目录，真实下载需外网受限标注）
++ cd /home/runner/work/TaoOps/TaoOps/agent
++ export PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export GOPROXY=https://goproxy.cn,direct
++ GOPROXY=https://goproxy.cn,direct
++ export TAOOPS_PMA_LIVE=1
++ TAOOPS_PMA_LIVE=1
++ export TAOOPS_PMA_LIVE_DIR=/root/workspace/.local/testenv/pma
++ TAOOPS_PMA_LIVE_DIR=/root/workspace/.local/testenv/pma
++ go test ./internal/modules/db/ -p 1 -run TestPmaLiveFire -v
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-pma-20261201-174949.log
+=== RUN   TestPmaLiveFire
+    pma_live_test.go:62: deploy: phpMyAdmin 5.2.1 deployed at /root/workspace/.local/testenv/pma/www/taoops-pma (web path /taoops-pma, port 18090, 6 files verified)
+    pma_live_test.go:73: config.inc.php generated (362 bytes, signon auth + blowfish secret)
+    pma_live_test.go:80: status: healthy, 6 files in manifest
+    pma_live_test.go:92: tamper detected: integrity check failed: modified file: libraries/core.lib.php
+    pma_live_test.go:109: entry: url=http://127.0.0.1:18090/taoops-pma/index.php token=<48 chars, encrypted at rest, expires 2026-12-01T17:54:50Z>
+    pma_live_test.go:119: remove: phpMyAdmin 5.2.1 removed (/root/workspace/.local/testenv/pma/www/taoops-pma)
+    pma_live_test.go:128: redeploy: healthy again
+--- PASS: TestPmaLiveFire (0.00s)
+PASS
+ok  	taoops/agent/internal/modules/db	0.003s
++ grep -q FAIL /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-pma-20261201-174949.log
++ log '== WP21 phpMyAdmin 集成实弹验证结束，全链 PASS，证据见 /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-pma-20261201-174949.log =='
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-pma-20261201-174949.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:49:50] == WP21 phpMyAdmin 集成实弹验证结束，全链 PASS，证据见 /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-pma-20261201-174949.log =='
+[2026-12-01 17:49:50] == WP21 phpMyAdmin 集成实弹验证结束，全链 PASS，证据见 /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-pma-20261201-174949.log ==
++ log '受限标注: 真实 phpMyAdmin 发行包下载（公网 phpmyadmin.net）与 PHP 运行时（HTTP 服务）沙箱不具备，本环境以本地构造发行目录走全真部署链，不冒充真实下载。'
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-pma-20261201-174949.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:49:50] 受限标注: 真实 phpMyAdmin 发行包下载（公网 phpmyadmin.net）与 PHP 运行时（HTTP 服务）沙箱不具备，本环境以本地构造发行目录走全真部署链，不冒充真实下载。'
+[2026-12-01 17:49:50] 受限标注: 真实 phpMyAdmin 发行包下载（公网 phpmyadmin.net）与 PHP 运行时（HTTP 服务）沙箱不具备，本环境以本地构造发行目录走全真部署链，不冒充真实下载。

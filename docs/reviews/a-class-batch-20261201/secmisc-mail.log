@@ -1,0 +1,65 @@
++ set -euo pipefail
++++ dirname scripts/testenv/mail-live-fire.sh
+++ cd scripts/testenv
+++ pwd
++ BASE=/home/runner/work/TaoOps/TaoOps/scripts/testenv
+++ cd /home/runner/work/TaoOps/TaoOps/scripts/testenv/../..
+++ pwd
++ SRC=/home/runner/work/TaoOps/TaoOps
++ OUT=/tmp/mail-live.log
++ LIVE_DIR=/root/workspace/.local/testenv/mail
+++ dirname /tmp/mail-live.log
++ mkdir -p /tmp /root/workspace/.local/testenv/mail
++ rm -rf '/root/workspace/.local/testenv/mail/*'
++ log '== WP20 自建邮局实弹验证开始 =='
++ tee -a /tmp/mail-live.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:54:51] == WP20 自建邮局实弹验证开始 =='
+[2026-12-01 17:54:51] == WP20 自建邮局实弹验证开始 ==
++ log '靶场: 真实 Postfix/Dovecot/OpenDKIM（本机）'
++ tee -a /tmp/mail-live.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:54:51] 靶场: 真实 Postfix/Dovecot/OpenDKIM（本机）'
+[2026-12-01 17:54:51] 靶场: 真实 Postfix/Dovecot/OpenDKIM（本机）
++ for bin in postfix dovecot opendkim-genkey
++ command -v postfix
++ for bin in postfix dovecot opendkim-genkey
++ command -v dovecot
++ for bin in postfix dovecot opendkim-genkey
++ command -v opendkim-genkey
++ log '① Postfix/Dovecot/OpenDKIM 二进制在位'
++ tee -a /tmp/mail-live.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:54:51] ① Postfix/Dovecot/OpenDKIM 二进制在位'
+[2026-12-01 17:54:51] ① Postfix/Dovecot/OpenDKIM 二进制在位
++ cd /home/runner/work/TaoOps/TaoOps/agent
++ export PATH=/root/workspace/.local/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin
++ PATH=/root/workspace/.local/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin
++ export GOPROXY=https://goproxy.cn,direct
++ GOPROXY=https://goproxy.cn,direct
++ export TAOOPS_MAIL_LIVE=1
++ TAOOPS_MAIL_LIVE=1
++ export TAOOPS_MAIL_LIVE_DIR=/root/workspace/.local/testenv/mail
++ TAOOPS_MAIL_LIVE_DIR=/root/workspace/.local/testenv/mail
++ go test ./internal/modules/mail/ -p 1 -run TestMailLiveFire -v
++ tee -a /tmp/mail-live.log
+=== RUN   TestMailLiveFire
+    live_test.go:42: setup: mail stack configured for example.test (hostname mail.example.test), validated and applied
+    live_test.go:60: relay_test: delivered: /home/bob/Maildir/new/1796147730.V10301I82c66cM891005.runnervm3lb7s (from alice@example.test, subject "live-fire-mail")
+    live_test.go:75: dkim dns record: mail._domainkey	IN	TXT	( "v=DKIM1; h=sha256; k=rsa; "
+        	  "p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAlxcAN/9JTPImVv4VDEXBEdkKzDxEvpWLRXJQtu6nQtdPVY3OaXKeI7RRmVFbjkVYCf+TnHUWNmT/+aqo2Cgkmdzc/iEijqZoIZ3I210iGwwe2PJwqzaWcix45uAmV69Mjv9Jmvm/Ll6YskN6WI4Uw5tcpxkBar4ANUTzBRyQz1axorq1BXZRiehdnX3RLgAb0X1p/LSvdGTleY"
+        	  "/D/jMvfO8Gs57BXytGu5Ou9MWozC1x8C2//fHvj+m+dkXV4O7mcn4Wj3Tgi4doldGXdpvocNVrdj60o6c/XIeSQf9LRNFVq000WGig0KngbrzgDXrTjdYyOkcKv4UF3HKaQbqXVQIDAQAB" )  ; ----- DKIM key mail for example.test
+--- PASS: TestMailLiveFire (33.79s)
+PASS
+ok  	taoops/agent/internal/modules/mail	33.793s
++ grep -q FAIL /tmp/mail-live.log
++ log '== WP20 自建邮局实弹验证结束，全链 PASS，证据见 /tmp/mail-live.log =='
++ tee -a /tmp/mail-live.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:55:33] == WP20 自建邮局实弹验证结束，全链 PASS，证据见 /tmp/mail-live.log =='
+[2026-12-01 17:55:33] == WP20 自建邮局实弹验证结束，全链 PASS，证据见 /tmp/mail-live.log ==
++ log '受限标注: 外发投递（公网 25 端口出站与真实域名 DNS 生效）需真实服务器+域名，本环境不冒充。'
++ tee -a /tmp/mail-live.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:55:33] 受限标注: 外发投递（公网 25 端口出站与真实域名 DNS 生效）需真实服务器+域名，本环境不冒充。'
+[2026-12-01 17:55:33] 受限标注: 外发投递（公网 25 端口出站与真实域名 DNS 生效）需真实服务器+域名，本环境不冒充。

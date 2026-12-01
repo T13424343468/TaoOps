@@ -1,0 +1,76 @@
++ set -euo pipefail
++++ dirname scripts/testenv/runtime-live-fire.sh
+++ cd scripts/testenv
+++ pwd
++ BASE=/home/runner/work/TaoOps/TaoOps/scripts/testenv
+++ cd /home/runner/work/TaoOps/TaoOps/scripts/testenv/../..
+++ pwd
++ SRC=/home/runner/work/TaoOps/TaoOps
+++ date +%Y%m%d-%H%M%S
++ OUT=/home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-runtime-20261201-174642.log
++ DATA_DIR=/root/workspace/.local/testenv/runtime
+++ dirname /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-runtime-20261201-174642.log
++ mkdir -p /home/runner/work/TaoOps/TaoOps/docs/reviews /root/workspace/.local/testenv/runtime
++ rm -rf '/root/workspace/.local/testenv/runtime/*'
++ log '== WP14 进程守护实弹验证开始 =='
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-runtime-20261201-174642.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:46:42] == WP14 进程守护实弹验证开始 =='
+[2026-12-01 17:46:42] == WP14 进程守护实弹验证开始 ==
++ log '靶场: 真实 /proc + 真实进程拉起 /root/workspace/.local/testenv/runtime'
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-runtime-20261201-174642.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:46:42] 靶场: 真实 /proc + 真实进程拉起 /root/workspace/.local/testenv/runtime'
+[2026-12-01 17:46:42] 靶场: 真实 /proc + 真实进程拉起 /root/workspace/.local/testenv/runtime
++ log '[受限] 沙箱无 systemd，systemd 单元式守护不可用；进程级守护（/proc 探测+受控拉起）如实标注'
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-runtime-20261201-174642.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:46:42] [受限] 沙箱无 systemd，systemd 单元式守护不可用；进程级守护（/proc 探测+受控拉起）如实标注'
+[2026-12-01 17:46:42] [受限] 沙箱无 systemd，systemd 单元式守护不可用；进程级守护（/proc 探测+受控拉起）如实标注
++ export TAOOPS_RUNTIME_LIVE=1 TAOOPS_RUNTIME_LIVE_DIR=/root/workspace/.local/testenv/runtime
++ TAOOPS_RUNTIME_LIVE=1
++ TAOOPS_RUNTIME_LIVE_DIR=/root/workspace/.local/testenv/runtime
++ cd /home/runner/work/TaoOps/TaoOps/agent
++ export PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ log '执行 TestGuardLiveFire 全链（/proc 自证→受控拉起→kill 崩溃→再拉起新 pid→注入拒绝→状态持久）'
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-runtime-20261201-174642.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:46:42] 执行 TestGuardLiveFire 全链（/proc 自证→受控拉起→kill 崩溃→再拉起新 pid→注入拒绝→状态持久）'
+[2026-12-01 17:46:42] 执行 TestGuardLiveFire 全链（/proc 自证→受控拉起→kill 崩溃→再拉起新 pid→注入拒绝→状态持久）
++ go test ./internal/modules/runtime/ -run TestGuardLiveFire -v -count=1 -timeout 120s
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-runtime-20261201-174642.log
++ grep -E 'PASS|FAIL|SKIP|ok '
++ sed 's/^/    /'
+    --- PASS: TestGuardLiveFire (0.92s)
+    PASS
+    ok  	taoops/agent/internal/modules/runtime	0.919s
++ go test ./internal/modules/runtime/ -run TestGuardLiveFire -count=1 -timeout 120s
++ log '落盘证据: 守护规则与状态文件'
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-runtime-20261201-174642.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:46:44] 落盘证据: 守护规则与状态文件'
+[2026-12-01 17:46:44] 落盘证据: 守护规则与状态文件
++ ls -la /root/workspace/.local/testenv/runtime/data/runtime /root/workspace/.local/testenv/runtime/backups/runtime
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-runtime-20261201-174642.log
+/root/workspace/.local/testenv/runtime/backups/runtime:
+total 24
+drwxr-xr-x 2 runner runner 4096 Dec  1 17:46 .
+drwxr-xr-x 3 runner runner 4096 Dec  1 17:46 ..
+-rw-r--r-- 1 runner runner  203 Dec  1 17:46 guards.20261201-174643.json
+-rw-r--r-- 1 runner runner  462 Dec  1 17:46 guards.20261201-174644-2.json
+-rw-r--r-- 1 runner runner  462 Dec  1 17:46 guards.20261201-174644-3.json
+-rw-r--r-- 1 runner runner  462 Dec  1 17:46 guards.20261201-174644.json
+
+/root/workspace/.local/testenv/runtime/data/runtime:
+total 20
+drwxr-xr-x 3 runner runner 4096 Dec  1 17:46 .
+drwxr-xr-x 3 runner runner 4096 Dec  1 17:46 ..
+-rw-r--r-- 1 runner runner   93 Dec  1 17:46 guard-state.json
+-rw-r--r-- 1 runner runner  203 Dec  1 17:46 guards.json
+drwxr-xr-x 2 runner runner 4096 Dec  1 17:46 logs
++ log '== WP14 进程守护实弹验证结束，证据见 /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-runtime-20261201-174642.log =='
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-runtime-20261201-174642.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:46:44] == WP14 进程守护实弹验证结束，证据见 /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-runtime-20261201-174642.log =='
+[2026-12-01 17:46:44] == WP14 进程守护实弹验证结束，证据见 /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-runtime-20261201-174642.log ==

@@ -1,0 +1,8 @@
+=== RUN   TestFilesLiveFire
+    live_test.go:64: LIVE upload+assemble 5242880 bytes byte-identical OK
+    live_test.go:84: LIVE download reassembly 5242880 bytes OK
+    live_test.go:123: LIVE trash delete/list/restore/purge OK
+    live_test.go:146: LIVE retention clean removed 1 entries OK
+--- PASS: TestFilesLiveFire (0.04s)
+PASS
+ok  	taoops/agent/internal/modules/files	0.039s

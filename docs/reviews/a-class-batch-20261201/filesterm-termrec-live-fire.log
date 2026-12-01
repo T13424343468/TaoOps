@@ -1,0 +1,15 @@
+=== RUN   TestTermRecordingLiveFire
+    recording_live_test.go:31: [1] session=term-0001 recording started at /root/workspace/.local/testenv/termrec
+    recording_live_test.go:45: [2] exec #0 exit=0 bytes=24
+    recording_live_test.go:45: [2] exec #1 exit=0 bytes=36
+    recording_live_test.go:45: [2] exec #2 exit=0 bytes=130
+    recording_live_test.go:56: [3] recording finalized: id=term-0001-1796147628515429062 file=term-0001-1796147628515429062.cast events=3 bytes=474 sha256=2bac7b6c5da6c22dbecf409a227343e1f289cf37e9f361d846992614595ec38f
+    recording_live_test.go:86: [4] paged replay: 4 pages, 474 bytes, byte-identical to cast file
+    recording_live_test.go:111: [5] event-stream byte-compare: 3 events, 190 bytes, identical to live shell output
+    recording_live_test.go:118: [6] integrity verify: PASS (pinned sha256=2bac7b6c5da6c22dbecf409a227343e1f289cf37e9f361d846992614595ec38f)
+    recording_live_test.go:130: [7] tamper detection: PASS (flipped 1 byte → sha256 mismatch: recording tampered after finalize)
+    recording_live_test.go:154: [8] bridge output shape: total=474 size=474 b64-decode OK
+    recording_live_test.go:156: LIVE-FIRE-OK: real shell session recorded, replayed byte-identical, integrity enforced
+--- PASS: TestTermRecordingLiveFire (0.04s)
+PASS
+ok  	taoops/agent/internal/modules/term	0.040s

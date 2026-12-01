@@ -1,0 +1,11 @@
+=== RUN   TestSearchLiveFire
+    search_live_test.go:51: PASS ①按名命中: logs/app-2026.log
+    search_live_test.go:68: PASS ②内容命中: 2 处（行号+预览真实）
+    search_live_test.go:75: PASS ③扩展名过滤
+    search_live_test.go:85: PASS ④二进制跳过
+    search_live_test.go:92: PASS ⑤限流截断
+    search_live_test.go:98: PASS ⑥恶意扩展名归一
+    search_live_test.go:107: PASS ⑦清理
+--- PASS: TestSearchLiveFire (0.00s)
+PASS
+ok  	taoops/agent/internal/modules/files	0.006s

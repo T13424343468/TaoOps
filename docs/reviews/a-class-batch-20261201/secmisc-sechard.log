@@ -1,0 +1,14 @@
++ set -euo pipefail
++++ dirname scripts/testenv/sechard-live-fire.sh
+++ cd scripts/testenv/../..
+++ pwd
++ ROOT=/home/runner/work/TaoOps/TaoOps
++ cd /home/runner/work/TaoOps/TaoOps
+++ date +%Y%m%d-%H%M%S
++ LOG=/home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-sechard-20261201-175415.log
++ PASS=0
++ PORT=5399
++ '[' 0 = 1 ']'
++ echo 'skip: set TAOOPS_SEC_LIVE=1'
+skip: set TAOOPS_SEC_LIVE=1
++ exit 0
