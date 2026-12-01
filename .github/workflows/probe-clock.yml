@@ -1,0 +1,104 @@
+name: probe-clock
+on:
+  workflow_dispatch: {}
+
+jobs:
+  probe-clock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: KVM 依赖与 Debian 云镜像
+        run: |
+          ls -l /dev/kvm
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qemu-system-x86 qemu-utils cloud-image-utils
+          cd /tmp
+          wget -q https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-amd64.qcow2 -O vm.qcow2
+          qemu-img resize -f qcow2 vm.qcow2 8G
+          ssh-keygen -t ed25519 -N "" -f vmkey -C taoops-clock-probe
+          PUB=$(cat vmkey.pub)
+          cat > user-data <<EOF2
+          #cloud-config
+          ssh_pwauth: false
+          users:
+            - name: taoops
+              sudo: ALL=(ALL) NOPASSWD:ALL
+              shell: /bin/bash
+              ssh_authorized_keys:
+                - $PUB
+          EOF2
+          printf 'instance-id: iid-taoops-clock-01\nlocal-hostname: clockvm\n' > meta-data
+          cloud-localds seed.iso user-data meta-data
+
+      - name: 启动 VM 并等待 SSH
+        run: |
+          sudo qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 2048 \
+            -drive file=/tmp/vm.qcow2,if=virtio,format=qcow2 \
+            -drive file=/tmp/seed.iso,if=virtio,media=cdrom \
+            -netdev user,id=n0,hostfwd=tcp:127.0.0.1:2222-:22 -device virtio-net-pci,netdev=n0 \
+            -display none -daemonize -pidfile /tmp/qemu.pid -serial file:/tmp/serial.log
+          UP=0
+          for i in $(seq 1 60); do
+            if ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5 -p 2222 -i /tmp/vmkey taoops@127.0.0.1 'echo VM-UP' 2>/dev/null | grep -q VM-UP; then
+              UP=1; echo "VM up (try $i)"; break
+            fi
+            sleep 5
+          done
+          [ "$UP" = "1" ] || { echo "VM never came up"; tail -80 /tmp/serial.log; exit 1; }
+
+      - name: B8 探针——关 NTP、起观察进程、跨日与 90 天时钟跳变实弹
+        run: |
+          SSH="ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p 2222 -i /tmp/vmkey taoops@127.0.0.1"
+          # 1) 停时间同步，防止内核时钟被 NTP 拉回
+          $SSH 'sudo systemctl stop systemd-timesyncd 2>/dev/null; sudo timedatectl set-ntp false 2>/dev/null; systemctl is-active systemd-timesyncd || echo TIMESYNC-STOPPED'
+          # 2) T0 记账 + 起一个前台观察进程（模拟产品常驻进程，不重启）
+          $SSH 'date +%F-%T > /tmp/t0.txt; cat /tmp/t0.txt'
+          $SSH 'nohup bash -c "for i in \$(seq 1 60); do date +%F-%T >> /tmp/clock.log; sleep 2; done" > /dev/null 2>&1 &'
+          # 3) 跨日日报模拟：当天没报就写一份（B8-2 逻辑原型）
+          $SSH 'cat > /tmp/daily-report.sh <<SH
+          #!/bin/bash
+          TODAY=$(date +%F)
+          LAST=$(cat /tmp/last-report 2>/dev/null || echo none)
+          if [ "$TODAY" != "$LAST" ]; then echo "report-$TODAY" > /tmp/reports/$TODAY.txt; echo "$TODAY" > /tmp/last-report; echo "REPORTED $TODAY"; else echo "ALREADY $TODAY"; fi
+          SH
+          chmod +x /tmp/daily-report.sh; mkdir -p /tmp/reports'
+          $SSH '/tmp/daily-report.sh'
+          $SSH 'ls /tmp/reports'
+          # 4) 90 天保留模拟：造 3 条带日期的记录（1 天前 / 40 天前 / 120 天前），清理脚本删 90 天前的（B8-1 逻辑原型）
+          $SSH 'mkdir -p /tmp/records; for d in 1 40 120; do mkdir -p /tmp/records/$(date -d "-$d days" +%F); done; ls /tmp/records'
+          $SSH 'cat > /tmp/retention.sh <<SH
+          #!/bin/bash
+          CUT=$(date -d "-90 days" +%F)
+          for d in /tmp/records/*/; do
+            [ "${d%/}" \< "$CUT" ] || continue
+            rm -rf "${d%/}"; echo "PURGED ${d%/}"
+          done
+          SH
+          chmod +x /tmp/retention.sh'
+          # 5) 时钟跳变 +91 天（内核时钟整体前移，所有进程立即感知）
+          echo "--- shifting clock +91 days ---"
+          $SSH 'sudo date -s "+91 days" && date +%F-%T'
+          sleep 6
+          # 6) 断言 A：不重启的常驻进程观察到新时钟
+          $SSH 'head -2 /tmp/clock.log; tail -2 /tmp/clock.log'
+          T0=$($SSH 'cat /tmp/t0.txt')
+          NEW=$($SSH 'date +%F')
+          $SSH "awk -v t0=\"$T0\" 'BEGIN{ok=0} \$0 > t0 {ok=1} END{exit !ok}' /tmp/clock.log && echo PROC-OBSERVES-SHIFT || { echo PROC-DID-NOT-OBSERVE-SHIFT; exit 1; }"
+          # 7) 断言 B：跨日日报在时钟跳变后生成第二天报表（B8-2 可加速验证）
+          $SSH '/tmp/daily-report.sh'
+          $SSH 'ls /tmp/reports | tail -3'
+          $SSH "[ \"\$(ls /tmp/reports | wc -l)\" -ge 2 ] && echo CROSSDAY-OK || { echo CROSSDAY-FAIL; exit 1; }"
+          # 8) 断言 C：90 天保留清理按新时钟生效（B8-1 可加速验证）
+          $SSH '/tmp/retention.sh'
+          $SSH 'ls /tmp/records'
+          LEFT=$($SSH 'ls /tmp/records | wc -l')
+          [ "$LEFT" = "2" ] && echo RETENTION-OK || { echo RETENTION-FAIL left=$LEFT; exit 1; }
+          echo ALL-CLOCK-PROBE-ASSERTIONS-PASSED
+
+      - name: 时钟跳变后 VM 内基础服务可用性（SSH 仍通即留证）
+        if: always()
+        run: |
+          SSH="ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5 -p 2222 -i /tmp/vmkey taoops@127.0.0.1"
+          $SSH 'date +%F-%T; uptime' || echo "post-shift SSH check skipped (VM gone)"
