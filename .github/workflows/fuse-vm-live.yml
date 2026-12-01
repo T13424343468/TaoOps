@@ -71,10 +71,14 @@ jobs:
           $SSH wget -q https://github.com/seaweedfs/seaweedfs/releases/download/4.56/linux_amd64.tar.gz -O /tmp/weed.tgz
           $SSH tar -xzf /tmp/weed.tgz -C /tmp weed
           $SSH 'nohup /tmp/weed server -dir=/tmp/weedata -filer -s3 -master.volumeSizeLimitMB=1024 > /tmp/weed.log 2>&1 &'
+          sleep 5
+          echo 'ps aux | grep -v grep | grep weed || true; tail -20 /tmp/weed.log || true' | $SSH bash
+          UP=0
           for i in $(seq 1 30); do
-            if echo 'curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8333' | $SSH bash | grep -qE "200|403|405"; then echo "weed S3 up (try $i)"; break; fi
+            if echo 'curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8333' | $SSH bash | grep -qE "200|403|405"; then UP=1; echo "weed S3 up (try $i)"; break; fi
             sleep 2
           done
+          [ "$UP" = "1" ] || { echo "weed S3 never came up"; echo 'tail -40 /tmp/weed.log' | $SSH bash; exit 1; }
           $SSH aws configure set aws_access_key_id taoops
           $SSH aws configure set aws_secret_access_key taoops
           $SSH aws configure set default.region us-east-1
