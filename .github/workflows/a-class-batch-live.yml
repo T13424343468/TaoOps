@@ -4,6 +4,8 @@
 #   dbstack（PG/Mongo/Redis/SQLite）、filesterm（文件/终端/SSH）、
 #   secmisc（安全加固/GeoIP/计划任务/主题/趋势/ACME/邮局）。
 # 每项逐脚本实弹、逐项收集 PASS/FAIL，任一 FAIL 该 job 红灯；日志全量上传 artifact 供修红。
+# 全程录屏（老板令 2026-12-02：全部过程录屏随包交付）：每脚本经 asciinema 落 .cast 终端录屏，
+# 与日志一并上传 artifact，出包时随包交付；历史轮次无录屏，以日志为证，本轮起全程留底。
 # 兼容层：脚本内 /root/workspace 沙箱硬编码路径在 runner 上预建并软链 go/dotnet。
 name: a-class-batch-live
 
@@ -34,17 +36,20 @@ jobs:
       - name: 安装真实 Nginx 与 PHP
         run: |
           sudo apt-get update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nginx php-fpm php-cli
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nginx php-fpm php-cli asciinema
           nginx -v; php -v | head -1
 
       - name: 逐项实弹（webserver→proxy→sitesettings→pma）
         run: |
           set -o pipefail
           rc=0
+          mkdir -p /tmp/recordings
+          # 全程录屏：asciinema 落 .cast（回放级终端录屏），tee 同步落日志；rec 透传命令退出码
           run_one(){
             local tag="$1"; shift
             echo "===== LIVE-FIRE: $tag ====="
-            if bash -x "$@" 2>&1 | tee "/tmp/${tag}.log"; then
+            if asciinema rec -q "/tmp/recordings/${tag}.cast" \
+                -c "set -o pipefail; bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
               echo "===== $tag: PASS ====="
             else
               echo "===== $tag: FAIL ====="
@@ -54,8 +59,8 @@ jobs:
           run_one_root(){
             local tag="$1"; shift
             echo "===== LIVE-FIRE: $tag (root) ====="
-            if sudo env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root \
-                bash -x "$@" 2>&1 | tee "/tmp/${tag}.log"; then
+            if asciinema rec -q "/tmp/recordings/${tag}.cast" \
+                -c "set -o pipefail; sudo env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
               echo "===== $tag: PASS ====="
             else
               echo "===== $tag: FAIL ====="
@@ -75,6 +80,7 @@ jobs:
           name: webstack-evidence
           path: |
             /tmp/*.log
+            /tmp/recordings/*.cast
             docs/reviews/live-fire-*.log
           if-no-files-found: ignore
 
@@ -101,17 +107,20 @@ jobs:
       - name: 安装真实 JDK 与 Node.js
         run: |
           sudo apt-get update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq default-jdk nodejs
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq default-jdk nodejs asciinema
           java -version 2>&1 | head -1; node --version
 
       - name: 逐项实弹（projects→runtime→apps）
         run: |
           set -o pipefail
           rc=0
+          mkdir -p /tmp/recordings
+          # 全程录屏：asciinema 落 .cast（回放级终端录屏），tee 同步落日志；rec 透传命令退出码
           run_one(){
             local tag="$1"; shift
             echo "===== LIVE-FIRE: $tag ====="
-            if bash -x "$@" 2>&1 | tee "/tmp/${tag}.log"; then
+            if asciinema rec -q "/tmp/recordings/${tag}.cast" \
+                -c "set -o pipefail; bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
               echo "===== $tag: PASS ====="
             else
               echo "===== $tag: FAIL ====="
@@ -121,8 +130,8 @@ jobs:
           run_one_root(){
             local tag="$1"; shift
             echo "===== LIVE-FIRE: $tag (root) ====="
-            if sudo env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root \
-                bash -x "$@" 2>&1 | tee "/tmp/${tag}.log"; then
+            if asciinema rec -q "/tmp/recordings/${tag}.cast" \
+                -c "set -o pipefail; sudo env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
               echo "===== $tag: PASS ====="
             else
               echo "===== $tag: FAIL ====="
@@ -141,6 +150,7 @@ jobs:
           name: runtimes-evidence
           path: |
             /tmp/*.log
+            /tmp/recordings/*.cast
             docs/reviews/live-fire-*.log
           if-no-files-found: ignore
 
@@ -167,7 +177,7 @@ jobs:
       - name: 安装真实 PostgreSQL / Redis / MongoDB 8.0
         run: |
           sudo apt-get update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq postgresql redis-server
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq postgresql redis-server asciinema
           sudo systemctl start postgresql || sudo service postgresql start || true
           sudo service redis-server start || true
           curl -fsSL https://www.mongodb.org/static/pgp/server-8.0.asc | sudo gpg -o /usr/share/keyrings/mongodb-server-8.0.gpg --dearmor
@@ -181,10 +191,13 @@ jobs:
         run: |
           set -o pipefail
           rc=0
+          mkdir -p /tmp/recordings
+          # 全程录屏：asciinema 落 .cast（回放级终端录屏），tee 同步落日志；rec 透传命令退出码
           run_one(){
             local tag="$1"; shift
             echo "===== LIVE-FIRE: $tag ====="
-            if bash -x "$@" 2>&1 | tee "/tmp/${tag}.log"; then
+            if asciinema rec -q "/tmp/recordings/${tag}.cast" \
+                -c "set -o pipefail; bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
               echo "===== $tag: PASS ====="
             else
               echo "===== $tag: FAIL ====="
@@ -194,8 +207,8 @@ jobs:
           run_one_root(){
             local tag="$1"; shift
             echo "===== LIVE-FIRE: $tag (root) ====="
-            if sudo env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root \
-                bash -x "$@" 2>&1 | tee "/tmp/${tag}.log"; then
+            if asciinema rec -q "/tmp/recordings/${tag}.cast" \
+                -c "set -o pipefail; sudo env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
               echo "===== $tag: PASS ====="
             else
               echo "===== $tag: FAIL ====="
@@ -213,6 +226,7 @@ jobs:
           name: dbstack-evidence
           path: |
             /tmp/*.log
+            /tmp/recordings/*.cast
             docs/reviews/live-fire-*.log
           if-no-files-found: ignore
 
@@ -239,17 +253,20 @@ jobs:
       - name: 安装真实 OpenSSH Server
         run: |
           sudo apt-get update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openssh-server
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openssh-server asciinema
           sshd -V 2>&1 | head -1 || true
 
       - name: 逐项实弹（files→search→share-batch→termrec→portfwd→sftp→sshd）
         run: |
           set -o pipefail
           rc=0
+          mkdir -p /tmp/recordings
+          # 全程录屏：asciinema 落 .cast（回放级终端录屏），tee 同步落日志；rec 透传命令退出码
           run_one(){
             local tag="$1"; shift
             echo "===== LIVE-FIRE: $tag ====="
-            if bash -x "$@" 2>&1 | tee "/tmp/${tag}.log"; then
+            if asciinema rec -q "/tmp/recordings/${tag}.cast" \
+                -c "set -o pipefail; bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
               echo "===== $tag: PASS ====="
             else
               echo "===== $tag: FAIL ====="
@@ -259,8 +276,8 @@ jobs:
           run_one_root(){
             local tag="$1"; shift
             echo "===== LIVE-FIRE: $tag (root) ====="
-            if sudo env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root \
-                bash -x "$@" 2>&1 | tee "/tmp/${tag}.log"; then
+            if asciinema rec -q "/tmp/recordings/${tag}.cast" \
+                -c "set -o pipefail; sudo env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
               echo "===== $tag: PASS ====="
             else
               echo "===== $tag: FAIL ====="
@@ -283,6 +300,7 @@ jobs:
           name: filesterm-evidence
           path: |
             /tmp/*.log
+            /tmp/recordings/*.cast
             docs/reviews/live-fire-*.log
           if-no-files-found: ignore
 
@@ -315,17 +333,20 @@ jobs:
       - name: 安装真实邮局组件（Postfix/Dovecot/OpenDKIM）
         run: |
           sudo apt-get update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq postfix dovecot-imapd opendkim opendkim-tools
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq postfix dovecot-imapd opendkim opendkim-tools asciinema
           postfix -v 2>&1 | head -1 || true; dovecot --version; opendkim-genkey -h 2>&1 | head -1 || true
 
       - name: 逐项实弹（sechard→geoip→cron-scripts→trends→themes→acme→mail）
         run: |
           set -o pipefail
           rc=0
+          mkdir -p /tmp/recordings
+          # 全程录屏：asciinema 落 .cast（回放级终端录屏），tee 同步落日志；rec 透传命令退出码
           run_one(){
             local tag="$1"; shift
             echo "===== LIVE-FIRE: $tag ====="
-            if bash -x "$@" 2>&1 | tee "/tmp/${tag}.log"; then
+            if asciinema rec -q "/tmp/recordings/${tag}.cast" \
+                -c "set -o pipefail; bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
               echo "===== $tag: PASS ====="
             else
               echo "===== $tag: FAIL ====="
@@ -335,8 +356,8 @@ jobs:
           run_one_root(){
             local tag="$1"; shift
             echo "===== LIVE-FIRE: $tag (root) ====="
-            if sudo env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root \
-                bash -x "$@" 2>&1 | tee "/tmp/${tag}.log"; then
+            if asciinema rec -q "/tmp/recordings/${tag}.cast" \
+                -c "set -o pipefail; sudo env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
               echo "===== $tag: PASS ====="
             else
               echo "===== $tag: FAIL ====="
@@ -363,5 +384,6 @@ jobs:
           name: secmisc-evidence
           path: |
             /tmp/*.log
+            /tmp/recordings/*.cast
             docs/reviews/live-fire-*.log
           if-no-files-found: ignore
