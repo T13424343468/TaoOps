@@ -13,9 +13,10 @@ jobs:
         run: |
           ls -l /dev/kvm
           sudo apt-get update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qemu-system-x86 qemu-utils cloud-image-utils
+          for i in 1 2 3; do sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qemu-system-x86 qemu-utils cloud-image-utils && break; echo "apt retry $i"; sleep 15; done
           cd /tmp
-          wget -q https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-amd64.qcow2 -O vm.qcow2
+          for i in 1 2 3; do wget -q https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-amd64.qcow2 -O vm.qcow2 && break; echo "wget retry $i"; sleep 15; done
+          [ -s vm.qcow2 ]
           qemu-img resize -f qcow2 vm.qcow2 8G
           ssh-keygen -t ed25519 -N "" -f vmkey -C taoops-clock-probe
           PUB=$(cat vmkey.pub)
