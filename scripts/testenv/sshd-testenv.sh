@@ -15,6 +15,10 @@ DIR="${SSHD_TESTENV_DIR:-/root/workspace/.local/testenv/sshd}"
 PORT="${SSHD_TESTENV_PORT:-19330}"
 LOG="$DIR/sshd-test.log"
 CFG="$DIR/sshd_config"
+# 非 root 环境（如 CI runner）下 sshd 必须 root 起靶：privsep 用户读不了
+# 靶场 authorized_keys，也无法为 root 会话 setuid（2026-12-01 云真机实跑暴露）。
+SUDO=""
+[ "$(id -u)" = 0 ] || SUDO=sudo
 
 ensure_keys() {
   [ -f "$DIR/ssh_host_ed25519_key" ] || "$KEYGEN" -q -t ed25519 -N '' -f "$DIR/ssh_host_ed25519_key"
@@ -42,28 +46,29 @@ EOF
 
 start() {
   [ -x "$BIN" ] || { echo "sshd not installed (apt-get install openssh-server)"; return 1; }
-  mkdir -p "$DIR" /run/sshd
+  mkdir -p "$DIR"
+  $SUDO mkdir -p /run/sshd
   ensure_keys
   if [ -f "$DIR/sshd.pid" ] && kill -0 "$(cat "$DIR/sshd.pid")" 2>/dev/null; then echo "already running"; return 0; fi
   write_config "$PORT"
   # 靶场公钥：客户端公钥入 authorized_keys
   cat "$DIR/client_ed25519_key.pub" > "$DIR/authorized_keys"
   chmod 600 "$DIR/authorized_keys" "$CFG"
-  "$BIN" -f "$CFG" -E "$LOG" || { echo "sshd start failed"; tail -3 "$LOG"; return 1; }
+  $SUDO "$BIN" -f "$CFG" -E "$LOG" || { echo "sshd start failed"; tail -3 "$LOG"; return 1; }
   sleep 1
   kill -0 "$(cat "$DIR/sshd.pid")" 2>/dev/null && echo "sshd test target up: port $PORT (cfg $CFG, log $LOG)"
 }
 
 stop() {
-  [ -f "$DIR/sshd.pid" ] && kill "$(cat "$DIR/sshd.pid")" 2>/dev/null
+  [ -f "$DIR/sshd.pid" ] && $SUDO kill "$(cat "$DIR/sshd.pid")" 2>/dev/null
   rm -f "$DIR/sshd.pid"
   echo "stopped"
 }
 
 reload() { # 按当前配置文件重启（live-fire 改端口后调用）
-  [ -f "$DIR/sshd.pid" ] && kill "$(cat "$DIR/sshd.pid")" 2>/dev/null
+  [ -f "$DIR/sshd.pid" ] && $SUDO kill "$(cat "$DIR/sshd.pid")" 2>/dev/null
   sleep 1
-  "$BIN" -f "$CFG" -E "$LOG"
+  $SUDO "$BIN" -f "$CFG" -E "$LOG"
   sleep 1
   kill -0 "$(cat "$DIR/sshd.pid")" 2>/dev/null && echo "reloaded on port $(grep -m1 '^Port ' "$CFG" | awk '{print $2}')"
 }

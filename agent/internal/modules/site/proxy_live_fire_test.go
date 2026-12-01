@@ -2,6 +2,7 @@ package site
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -22,6 +23,9 @@ func TestProxyLiveFire(t *testing.T) {
 	}
 	confDir := filepath.Join(root, "conf")
 	backupDir := filepath.Join(root, "backups")
+	// 实弹测试恢复真实 PATH 查找：TestMain 为单测注入了「nginx 缺位」桩，
+	// 若不恢复，本测试 ②④ 永远走桩校验、⑥ 假 nginx 分支永远不触发（2026-12-01 云真机实跑暴露）。
+	execLookPath = func(bin string) (string, error) { return exec.LookPath(bin) }
 	m := NewManager(confDir, backupDir)
 
 	// ① 真实建站（反代规则挂在站点下）；幂等：上次残留先清掉（Delete 不清 proxy 边车）

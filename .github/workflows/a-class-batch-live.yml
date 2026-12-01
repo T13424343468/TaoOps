@@ -51,8 +51,19 @@ jobs:
               rc=1
             fi
           }
+          run_one_root(){
+            local tag="$1"; shift
+            echo "===== LIVE-FIRE: $tag (root) ====="
+            if sudo env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root \
+                bash -x "$@" 2>&1 | tee "/tmp/${tag}.log"; then
+              echo "===== $tag: PASS ====="
+            else
+              echo "===== $tag: FAIL ====="
+              rc=1
+            fi
+          }
           run_one webserver    scripts/testenv/webserver-live-fire.sh
-          run_one proxy        scripts/testenv/proxy-live-fire.sh
+          run_one_root proxy   scripts/testenv/proxy-live-fire.sh
           run_one sitesettings scripts/testenv/sitesettings-live-fire.sh
           run_one pma          scripts/testenv/pma-live-fire.sh
           exit $rc
@@ -107,9 +118,20 @@ jobs:
               rc=1
             fi
           }
+          run_one_root(){
+            local tag="$1"; shift
+            echo "===== LIVE-FIRE: $tag (root) ====="
+            if sudo env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root \
+                bash -x "$@" 2>&1 | tee "/tmp/${tag}.log"; then
+              echo "===== $tag: PASS ====="
+            else
+              echo "===== $tag: FAIL ====="
+              rc=1
+            fi
+          }
           run_one projects scripts/testenv/projects-live-fire.sh
           run_one runtime  scripts/testenv/runtime-live-fire.sh
-          run_one apps     scripts/testenv/apps-live-fire.sh /tmp/apps-data
+          run_one_root apps scripts/testenv/apps-live-fire.sh /tmp/apps-data
           exit $rc
 
       - name: 上传证据
@@ -169,6 +191,17 @@ jobs:
               rc=1
             fi
           }
+          run_one_root(){
+            local tag="$1"; shift
+            echo "===== LIVE-FIRE: $tag (root) ====="
+            if sudo env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root \
+                bash -x "$@" 2>&1 | tee "/tmp/${tag}.log"; then
+              echo "===== $tag: PASS ====="
+            else
+              echo "===== $tag: FAIL ====="
+              rc=1
+            fi
+          }
           run_one pg-mongo scripts/testenv/pg-mongo-live-fire.sh
           run_one multidb  scripts/testenv/multidb-live-fire.sh
           exit $rc
@@ -217,6 +250,17 @@ jobs:
             local tag="$1"; shift
             echo "===== LIVE-FIRE: $tag ====="
             if bash -x "$@" 2>&1 | tee "/tmp/${tag}.log"; then
+              echo "===== $tag: PASS ====="
+            else
+              echo "===== $tag: FAIL ====="
+              rc=1
+            fi
+          }
+          run_one_root(){
+            local tag="$1"; shift
+            echo "===== LIVE-FIRE: $tag (root) ====="
+            if sudo env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root \
+                bash -x "$@" 2>&1 | tee "/tmp/${tag}.log"; then
               echo "===== $tag: PASS ====="
             else
               echo "===== $tag: FAIL ====="
@@ -288,13 +332,28 @@ jobs:
               rc=1
             fi
           }
+          run_one_root(){
+            local tag="$1"; shift
+            echo "===== LIVE-FIRE: $tag (root) ====="
+            if sudo env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root \
+                bash -x "$@" 2>&1 | tee "/tmp/${tag}.log"; then
+              echo "===== $tag: PASS ====="
+            else
+              echo "===== $tag: FAIL ====="
+              rc=1
+            fi
+          }
+          # acme 准备：pebble 二进制与测试证书装到 runner 模块缓存（脚本按 env 定位）
+          go install github.com/letsencrypt/pebble/cmd/pebble@v1.0.1
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          export TAOOPS_ACME_PEBBLE_CERTS="$(go env GOMODCACHE)/github.com/letsencrypt/pebble@v1.0.1/test/certs/localhost"
           run_one sechard      scripts/testenv/sechard-live-fire.sh
           run_one geoip        scripts/testenv/geoip-live-fire.sh /tmp/geoip-conf
           run_one cron-scripts scripts/testenv/cron-scripts-live-fire.sh /tmp/cron-data
           run_one trends       scripts/testenv/trends-live-fire.sh
           run_one themes       scripts/testenv/themes-live-fire.sh
           run_one acme         scripts/testenv/acme-live-fire.sh
-          run_one mail         scripts/testenv/mail-live-fire.sh /tmp/mail-live.log
+          run_one_root mail    scripts/testenv/mail-live-fire.sh /tmp/mail-live.log
           exit $rc
 
       - name: 上传证据
