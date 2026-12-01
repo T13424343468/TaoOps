@@ -329,7 +329,8 @@ func (m *Manager) Setup(hostname, domain string) (string, error) {
 	if err := m.writeConfig(m.PostfixMainCF, block); err != nil {
 		return "", err
 	}
-	if err := m.writeConfig(m.DovecotConf, m.dovecotConfigBlock()); err != nil {
+	doveBlock := m.dovecotConfigBlock()
+	if err := m.writeConfig(m.DovecotConf, doveBlock); err != nil {
 		return "", err
 	}
 
@@ -339,8 +340,23 @@ func (m *Manager) Setup(hostname, domain string) (string, error) {
 		return "", fmt.Errorf("mail: postfix check failed (rolled back): %w", err)
 	}
 	if _, err := m.runCmd("doveconf", "-n"); err != nil {
-		m.restore(mainBak, m.PostfixMainCF, doveBak, m.DovecotConf)
-		return "", fmt.Errorf("mail: doveconf -n failed (rolled back): %w", err)
+		// dovecot 代际探测可能失误（2.3 用 mail_location，2.4 用 mail_driver/mail_path）：
+		// 换另一代配置块重试一次，两代都失败才回滚（2026-12-01 云真机实跑暴露）。
+		alt := dovecotBlock
+		if doveBlock == dovecotBlock {
+			alt = dovecotBlock24
+		}
+		if werr := m.writeConfig(m.DovecotConf, alt); werr == nil {
+			if _, err2 := m.runCmd("doveconf", "-n"); err2 == nil {
+				doveBlock = alt
+			} else {
+				m.restore(mainBak, m.PostfixMainCF, doveBak, m.DovecotConf)
+				return "", fmt.Errorf("mail: doveconf -n failed (rolled back): %w", err2)
+			}
+		} else {
+			m.restore(mainBak, m.PostfixMainCF, doveBak, m.DovecotConf)
+			return "", fmt.Errorf("mail: doveconf -n failed (rolled back): %w", err)
+		}
 	}
 
 	// Apply: reload if running, start otherwise.
