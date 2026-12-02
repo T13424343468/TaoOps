@@ -125,6 +125,7 @@ export default function Env() {
         <Table<EnvRow>
           rowKey="env"
           dataSource={rows}
+          locale={{ emptyText: "暂无环境变量" }}
           pagination={false}
           columns={[
             { title: "运行环境", dataIndex: "env" },

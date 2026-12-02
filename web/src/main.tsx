@@ -6,6 +6,7 @@ import zhCN from "antd/locale/zh_CN";
 import AppShell, { useAuthGate } from "./App";
 import LoginPage from "./pages/Login";
 import { DEFAULT_THEME, fetchServerTheme, isValidHexColor, loadLocalTheme, ThemeContext, type ThemeSettings } from "./theme";
+import { DARK_TOKENS, LIGHT_TOKENS } from "./styles/tokens";
 import AiPage from "./pages/Ai";
 import NodesPage from "./pages/Nodes";
 import DashPage from "./pages/Dash";
@@ -90,17 +91,30 @@ function Root() {
 
   if (state === "loading") return null;
   if (state === "anon" || !user) return <LoginPage onLogin={refresh} />;
+  // 语义令牌 CSS 变量（二.1）：随深浅主题切换，供内联样式以 var() 引用，替代散写 hex。
+  const tokens = theme.dark_mode ? DARK_TOKENS : LIGHT_TOKENS;
+  const tokenVars = {
+    "--taoops-paper": tokens.paper,
+    "--taoops-card": tokens.card,
+    "--taoops-ink": tokens.ink,
+    "--taoops-warn": tokens.warn,
+    "--taoops-warn-bg": tokens.warnBg,
+    "--taoops-good": tokens.good,
+    "--taoops-good-bg": tokens.goodBg,
+  } as React.CSSProperties;
   return (
     <ConfigProvider locale={zhCN}
       theme={{
         token: { colorPrimary: isValidHexColor(theme.theme_color) ? theme.theme_color : DEFAULT_THEME.theme_color },
         algorithm: theme.dark_mode ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
       }}>
+      <div style={tokenVars}>
       <ThemeContext.Provider value={{ theme, setTheme }}>
         <RouterProvider router={createHashRouter([
           { path: "/", element: <AppShell user={user} onLogout={refresh} />, children: router.routes[0].children },
         ])} />
       </ThemeContext.Provider>
+      </div>
     </ConfigProvider>
   );
 }

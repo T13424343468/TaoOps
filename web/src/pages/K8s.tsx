@@ -310,6 +310,7 @@ export default function K8sPage() {
           size="small"
           pagination={false}
           dataSource={clusters}
+          locale={{ emptyText: "暂无集群" }}
           onRow={(rec) => ({ onClick: () => setCurrent(rec.name), style: { cursor: "pointer" } })}
           rowClassName={(rec) => (rec.name === current ? "ant-table-row-selected" : "")}
           columns={[
@@ -355,6 +356,7 @@ export default function K8sPage() {
               children: (
                 <Table rowKey={(r) => `${r.kind}/${r.namespace}/${r.name}`} size="small" pagination={false}
                   dataSource={workloads}
+                  locale={{ emptyText: "暂无资源" }}
                   columns={[
                     { title: "类型", dataIndex: "kind" },
                     { title: "名称", dataIndex: "name" },
@@ -381,6 +383,7 @@ export default function K8sPage() {
               children: (
                 <Table rowKey={(r) => `${r.namespace}/${r.name}`} size="small" pagination={{ pageSize: 10 }}
                   dataSource={pods}
+                  locale={{ emptyText: "暂无数据" }}
                   columns={[
                     { title: "命名空间", dataIndex: "namespace" },
                     { title: "名称", dataIndex: "name" },
@@ -403,6 +406,7 @@ export default function K8sPage() {
               ) : (
                 <Table rowKey={(r) => `${r.namespace}/${r.name}`} size="small" pagination={{ pageSize: 10 }}
                   dataSource={podMetrics.pods}
+                  locale={{ emptyText: "暂无数据" }}
                   columns={[
                     { title: "命名空间", dataIndex: "namespace" },
                     { title: "Pod", dataIndex: "name" },
@@ -426,6 +430,7 @@ export default function K8sPage() {
               children: (
                 <Table rowKey={(r) => `${r.namespace}/${r.object}/${r.message}`} size="small" pagination={{ pageSize: 10 }}
                   dataSource={events}
+                  locale={{ emptyText: "暂无事件" }}
                   columns={[
                     { title: "命名空间", dataIndex: "namespace" },
                     { title: "类型", dataIndex: "type", render: (t: string) => <Tag color={t === "Warning" ? "red" : "blue"}>{t}</Tag> },

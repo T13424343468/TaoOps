@@ -207,7 +207,7 @@ export default function Geo() {
       </Space>
 
       {loadError ? (
-        <Card size="small" style={{ marginBottom: 16, borderColor: "#faad14" }}>
+        <Card size="small" style={{ marginBottom: 16, borderColor: "var(--taoops-warn, #B96A4B)", background: "var(--taoops-warn-bg, #FBF1EC)" }}>
           <Typography.Text type="warning">规则文件读取异常（当前按内置表分类）：{loadError}</Typography.Text>
         </Card>
       ) : null}

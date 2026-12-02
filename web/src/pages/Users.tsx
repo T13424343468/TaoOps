@@ -71,6 +71,7 @@ export default function UsersPage() {
           size="small"
           pagination={false}
           dataSource={users}
+          locale={{ emptyText: "暂无用户" }}
           columns={[
             { title: "用户名", dataIndex: "username" },
             { title: "角色", dataIndex: "role", render: (r: string) => roleTag[r] ?? r },

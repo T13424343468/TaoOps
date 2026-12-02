@@ -44,6 +44,7 @@ export default function ModulePage({ config }: { config: ModulePageConfig }) {
           pagination={false}
           rowSelection={{ type: "radio", onChange: (_: unknown, rows: Record<string, string | number>[]) => setSelected(rows[0] ?? null) }}
           dataSource={config.rows}
+          locale={{ emptyText: "暂无数据" }}
           columns={config.columns.map((c) => ({ title: c.title, dataIndex: c.key }))}
         />
       </Card>

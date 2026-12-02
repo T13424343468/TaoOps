@@ -293,6 +293,7 @@ export default function DockerPage() {
           size="small"
           pagination={false}
           dataSource={containers}
+          locale={{ emptyText: "暂无容器" }}
           columns={[
             { title: "名称", dataIndex: "names", render: (v: string[]) => v[0] ?? "-" },
             { title: "镜像", dataIndex: "image" },
@@ -357,6 +358,7 @@ export default function DockerPage() {
                   size="small"
                   pagination={false}
                   dataSource={pullProgress.layers}
+                  locale={{ emptyText: "暂无数据" }}
                   columns={[
                     { title: "层", dataIndex: "id" },
                     { title: "状态", dataIndex: "status" },
@@ -377,6 +379,7 @@ export default function DockerPage() {
           size="small"
           pagination={false}
           dataSource={images}
+          locale={{ emptyText: "暂无数据" }}
           columns={[
             { title: "仓库", dataIndex: "repo" },
             { title: "标签", dataIndex: "tag" },
@@ -484,6 +487,7 @@ export default function DockerPage() {
           size="small"
           pagination={false}
           dataSource={networks}
+          locale={{ emptyText: "暂无数据" }}
           columns={[
             { title: "网络名", dataIndex: "name" },
             { title: "驱动", dataIndex: "driver" },
@@ -553,6 +557,7 @@ export default function DockerPage() {
           size="small"
           pagination={false}
           dataSource={volumes}
+          locale={{ emptyText: "暂无数据" }}
           columns={[
             { title: "卷名", dataIndex: "name" },
             { title: "驱动", dataIndex: "driver" },
@@ -639,6 +644,7 @@ export default function DockerPage() {
           size="small"
           pagination={false}
           dataSource={composeFiles}
+          locale={{ emptyText: "暂无数据" }}
           columns={[
             { title: "文件", dataIndex: "name" },
             { title: "大小", dataIndex: "size", render: (v: number) => fmtBytes(v) },
@@ -696,6 +702,7 @@ export default function DockerPage() {
             pagination={false}
             style={{ marginTop: 8 }}
             dataSource={stacks}
+            locale={{ emptyText: "暂无容器" }}
             columns={[
               { title: "栈", render: (_: unknown, r: StackRow) => r.Name ?? "-" },
               { title: "状态", render: (_: unknown, r: StackRow) => r.Status ?? "-" },
@@ -751,6 +758,7 @@ export default function DockerPage() {
           size="small"
           pagination={false}
           dataSource={containerSites}
+          locale={{ emptyText: "暂无数据" }}
           columns={[
             { title: "站点名", dataIndex: "name" },
             { title: "域名", dataIndex: "server_name", ellipsis: true },

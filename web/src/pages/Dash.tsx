@@ -71,8 +71,8 @@ export default function DashPage() {
       </Typography.Title>
       <Row gutter={16}>
         <Col span={6}><Card><Statistic title="节点总数" value={nodes.length} /></Card></Col>
-        <Col span={6}><Card><Statistic title="在线" value={online} valueStyle={{ color: "#3f8600" }} /></Card></Col>
-        <Col span={6}><Card><Statistic title="离线" value={nodes.length - online} valueStyle={{ color: "#cf1322" }} /></Card></Col>
+        <Col span={6}><Card><Statistic title="在线" value={online} valueStyle={{ color: "var(--taoops-good, #3E7D5B)" }} /></Card></Col>
+        <Col span={6}><Card><Statistic title="离线" value={nodes.length - online} valueStyle={{ color: "var(--taoops-warn, #B96A4B)" }} /></Card></Col>
         <Col span={6}><Card><Statistic title="24h 峰值 CPU%" value={peakCpu === null ? "—" : peakCpu.toFixed(1)} /></Card></Col>
       </Row>
       <Card title="节点健康" style={{ marginTop: 16 }} size="small">
@@ -81,6 +81,7 @@ export default function DashPage() {
           size="small"
           pagination={false}
           dataSource={nodes}
+          locale={{ emptyText: "暂无节点" }}
           columns={[
             { title: "节点", dataIndex: "hostname" },
             { title: "ID", dataIndex: "nodeId", render: (v: string) => v.slice(0, 8) },
@@ -100,6 +101,7 @@ export default function DashPage() {
             size="small"
             pagination={false}
             dataSource={k8sHealth}
+            locale={{ emptyText: "暂无数据" }}
             columns={[
               { title: "集群", dataIndex: "cluster" },
               { title: "版本", dataIndex: "version" },

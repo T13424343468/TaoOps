@@ -138,6 +138,7 @@ export default function AppDeployPage() {
           size="small"
           pagination={false}
           dataSource={templates}
+          locale={{ emptyText: "暂无模板" }}
           columns={[
             { title: "模板", dataIndex: "name", key: "name" },
             { title: "类型", key: "kind", render: (_, t) => (t.kind === "stack" ? <Tag>多服务</Tag> : <Tag>单体</Tag>) },
@@ -167,6 +168,7 @@ export default function AppDeployPage() {
           size="small"
           pagination={false}
           dataSource={apps}
+          locale={{ emptyText: "暂无应用" }}
           columns={[
             { title: "应用名", dataIndex: "app", key: "app" },
             { title: "模板", dataIndex: "template_id", key: "tpl" },

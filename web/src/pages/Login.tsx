@@ -85,8 +85,8 @@ export default function LoginPage({ onLogin }: { onLogin: () => void }) {
   );
 
   return (
-    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#f0f2f5" }}>
-      <div style={{ width: 380, background: "#fff", padding: 32, borderRadius: 8 }}>
+    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--taoops-paper, #F3F7F9)" }}>
+      <div style={{ width: 380, background: "var(--taoops-card, #FFFFFF)", padding: 32, borderRadius: 8, boxShadow: "0 2px 10px rgba(31,35,40,0.08)" }}>
         <Typography.Title level={3} style={{ textAlign: "center" }}>TaoOps 控制台</Typography.Title>
         {err && <Alert type="error" message={err} style={{ marginBottom: 16 }} showIcon />}
         {totpUser ? (

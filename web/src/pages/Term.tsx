@@ -540,9 +540,9 @@ export default function TermPage() {
       {runOutput && (
         <div style={{ marginTop: 12 }}>
           <Typography.Text type="secondary">运行结果（退出码 {runOutput.code}）</Typography.Text>
-          <div data-testid="snip-run-output" style={{ background: "#000", color: "#0f0", fontFamily: "monospace", fontSize: 12, maxHeight: 240, overflow: "auto", padding: 8, borderRadius: 4, whiteSpace: "pre-wrap" }}>
+          <pre data-testid="snip-run-output" style={{ background: "#000", color: "#0f0", padding: 8, borderRadius: 4, maxHeight: 240, overflow: "auto", fontSize: 12, whiteSpace: "pre-wrap", margin: 0 }}>
             {runOutput.text}
-          </div>
+          </pre>
         </div>
       )}
     </div>

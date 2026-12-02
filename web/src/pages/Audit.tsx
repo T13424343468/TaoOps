@@ -49,7 +49,7 @@ export default function AuditPage() {
     <>
       <Button size="small" style={{ marginBottom: 8 }} onClick={() => window.open("/api/audit/export?format=csv")}>导出 CSV</Button>
       <Table
-        rowKey="seq" size="small" pagination={{ pageSize: 10 }} dataSource={entries}
+        rowKey="seq" size="small" pagination={{ pageSize: 10 }} dataSource={entries} locale={{ emptyText: "暂无审计记录" }}
         columns={[
           { title: "#", dataIndex: "seq", width: 60 },
           { title: "时间", dataIndex: "ts", render: (t: number) => new Date(t).toLocaleString() },
@@ -63,7 +63,7 @@ export default function AuditPage() {
 
   const usersTable = (
     <Table
-      rowKey="username" size="small" pagination={false} dataSource={users}
+      rowKey="username" size="small" pagination={false} dataSource={users} locale={{ emptyText: "暂无锁定用户" }}
       columns={[
         { title: "用户名", dataIndex: "username" },
         { title: "角色", dataIndex: "role", render: (r: string) => <Tag color={r === "Admin" ? "red" : "blue"}>{r}</Tag> },
@@ -73,7 +73,7 @@ export default function AuditPage() {
 
   const lockoutTable = (
     <Table
-      rowKey="username" size="small" pagination={false} dataSource={lockouts}
+      rowKey="username" size="small" pagination={false} dataSource={lockouts} locale={{ emptyText: "暂无安全事件" }}
       columns={[
         { title: "用户名", dataIndex: "username" },
         { title: "失败次数", dataIndex: "failures" },
@@ -84,7 +84,7 @@ export default function AuditPage() {
 
   const secTable = (
     <Table
-      rowKey={(r: SecEvent) => `${r.nodeId}-${r.ts}-${r.event}`} size="small" pagination={{ pageSize: 10 }} dataSource={secEvents}
+      rowKey={(r: SecEvent) => `${r.nodeId}-${r.ts}-${r.event}`} size="small" pagination={{ pageSize: 10 }} dataSource={secEvents} locale={{ emptyText: "暂无审计记录" }}
       columns={[
         { title: "节点", dataIndex: "nodeId" },
         { title: "时间", dataIndex: "ts", render: (t: number) => new Date(t).toLocaleString() },
