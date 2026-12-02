@@ -1,0 +1,143 @@
++ set -euo pipefail
++ OUT=/tmp/php-versions.log
++ export DEBIAN_FRONTEND=noninteractive
++ DEBIAN_FRONTEND=noninteractive
++ log '== FR-B1-2 PHP 多版本实弹验证开始 =='
++ tee -a /tmp/php-versions.log
+++ date '+%F %T'
++ echo '[2026-12-02 07:47:41] == FR-B1-2 PHP 多版本实弹验证开始 =='
+[2026-12-02 07:47:41] == FR-B1-2 PHP 多版本实弹验证开始 ==
++ sudo apt-get update -qq
++ sudo apt-get install -y -qq php-cli php-fpm php-curl asciinema
+Selecting previously unselected package php-cli.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 214436 files and directories currently installed.)
+Preparing to unpack .../php-cli_2%3a8.5+99ubuntu1_all.deb ...
+Unpacking php-cli (2:8.5+99ubuntu1) ...
+Selecting previously unselected package php-curl.
+Preparing to unpack .../php-curl_2%3a8.5+99ubuntu1_all.deb ...
+Unpacking php-curl (2:8.5+99ubuntu1) ...
+Selecting previously unselected package php-fpm.
+Preparing to unpack .../php-fpm_2%3a8.5+99ubuntu1_all.deb ...
+Unpacking php-fpm (2:8.5+99ubuntu1) ...
+Setting up php-curl (2:8.5+99ubuntu1) ...
+Setting up php-fpm (2:8.5+99ubuntu1) ...
+Setting up php-cli (2:8.5+99ubuntu1) ...
+update-alternatives: using /usr/bin/php.default to provide /usr/bin/php (php) in auto mode
+update-alternatives: using /usr/bin/phar.default to provide /usr/bin/phar (phar) in auto mode
+update-alternatives: using /usr/bin/phar.phar.default to provide /usr/bin/phar.phar (phar.phar) in auto mode
+Processing triggers for man-db (2.13.1-1build1) ...
+Not building database; man-db/auto-update is not 'true'.
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart hosted-compute-agent.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
++ sudo systemctl start 'php*-fpm'
++ log '-- 双版本共存探测 --'
++ tee -a /tmp/php-versions.log
+++ date '+%F %T'
++ echo '[2026-12-02 07:47:44] -- 双版本共存探测 --'
+[2026-12-02 07:47:44] -- 双版本共存探测 --
+++ php -r 'echo PHP_VERSION;'
++ vd=8.5.4
++ docker pull -q php:8.3-cli
+++ docker run --rm php:8.3-cli php -r 'echo PHP_VERSION;'
++ v3=8.3.37
++ log 'distro php=8.5.4 docker php=8.3.37'
++ tee -a /tmp/php-versions.log
+++ date '+%F %T'
++ echo '[2026-12-02 07:47:52] distro php=8.5.4 docker php=8.3.37'
+[2026-12-02 07:47:52] distro php=8.5.4 docker php=8.3.37
++ case "$v3" in
++ '[' 8.5.4 '!=' 8.3.37 ']'
++ log '-- 扩展列表真查（curl 双版本在位）--'
++ tee -a /tmp/php-versions.log
+++ date '+%F %T'
++ echo '[2026-12-02 07:47:52] -- 扩展列表真查（curl 双版本在位）--'
+[2026-12-02 07:47:52] -- 扩展列表真查（curl 双版本在位）--
++ php -m
++ grep -q curl
++ docker run --rm php:8.3-cli php -m
++ grep -q curl
++ log '-- 双版本真实执行 --'
++ tee -a /tmp/php-versions.log
+++ date '+%F %T'
++ echo '[2026-12-02 07:47:52] -- 双版本真实执行 --'
+[2026-12-02 07:47:52] -- 双版本真实执行 --
++ echo '<?php echo "live-ok-distro";'
++ php
++ grep -q live-ok-distro
++ docker run --rm php:8.3-cli php -r 'echo "live-ok-83";'
++ grep -q live-ok-83
++ log '-- php-fpm 真进程（发行版 fpm + Docker 8.3 fpm）--'
++ tee -a /tmp/php-versions.log
+++ date '+%F %T'
++ echo '[2026-12-02 07:47:52] -- php-fpm 真进程（发行版 fpm + Docker 8.3 fpm）--'
+[2026-12-02 07:47:52] -- php-fpm 真进程（发行版 fpm + Docker 8.3 fpm）--
++ pgrep -a php-fpm
++ tee -a /tmp/php-versions.log
+1113 php-fpm: master process (/etc/php/8.5/fpm/php-fpm.conf)
+1451 php-fpm: pool www
+1452 php-fpm: pool www
++ docker run -d --name php83-fpm-live php:8.3-fpm
+Unable to find image 'php:8.3-fpm' locally
+8.3-fpm: Pulling from library/php
+dfbdaed166ed: Pulling fs layer
+e997ee9351ff: Pulling fs layer
+dfc5fc3ed702: Pulling fs layer
+bacbed2e41fe: Pulling fs layer
+91ccf92f0e61: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
+c3452f368159: Pulling fs layer
+db926177680d: Pulling fs layer
+e2e615b48998: Pulling fs layer
+65a0f8c3a860: Pulling fs layer
+190210dcb990: Pulling fs layer
+4f4fb700ef54: Already exists
+dfc5fc3ed702: Download complete
+e2e615b48998: Download complete
+dfbdaed166ed: Download complete
+db926177680d: Download complete
+e997ee9351ff: Download complete
+c3452f368159: Download complete
+190210dcb990: Download complete
+91ccf92f0e61: Download complete
+65a0f8c3a860: Download complete
+dfbdaed166ed: Pull complete
+947f228dc2fd: Download complete
+dce932dbf18a: Download complete
+bacbed2e41fe: Download complete
+db926177680d: Pull complete
+c3452f368159: Pull complete
+65a0f8c3a860: Pull complete
+bacbed2e41fe: Pull complete
+4f4fb700ef54: Pull complete
+dfc5fc3ed702: Pull complete
+e2e615b48998: Pull complete
+e997ee9351ff: Pull complete
+190210dcb990: Pull complete
+91ccf92f0e61: Pull complete
+Digest: sha256:f4156d29d5d5926242b563ae311a493b2718154d3030335564a3078638a9793c
+Status: Downloaded newer image for php:8.3-fpm
++ sleep 3
++ docker ps --filter name=php83-fpm-live --format '{{.Names}} {{.Status}}'
++ tee -a /tmp/php-versions.log
++ grep -q php83-fpm-live
++ docker exec php83-fpm-live php -v
++ head -1
++ tee -a /tmp/php-versions.log
+PHP 8.3.37 (cli) (built: Nov 24 2026 04:26:27) (NTS)
++ docker rm -f php83-fpm-live
++ log '== FR-B1-2 PHP 多版本实弹验证结束，全链 PASS，证据见 /tmp/php-versions.log =='
++ tee -a /tmp/php-versions.log
+++ date '+%F %T'
++ echo '[2026-12-02 07:48:01] == FR-B1-2 PHP 多版本实弹验证结束，全链 PASS，证据见 /tmp/php-versions.log =='
+[2026-12-02 07:48:01] == FR-B1-2 PHP 多版本实弹验证结束，全链 PASS，证据见 /tmp/php-versions.log ==

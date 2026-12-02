@@ -1,0 +1,31 @@
++ set -euo pipefail
++ OUT=/tmp/toolbox-tasks.log
++++ dirname scripts/testenv/toolbox-tasks-live-fire.sh
+++ cd scripts/testenv/../..
+++ pwd
++ MOD_ROOT=/home/runner/work/TaoOps/TaoOps
++ cd /home/runner/work/TaoOps/TaoOps/agent
++ export PATH=/root/workspace/.local/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin
++ PATH=/root/workspace/.local/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin
++ echo '== FR-B9-2/B9-4 任务与工具箱实弹验证开始 =='
++ tee -a /tmp/toolbox-tasks.log
+== FR-B9-2/B9-4 任务与工具箱实弹验证开始 ==
++ go run scripts/live-fire/tasks_live_fire.go
++ tee -a /tmp/toolbox-tasks.log
+LIVE-FIRE processes=188 top=Runner.Worker(pid=2052,cpu=9.47%,mem=136908KB,user=runner)
+LIVE-FIRE sessions=0 users=37 services=70
+LIVE-FIRE kill: sleeper exited (signal: terminated)
+LIVE-FIRE guards: pid1/self/bad-signal all refused
+LIVE-FIRE-OK snapshot={"processes":188,"users":37}
++ go run scripts/live-fire/toolbox_live_fire.go
++ tee -a /tmp/toolbox-tasks.log
+LIVE-FIRE swap devices=0 totalKB=0
+LIVE-FIRE ip rows=5 first=lo:127.0.0.1/8
+LIVE-FIRE tz current=Etc/UTC zones=491
+LIVE-FIRE tz round-trip ok
+LIVE-FIRE dns before=[127.0.0.53] after=[9.9.9.9 149.112.112.112] (restored on exit)
+LIVE-FIRE guards: bad-ip and traversal refused
+LIVE-FIRE-OK toolbox
++ echo '==== toolbox-tasks live-fire: ALL PASS ===='
++ tee -a /tmp/toolbox-tasks.log
+==== toolbox-tasks live-fire: ALL PASS ====

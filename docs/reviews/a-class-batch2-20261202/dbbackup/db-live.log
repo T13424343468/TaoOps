@@ -1,0 +1,41 @@
++ set -euo pipefail
++ OUT=/tmp/db-live.log
++ DATA_DIR=/tmp/db-live-data
++ mkdir -p /tmp/db-live-data
++ export TAOOPS_DB_LIVE=1
++ TAOOPS_DB_LIVE=1
++++ dirname scripts/testenv/db-live-fire.sh
+++ cd scripts/testenv/../..
+++ pwd
++ MOD_ROOT=/home/runner/work/TaoOps/TaoOps
++ cd /home/runner/work/TaoOps/TaoOps/agent
++ export PATH=/root/workspace/.local/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin
++ PATH=/root/workspace/.local/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin
++ echo '== FR-B2-2/B2-3 增量备份与配额实弹验证开始 =='
++ tee -a /tmp/db-live.log
+== FR-B2-2/B2-3 增量备份与配额实弹验证开始 ==
++ sudo service mysql stop
++ sleep 2
++ sudo rm -rf /var/lib/mysql
++ sudo mkdir -p /var/lib/mysql
++ sudo chown mysql:mysql /var/lib/mysql
++ sudo mysqld --initialize-insecure --user=mysql
++ tee -a /tmp/db-live.log
++ sudo service mysql start
++ sleep 3
++ mysql -uroot -e 'SELECT VERSION();'
+VERSION()
+8.4.13-0ubuntu0.26.04.2
++ go test ./internal/modules/db/ -run 'TestMysqlBinlogLiveFire|TestMysqlQuotaLiveFire' -v
++ tee /tmp/db-live-verbose.log
++ sed 's/^/    /'
++ grep -E 'PASS|FAIL|ok '
++ tee -a /tmp/db-live.log
+    --- PASS: TestMysqlBinlogLiveFire (0.44s)
+    --- PASS: TestMysqlQuotaLiveFire (0.21s)
+    PASS
+    ok  	taoops/agent/internal/modules/db	0.653s
++ go test ./internal/modules/db/ -run 'TestMysqlBinlogLiveFire|TestMysqlQuotaLiveFire'
++ echo '==== db live-fire: ALL PASS ===='
++ tee -a /tmp/db-live.log
+==== db live-fire: ALL PASS ====

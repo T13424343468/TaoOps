@@ -1,0 +1,6 @@
+=== RUN   TestMysqlBinlogLiveFire
+--- PASS: TestMysqlBinlogLiveFire (0.44s)
+=== RUN   TestMysqlQuotaLiveFire
+--- PASS: TestMysqlQuotaLiveFire (0.21s)
+PASS
+ok  	taoops/agent/internal/modules/db	0.653s
