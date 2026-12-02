@@ -1,6 +1,7 @@
 package db
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -135,6 +136,8 @@ func TestMysqlQuotaLiveFire(t *testing.T) {
 	}
 
 	// pause action: write privileges revoked for the over-limit database.
+	// root 只有全局权限时库级无可撤销项（REVOKE 报 1147），先真实授出库级权限再走模块回收。
+	run(fmt.Sprintf("GRANT ALL ON `%s`.* TO CURRENT_USER", "taoops_quota_db"))
 	if err := m.QuotaSet(QuotaConfig{Limits: map[string]int64{"taoops_quota_db": 1}, Action: "pause"}); err != nil {
 		t.Fatalf("quota set pause: %v", err)
 	}
@@ -150,6 +153,11 @@ func TestMysqlQuotaLiveFire(t *testing.T) {
 	}
 	if !pausedHit {
 		t.Fatalf("pause action did not report taoops_quota_db; paused=%v", paused)
+	}
+	if out, stderr, qerr := m.Run("mysql", []string{"--batch", "--execute", "SHOW GRANTS FOR CURRENT_USER"}, ""); qerr != nil {
+		t.Fatalf("show grants: %v: %s", qerr, stderr)
+	} else if strings.Contains(out, "`taoops_quota_db`.*") && strings.Contains(out, "ALL PRIVILEGES") {
+		t.Fatalf("db-level privileges not revoked after pause action: %s", out)
 	}
 
 	run("DROP DATABASE IF EXISTS taoops_quota_db")

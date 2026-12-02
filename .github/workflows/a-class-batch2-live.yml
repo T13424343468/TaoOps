@@ -89,7 +89,7 @@ jobs:
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq mysql-server asciinema
           sudo service mysql start || true
-          mysqladmin ping
+          sudo mysql -e "SELECT VERSION();"
 
       - name: 逐项实弹（db-live：binlog增量备份+时点恢复+配额，root 臂）
         run: |
