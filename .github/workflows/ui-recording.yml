@@ -5,13 +5,17 @@ on:
 jobs:
   ui-recording:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
 
       - uses: actions/setup-node@v4
         with:
@@ -26,27 +30,43 @@ jobs:
       - name: 构建服务端
         run: dotnet build server/TaoOps.Server.csproj -c Release
 
+      - name: 构建被控端
+        run: go build -o "$RUNNER_TEMP/taoops-agent" ./cmd/agent
+
       - name: 安装 Playwright Chromium
         run: |
           npm i --no-save playwright --prefix "$GITHUB_WORKSPACE"
           npx --prefix "$GITHUB_WORKSPACE" playwright install --with-deps chromium
 
-      - name: 启动面板
+      - name: 启动面板（TLS 模式）
         run: |
           cd server
           mkdir -p "$RUNNER_TEMP/taoops-data"
-          TAOOPS_INSECURE=1 ASPNETCORE_URLS="http://0.0.0.0:5241" TAOOPS_PORT=5241 TAOOPS_DATA_DIR="$RUNNER_TEMP/taoops-data" TAOOPS_WEB_DIST="$GITHUB_WORKSPACE/web/dist" \
+          TAOOPS_PORT=5241 TAOOPS_DATA_DIR="$RUNNER_TEMP/taoops-data" TAOOPS_WEB_DIST="$GITHUB_WORKSPACE/web/dist" \
             nohup dotnet run --no-build -c Release > /tmp/panel.log 2>&1 &
           ok=0
           for i in $(seq 1 60); do
-            if curl -sf -o /dev/null http://localhost:5241/; then ok=1; break; fi
+            if curl -skf -o /dev/null https://localhost:5241/; then ok=1; break; fi
             sleep 2
           done
           [ "$ok" = 1 ] || { echo "panel failed to start"; tail -50 /tmp/panel.log; exit 1; }
-          curl -s -o /dev/null -w "panel http %{http_code}\n" http://localhost:5241/
+          curl -sk -o /dev/null -w "panel https %{http_code}\n" https://localhost:5241/
 
-      - name: 界面操作全程录屏
-        run: node scripts/ui-recording/rec-ui.mjs
+      - name: 启动被控端并接入（TLS+TOFU）
+        run: |
+          sudo mkdir -p /var/log/taoops-waf /var/log/taoops-sec
+          TAOOPS_SERVER=localhost:5241 TAOOPS_AGENT_ID=rec-live-01 TAOOPS_DATA_DIR="$RUNNER_TEMP/taoops-agent-data" \
+            nohup "$RUNNER_TEMP/taoops-agent" > /tmp/agent.log 2>&1 &
+          ok=0
+          for i in $(seq 1 30); do
+            if grep -qi "connected\|registered" /tmp/agent.log 2>/dev/null; then ok=1; break; fi
+            sleep 2
+          done
+          [ "$ok" = 1 ] || { echo "agent failed to connect"; tail -50 /tmp/agent.log; exit 1; }
+          tail -5 /tmp/agent.log
+
+      - name: 界面操作全程录屏（33 页全量实弹）
+        run: node scripts/ui-recording/rec-ui-full.mjs
 
       - name: 转码 MP4
         run: |
