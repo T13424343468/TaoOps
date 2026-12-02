@@ -1,0 +1,10 @@
+  Determining projects to restore...
+  Restored /home/runner/work/TaoOps/TaoOps/tools/wsprobe/wsprobe.csproj (in 103 ms).
+  Restored /home/runner/work/TaoOps/TaoOps/server/TaoOps.Server.csproj (in 3.05 sec).
+  Restored /home/runner/work/TaoOps/TaoOps/server/tests/TaoOps.Server.Tests.csproj (in 3.06 sec).
+  TaoOps.Server -> /home/runner/work/TaoOps/TaoOps/server/bin/Debug/net10.0/TaoOps.Server.dll
+  TaoOps.Server.Tests -> /home/runner/work/TaoOps/TaoOps/server/tests/bin/Debug/net10.0/TaoOps.Server.Tests.dll
+Test run for /home/runner/work/TaoOps/TaoOps/server/tests/bin/Debug/net10.0/TaoOps.Server.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:  1402, Skipped:     0, Total:  1402, Duration: 25 s - TaoOps.Server.Tests.dll (net10.0)

@@ -1,0 +1,40 @@
++ set -euo pipefail
++ OUT=/tmp/docker-ext.log
++++ dirname scripts/testenv/docker-ext-live-fire.sh
+++ cd scripts/testenv/../..
+++ pwd
++ MOD_ROOT=/home/runner/work/TaoOps/TaoOps
++ cd /home/runner/work/TaoOps/TaoOps/agent
++ export PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ tee -a /tmp/docker-ext.log
++ echo '== FR-B3-1~4 Docker 扩展实弹验证开始 =='
+== FR-B3-1~4 Docker 扩展实弹验证开始 ==
++ go run scripts/live-fire/docker_ext_live_fire.go
++ tee -a /tmp/docker-ext.log
+LIVE-FIRE network created+listed: taoops-live-net
+LIVE-FIRE network connected to taoops-live-box (network inspect verified)
+LIVE-FIRE network disconnected+removed
+LIVE-FIRE volume create/list/usage/remove PASS
+LIVE-FIRE compose plugin: Docker Compose version v5.1.3
+LIVE-FIRE compose save/up/ps/logs/down/delete PASS
+LIVE-FIRE site mapped: taoops-live-site → container upstream (conf verified)
+LIVE-FIRE site unmap + guard PASS
+==== docker-ext live-fire: ALL PASS ====
++ export TAOOPS_DOCKER_LIVE=1
++ TAOOPS_DOCKER_LIVE=1
++ go test ./internal/modules/docker/ -run TestDockerLiveFire -v -count=1
++ tee -a /tmp/docker-ext.log
+=== RUN   TestDockerLiveFire
+    livefire_test.go:33: live: pulled busybox:latest
+    livefire_test.go:39: live: container taoops-live-1 started
+    livefire_test.go:69: live: terminal exec output: live-ok-7
+    livefire_test.go:93: live: stop/start cycle OK
+    livefire_test.go:102: live: container and image removed; chain complete
+    livefire_test.go:130: live: audit trail verified (8 entries)
+--- PASS: TestDockerLiveFire (12.08s)
+PASS
+ok  	taoops/agent/internal/modules/docker	12.086s
++ echo '==== docker-ext live-fire: ALL PASS ===='
++ tee -a /tmp/docker-ext.log
+==== docker-ext live-fire: ALL PASS ====

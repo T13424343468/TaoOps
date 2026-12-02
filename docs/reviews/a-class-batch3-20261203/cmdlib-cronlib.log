@@ -1,0 +1,22 @@
++ set -euo pipefail
++ OUT=/tmp/cmdlib-cronlib.log
++++ dirname scripts/testenv/cmdlib-cronlib-live-fire.sh
+++ cd scripts/testenv/../..
+++ pwd
++ MOD_ROOT=/home/runner/work/TaoOps/TaoOps
++ cd /home/runner/work/TaoOps/TaoOps/agent
++ export PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ echo '== FR-B7-4/FR-B9-6 命令库与脚本库实弹验证开始 =='
++ tee -a /tmp/cmdlib-cronlib.log
+== FR-B7-4/FR-B9-6 命令库与脚本库实弹验证开始 ==
++ go run scripts/live-fire/cmdlib_cronlib_live_fire.go
++ tee -a /tmp/cmdlib-cronlib.log
+LIVE-FIRE cmdlib add/update/persist PASS
+LIVE-FIRE cmdlib one-click run PASS (exit=0)
+LIVE-FIRE cmdlib remove PASS
+LIVE-FIRE cron script lib save/get/run/list/delete PASS (real exec)
+==== cmdlib-cronlib live-fire: ALL PASS ====
++ echo '==== cmdlib-cronlib live-fire: ALL PASS ===='
++ tee -a /tmp/cmdlib-cronlib.log
+==== cmdlib-cronlib live-fire: ALL PASS ====

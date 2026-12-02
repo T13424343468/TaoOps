@@ -1,0 +1,23 @@
++ set -euo pipefail
++ OUT=/tmp/files-extra.log
++++ dirname scripts/testenv/files-extra-live-fire.sh
+++ cd scripts/testenv/../..
+++ pwd
++ MOD_ROOT=/home/runner/work/TaoOps/TaoOps
++ cd /home/runner/work/TaoOps/TaoOps/agent
++ export PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ echo '== FR-B4-1/2/6 文件扩展实弹验证开始 =='
++ tee -a /tmp/files-extra.log
+== FR-B4-1/2/6 文件扩展实弹验证开始 ==
++ go run scripts/live-fire/files_extra_live_fire.go
++ tee -a /tmp/files-extra.log
+LIVE-FIRE resume: interrupted after chunk 0, state verified
+LIVE-FIRE chunked upload assembled+verified: 2097169 bytes
+LIVE-FIRE trash delete→restore PASS (content intact)
+LIVE-FIRE trash purge + clean PASS
+LIVE-FIRE editor large(921600 bytes)+backup+markdown PASS
+==== files-extra live-fire: ALL PASS ====
++ echo '==== files-extra live-fire: ALL PASS ===='
++ tee -a /tmp/files-extra.log
+==== files-extra live-fire: ALL PASS ====

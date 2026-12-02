@@ -1,0 +1,863 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.1 [39m[90m/home/runner/work/TaoOps/TaoOps/web[39m
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m总览页：节点健康表
+[22m[39mWarning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m总览页：节点健康表
+[22m[39mWarning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2mWAF 页：规则表与操作
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Modal] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2mWAF 页：规则表与操作
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Modal] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+
+[90mstderr[2m | src/TabShell.test.tsx[2m > [22m[2mFR-B12-1 页签壳[2m > [22m[2m开页签：直链进入未开页面自动新开并激活；重复进入不重复开
+[22m[39mWarning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+
+[90mstderr[2m | src/TabShell.test.tsx[2m > [22m[2mFR-B12-1 页签壳[2m > [22m[2m开页签：直链进入未开页面自动新开并激活；重复进入不重复开
+[22m[39mWarning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+
+[90mstderr[2m | src/TabShell.test.tsx[2m > [22m[2mFR-B12-1 页签壳[2m > [22m[2m开页签：直链进入未开页面自动新开并激活；重复进入不重复开
+[22m[39mWarning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+
+[90mstderr[2m | src/TabShell.test.tsx[2m > [22m[2mFR-B12-1 页签壳[2m > [22m[2m切换与 keep-alive：两个页签的组件实例常驻，切换不卸载
+[22m[39mWarning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+
+[90mstderr[2m | src/TabShell.test.tsx[2m > [22m[2mFR-B12-1 页签壳[2m > [22m[2m切换与 keep-alive：两个页签的组件实例常驻，切换不卸载
+[22m[39mWarning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m备份页：备份列表与跨节点发送
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m备份页：备份列表与跨节点发送
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/TabShell.test.tsx[2m > [22m[2mFR-B12-1 页签壳[2m > [22m[2m切换与 keep-alive：两个页签的组件实例常驻，切换不卸载
+[22m[39mWarning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/TabShell.test.tsx[2m > [22m[2mFR-B12-1 页签壳[2m > [22m[2m切换与 keep-alive：两个页签的组件实例常驻，切换不卸载
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m迁移页：四步迁移流程
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m迁移页：四步迁移流程
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/TabShell.test.tsx[2m > [22m[2mFR-B12-1 页签壳[2m > [22m[2m切换与 keep-alive：两个页签的组件实例常驻，切换不卸载
+[22m[39mWarning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m负载均衡页：上游组列表与添加后端（真连 lb 端点）
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m负载均衡页：上游组列表与添加后端（真连 lb 端点）
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m负载均衡页：上游组列表与添加后端（真连 lb 端点）
+[22m[39mWarning: [antd: Message] You are calling notice in render which will break in React 18 concurrent mode. Please trigger in effect instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m两步验证页：状态卡与绑定入口（真连 totp 端点）
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m两步验证页：状态卡与绑定入口（真连 totp 端点）
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m两步验证页：状态卡与绑定入口（真连 totp 端点）
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/TabShell.test.tsx[2m > [22m[2mFR-B12-1 页签壳[2m > [22m[2m关闭：点 × 关页签；首页固定无关闭按钮；关闭激活页签后激活相邻页签
+[22m[39mWarning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m多机中控页：mock 提示与操作按钮
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/TabShell.test.tsx[2m > [22m[2mFR-B12-1 页签壳[2m > [22m[2m关闭：点 × 关页签；首页固定无关闭按钮；关闭激活页签后激活相邻页签
+[22m[39mWarning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m网站页：mock 提示与操作按钮
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Encountered two children with the same key, `site.manage`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `site.manage`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m数据库页：mock 提示与操作按钮
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Encountered two children with the same key, `db.manage`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+[90mstderr[2m | src/TabShell.test.tsx[2m > [22m[2mFR-B12-1 页签壳[2m > [22m[2m关闭：点 × 关页签；首页固定无关闭按钮；关闭激活页签后激活相邻页签
+[22m[39mWarning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/TabShell.test.tsx[2m > [22m[2mFR-B12-1 页签壳[2m > [22m[2m关闭：点 × 关页签；首页固定无关闭按钮；关闭激活页签后激活相邻页签
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2mFTP页：mock 提示与操作按钮
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Encountered two children with the same key, `ftp.manage`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m计划任务页：mock 提示与操作按钮
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Encountered two children with the same key, `cron.manage`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+[90mstderr[2m | src/TabShell.test.tsx[2m > [22m[2mFR-B12-1 页签壳[2m > [22m[2m关闭：点 × 关页签；首页固定无关闭按钮；关闭激活页签后激活相邻页签
+[22m[39mWarning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m环境变量页：mock 提示与操作按钮
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2mAI 运维页：mock 提示与操作按钮
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/TabShell.test.tsx[2m > [22m[2mFR-B12-1 页签壳[2m > [22m[2m关闭：点 × 关页签；首页固定无关闭按钮；关闭激活页签后激活相邻页签
+[22m[39mWarning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m升级页：mock 提示与操作按钮
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/TabShell.test.tsx[2m > [22m[2mFR-B12-1 页签壳[2m > [22m[2m右键菜单：关闭其他 / 关闭全部（首页保留）
+[22m[39mWarning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m应用部署页：模板库与已部署应用（真连 apps 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/TabShell.test.tsx[2m > [22m[2mFR-B12-1 页签壳[2m > [22m[2m右键菜单：关闭其他 / 关闭全部（首页保留）
+[22m[39mWarning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m应用部署页：模板库与已部署应用（真连 apps 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m应用部署页：模板库与已部署应用（真连 apps 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+
+[90mstderr[2m | src/TabShell.test.tsx[2m > [22m[2mFR-B12-1 页签壳[2m > [22m[2m右键菜单：关闭其他 / 关闭全部（首页保留）
+[22m[39mWarning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/TabShell.test.tsx[2m > [22m[2mFR-B12-1 页签壳[2m > [22m[2m右键菜单：关闭其他 / 关闭全部（首页保留）
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2mDocker 页：容器镜像加速器仓库（真连 docker 端点）
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/TabShell.test.tsx[2m > [22m[2mFR-B12-1 页签壳[2m > [22m[2m右键菜单：关闭其他 / 关闭全部（首页保留）
+[22m[39mWarning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+
+[90mstderr[2m | src/TabShell.test.tsx[2m > [22m[2mFR-B12-1 页签壳[2m > [22m[2m右键菜单：关闭其他 / 关闭全部（首页保留）
+[22m[39mWarning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2mDocker 页：容器镜像加速器仓库（真连 docker 端点）
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2mDocker 页：容器镜像加速器仓库（真连 docker 端点）
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+ [32m✓[39m src/pages/Term.test.tsx [2m([22m[2m15 tests[22m[2m)[22m[33m 7533[2mms[22m[39m
+   [32m✓[39m TermPage FR-B7-1 recordings [2m(3)[22m
+     [33m[2m✓[22m[39m loads recording list and renders entries[33m 1401[2mms[22m[39m
+     [33m[2m✓[22m[39m replays recording on a timeline[33m 816[2mms[22m[39m
+     [33m[2m✓[22m[39m verify triggers endpoint and shows pass tag[33m 649[2mms[22m[39m
+   [32m✓[39m TermPage FR-B7-3 port forwarding [2m(4)[22m
+     [33m[2m✓[22m[39m loads pf status and renders rules[33m 581[2mms[22m[39m
+     [33m[2m✓[22m[39m adds a rule via pf_add and reloads[33m 625[2mms[22m[39m
+     [33m[2m✓[22m[39m toggles rule enabled via pf_set[33m 546[2mms[22m[39m
+     [33m[2m✓[22m[39m removes a rule via pf_remove[33m 462[2mms[22m[39m
+   [32m✓[39m TermPage FR-B7-4 command library [2m(5)[22m
+     [33m[2m✓[22m[39m loads snippet list and renders entries[33m 429[2mms[22m[39m
+     [33m[2m✓[22m[39m adds a snippet via cmd_add[33m 488[2mms[22m[39m
+     [33m[2m✓[22m[39m runs a snippet and shows output[33m 540[2mms[22m[39m
+     [33m[2m✓[22m[39m edits a snippet via cmd_update[33m 604[2mms[22m[39m
+     [33m[2m✓[22m[39m removes a snippet via cmd_remove[33m 373[2mms[22m[39m
+[90mstderr[2m | src/TabShell.test.tsx[2m > [22m[2mFR-B12-1 页签壳[2m > [22m[2m刷新恢复：预置存储后恢复页签与激活；关闭全部后刷新只剩首页；恢复后继续开关
+[22m[39mWarning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2mDocker 页 FR-B3 扩展：网络/卷/编排/建站卡片（真连 docker 端点）
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/TabShell.test.tsx[2m > [22m[2mFR-B12-1 页签壳[2m > [22m[2m刷新恢复：预置存储后恢复页签与激活；关闭全部后刷新只剩首页；恢复后继续开关
+[22m[39mWarning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2mDocker 页 FR-B3 扩展：网络/卷/编排/建站卡片（真连 docker 端点）
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/TabShell.test.tsx[2m > [22m[2mFR-B12-1 页签壳[2m > [22m[2m刷新恢复：预置存储后恢复页签与激活；关闭全部后刷新只剩首页；恢复后继续开关
+[22m[39mWarning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2mDocker 页 FR-B3 扩展：网络/卷/编排/建站卡片（真连 docker 端点）
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m网站页：站点列表真连（site 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m网站页：站点列表真连（site 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m网站页：站点列表真连（site 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m网站页：站点列表真连（site 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/TabShell.test.tsx[2m > [22m[2mFR-B12-1 页签壳[2m > [22m[2m刷新恢复：预置存储后恢复页签与激活；关闭全部后刷新只剩首页；恢复后继续开关
+[22m[39mWarning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m数据库页：备份清单真连（db/ops 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: Can not find FormContext. Please make sure you wrap Field under Form.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m数据库页：备份清单真连（db/ops 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: Can not find FormContext. Please make sure you wrap Field under Form.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m数据库页：备份清单真连（db/ops 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: Can not find FormContext. Please make sure you wrap Field under Form.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m数据库页：备份清单真连（db/ops 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: Can not find FormContext. Please make sure you wrap Field under Form.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2mFTP 页：账号清单真连（ftp 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2mFTP 页：账号清单真连（ftp 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2mFTP 页：账号清单真连（ftp 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2mFTP 页：账号清单真连（ftp 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m环境变量页：运行环境探测真连（env 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m环境变量页：运行环境探测真连（env 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m环境变量页：运行环境探测真连（env 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m环境变量页：运行环境探测真连（env 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m升级页：离线迁移三步表单（migrate 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m升级页：离线迁移三步表单（migrate 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m计划任务页：任务列表真连（cron 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m计划任务页：任务列表真连（cron 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m计划任务页：任务列表真连（cron 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m计划任务页：任务列表真连（cron 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m网站统计页：解析与按日汇总（真连 webstats 端点）
+[22m[39m[ECharts] Can't get DOM width or height. Please check dom.clientWidth and dom.clientHeight. They should not be 0.For example, you may need to call this in the callback of window.onload.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2mK8s 集群页：集群列表与视图页签（真连 k8s 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2mK8s 集群页：集群列表与视图页签（真连 k8s 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2mK8s 集群页：集群列表与视图页签（真连 k8s 端点）
+[22m[39mWarning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m文件页：目录表与编辑抽屉（真连 files 端点）
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m文件页：目录表与编辑抽屉（真连 files 端点）
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m文件页：目录表与编辑抽屉（真连 files 端点）
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m日志清理页：规则表与清理操作（真连 logclean 端点）
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m日志清理页：规则表与清理操作（真连 logclean 端点）
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m日志清理页：规则表与清理操作（真连 logclean 端点）
+[22m[39mWarning: [antd: Message] You are calling notice in render which will break in React 18 concurrent mode. Please trigger in effect instead.
+
+[90mstderr[2m | src/TabShell.test.tsx[2m > [22m[2mFR-B12-1 页签壳[2m > [22m[2m上限：第 16 个页签被拒，提示可见且未开新页签
+[22m[39mWarning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Modal] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Modal] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Modal] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m主从复制页：状态卡与配置入口（真连 db 端点）
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m主从复制页：状态卡与配置入口（真连 db 端点）
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m主从复制页：状态卡与配置入口（真连 db 端点）
+[22m[39mWarning: [antd: Message] You are calling notice in render which will break in React 18 concurrent mode. Please trigger in effect instead.
+
+[90mstderr[2m | src/TabShell.test.tsx[2m > [22m[2mFR-B12-1 页签壳[2m > [22m[2m上限：第 16 个页签被拒，提示可见且未开新页签
+[22m[39mWarning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Statistic] `valueStyle` is deprecated. Please use `styles.content` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Modal] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+Warning: [antd: Space] `direction` is deprecated. Please use `orientation` instead.
+
+ [32m✓[39m src/TabShell.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 10433[2mms[22m[39m
+   [32m✓[39m FR-B12-1 页签壳 [2m(6)[22m
+     [33m[2m✓[22m[39m 开页签：直链进入未开页面自动新开并激活；重复进入不重复开[33m 2290[2mms[22m[39m
+     [33m[2m✓[22m[39m 切换与 keep-alive：两个页签的组件实例常驻，切换不卸载[33m 1292[2mms[22m[39m
+     [33m[2m✓[22m[39m 关闭：点 × 关页签；首页固定无关闭按钮；关闭激活页签后激活相邻页签[33m 1069[2mms[22m[39m
+     [33m[2m✓[22m[39m 右键菜单：关闭其他 / 关闭全部（首页保留）[33m 1005[2mms[22m[39m
+     [33m[2m✓[22m[39m 刷新恢复：预置存储后恢复页签与激活；关闭全部后刷新只剩首页；恢复后继续开关[33m 1487[2mms[22m[39m
+     [33m[2m✓[22m[39m 上限：第 16 个页签被拒，提示可见且未开新页签[33m 3284[2mms[22m[39m
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2mSSL 证书页：清单表与签发入口（真连 ssl 端点）
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2mSSL 证书页：清单表与签发入口（真连 ssl 端点）
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2mSSL 证书页：清单表与签发入口（真连 ssl 端点）
+[22m[39mWarning: [antd: Message] You are calling notice in render which will break in React 18 concurrent mode. Please trigger in effect instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m告警推送页：渠道管理与白名单
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2m23 页全覆盖冒烟[2m > [22m[2m告警推送页：渠道管理与白名单
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+ [32m✓[39m src/App.test.tsx [2m([22m[2m34 tests[22m[2m)[22m[33m 10872[2mms[22m[39m
+   [32m✓[39m 23 页全覆盖冒烟 [2m(34)[22m
+     [33m[2m✓[22m[39m 登录页：登录与初始化两个页签[33m 1183[2mms[22m[39m
+     [33m[2m✓[22m[39m 总览页：节点健康表[33m 640[2mms[22m[39m
+     [33m[2m✓[22m[39m 终端页：节点选择与连接[33m 427[2mms[22m[39m
+     [33m[2m✓[22m[39m 备份页：备份列表与跨节点发送[33m 551[2mms[22m[39m
+     [33m[2m✓[22m[39m 迁移页：四步迁移流程[33m 301[2mms[22m[39m
+     [33m[2m✓[22m[39m Docker 页：容器镜像加速器仓库（真连 docker 端点）[33m 916[2mms[22m[39m
+     [33m[2m✓[22m[39m Docker 页 FR-B3 扩展：网络/卷/编排/建站卡片（真连 docker 端点）[33m 824[2mms[22m[39m
+     [33m[2m✓[22m[39m 数据库页：备份清单真连（db/ops 端点）[33m 328[2mms[22m[39m
+     [33m[2m✓[22m[39m 环境变量页：运行环境探测真连（env 端点）[33m 426[2mms[22m[39m
+     [33m[2m✓[22m[39m 网站统计页：解析与按日汇总（真连 webstats 端点）[33m 476[2mms[22m[39m
+     [33m[2m✓[22m[39m 文件页：目录表与编辑抽屉（真连 files 端点）[33m 354[2mms[22m[39m
+     [33m[2m✓[22m[39m 主从复制页：状态卡与配置入口（真连 db 端点）[33m 353[2mms[22m[39m
+     [33m[2m✓[22m[39m SSL 证书页：清单表与签发入口（真连 ssl 端点）[33m 561[2mms[22m[39m
+ [32m✓[39m src/theme.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[32m 40[2mms[22m[39m
+ [32m✓[39m src/pages/Runtime.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 5265[2mms[22m[39m
+   [32m✓[39m RuntimePage projects [2m(5)[22m
+     [33m[2m✓[22m[39m loads project list and guard rules on mount[33m 1723[2mms[22m[39m
+     [33m[2m✓[22m[39m starts and stops a project[33m 358[2mms[22m[39m
+     [33m[2m✓[22m[39m queries project status and renders running tag[33m 332[2mms[22m[39m
+     [33m[2m✓[22m[39m creates a project via modal[33m 1202[2mms[22m[39m
+     [33m[2m✓[22m[39m deletes a project via popconfirm[33m 414[2mms[22m[39m
+   [32m✓[39m RuntimePage guard rules [2m(3)[22m
+     [33m[2m✓[22m[39m runs guard check and renders alive tags[33m 460[2mms[22m[39m
+     [33m[2m✓[22m[39m toggles rule enabled via set[33m 327[2mms[22m[39m
+     [33m[2m✓[22m[39m deletes a rule via popconfirm[33m 445[2mms[22m[39m
+[90mstderr[2m | src/pages/Files.test.tsx[2m > [22m[2mFilesPage FR-B4 extensions[2m > [22m[2mrenders upload and trash entries
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/pages/Files.test.tsx[2m > [22m[2mFilesPage FR-B4 extensions[2m > [22m[2mrenders upload and trash entries
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/pages/Files.test.tsx[2m > [22m[2mFilesPage FR-B4 extensions[2m > [22m[2mopens trash drawer and parses trash_list items
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/pages/Files.test.tsx[2m > [22m[2mFilesPage FR-B4 extensions[2m > [22m[2mopens trash drawer and parses trash_list items
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/pages/Files.test.tsx[2m > [22m[2mFilesPage FR-B4 extensions[2m > [22m[2mopens trash drawer and parses trash_list items
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/pages/Files.test.tsx[2m > [22m[2mFilesPage FR-B4 extensions[2m > [22m[2mopens trash drawer and parses trash_list items
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/pages/Files.test.tsx[2m > [22m[2mFilesPage FR-B4 extensions[2m > [22m[2mshows empty trash placeholder
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/pages/Files.test.tsx[2m > [22m[2mFilesPage FR-B4 extensions[2m > [22m[2mshows empty trash placeholder
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/pages/Files.test.tsx[2m > [22m[2mFilesPage FR-B4 extensions[2m > [22m[2mshows empty trash placeholder
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/pages/Files.test.tsx[2m > [22m[2mFilesPage FR-B4 extensions[2m > [22m[2mshows empty trash placeholder
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/pages/Files.test.tsx[2m > [22m[2mFilesPage FR-B4 extensions[2m > [22m[2mopens search drawer, runs search and renders hits
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/pages/Files.test.tsx[2m > [22m[2mFilesPage FR-B4 extensions[2m > [22m[2mopens search drawer, runs search and renders hits
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/pages/DbReplica.test.tsx[2m > [22m[2mDbReplica 错误提示兜底[2m > [22m[2m被控端返回空 output 的失败操作时，toast 显示兜底文案而非空白
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/pages/Files.test.tsx[2m > [22m[2mFilesPage FR-B4 extensions[2m > [22m[2mopens search drawer, runs search and renders hits
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+
+[90mstderr[2m | src/pages/DbReplica.test.tsx[2m > [22m[2mDbReplica 错误提示兜底[2m > [22m[2m被控端返回空 output 的失败操作时，toast 显示兜底文案而非空白
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/pages/Files.test.tsx[2m > [22m[2mFilesPage FR-B4 extensions[2m > [22m[2mopens search drawer, runs search and renders hits
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/pages/Files.test.tsx[2m > [22m[2mFilesPage FR-B4 extensions[2m > [22m[2mopens search drawer, runs search and renders hits
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/pages/DbReplica.test.tsx[2m > [22m[2mDbReplica 错误提示兜底[2m > [22m[2m被控端返回空 output 的失败操作时，toast 显示兜底文案而非空白
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/pages/Files.test.tsx[2m > [22m[2mFilesPage FR-B4 extensions[2m > [22m[2mopens search drawer, runs search and renders hits
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+
+ [32m✓[39m src/pages/DbReplica.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 1592[2mms[22m[39m
+   [32m✓[39m DbReplica 错误提示兜底 [2m(1)[22m
+     [33m[2m✓[22m[39m 被控端返回空 output 的失败操作时，toast 显示兜底文案而非空白[33m 1589[2mms[22m[39m
+[90mstderr[2m | src/pages/Files.test.tsx[2m > [22m[2mFilesPage FR-B4 extensions[2m > [22m[2mshows truncation warning when search hits cap
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/pages/Files.test.tsx[2m > [22m[2mFilesPage FR-B4 extensions[2m > [22m[2mshows truncation warning when search hits cap
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/pages/Files.test.tsx[2m > [22m[2mFilesPage FR-B4 extensions[2m > [22m[2mshows truncation warning when search hits cap
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+
+[90mstderr[2m | src/pages/Files.test.tsx[2m > [22m[2mFilesPage FR-B4 extensions[2m > [22m[2mshows truncation warning when search hits cap
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/pages/Files.test.tsx[2m > [22m[2mFilesPage FR-B4 extensions[2m > [22m[2mshows truncation warning when search hits cap
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/pages/Files.test.tsx[2m > [22m[2mFilesPage FR-B4 extensions[2m > [22m[2mshows truncation warning when search hits cap
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+Warning: [antd: Input] `addonBefore` is deprecated. Please use `Space.Compact` instead.
+Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+
+[90mstderr[2m | src/pages/Files.test.tsx[2m > [22m[2mFilesPage FR-B4 extensions[2m > [22m[2mopens share drawer and renders share list
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/pages/Files.test.tsx[2m > [22m[2mFilesPage FR-B4 extensions[2m > [22m[2mopens share drawer and renders share list
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/pages/Files.test.tsx[2m > [22m[2mFilesPage FR-B4 extensions[2m > [22m[2mopens share drawer and renders share list
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+[90mstderr[2m | src/pages/Files.test.tsx[2m > [22m[2mFilesPage FR-B4 extensions[2m > [22m[2mopens share drawer and renders share list
+[22m[39mWarning: [antd: Alert] `message` is deprecated. Please use `title` instead.
+Warning: [antd: Drawer] `destroyOnClose` is deprecated. Please use `destroyOnHidden` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+Warning: [antd: Drawer] `width` is deprecated. Please use `size` instead.
+
+ [32m✓[39m src/pages/Files.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 2672[2mms[22m[39m
+   [32m✓[39m FilesPage FR-B4 extensions [2m(7)[22m
+     [33m[2m✓[22m[39m renders upload and trash entries[33m 832[2mms[22m[39m
+     [33m[2m✓[22m[39m opens trash drawer and parses trash_list items[33m 464[2mms[22m[39m
+     [33m[2m✓[22m[39m shows empty trash placeholder[33m 312[2mms[22m[39m
+     [33m[2m✓[22m[39m opens search drawer, runs search and renders hits[33m 472[2mms[22m[39m
+     [33m[2m✓[22m[39m shows truncation warning when search hits cap[33m 384[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m7 passed[39m[22m[90m (7)[39m
+[2m      Tests [22m [1m[32m77 passed[39m[22m[90m (77)[39m
+[2m   Start at [22m 18:25:14
+[2m   Duration [22m 21.35s[2m (tests 64%, import 23%, environment 10%, transform 3%)[22m
+
+[2m    Isolate [22m [33m7 workers spawned[39m[2m · ~975ms startup each (spawn + environment, per file)[22m
+[2m            [22m [2mat least ~1.30s faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+

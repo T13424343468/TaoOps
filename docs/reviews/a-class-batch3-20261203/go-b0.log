@@ -1,0 +1,43 @@
+sudo: preserving the entire environment is not supported, '-E' is ignored
+go: downloading google.golang.org/grpc v1.68.0
+go: downloading google.golang.org/protobuf v1.35.2
+go: downloading golang.org/x/net v0.29.0
+go: downloading google.golang.org/genproto/googleapis/rpc v0.0.0-20240903143218-8af14fe29dc1
+go: downloading golang.org/x/sys v0.25.0
+go: downloading golang.org/x/text v0.18.0
+?   	taoops/agent/cmd/agent	[no test files]
+?   	taoops/agent/cmd/dispatch	[no test files]
+ok  	taoops/agent/internal/agent	0.008s
+ok  	taoops/agent/internal/dispatch	0.050s
+ok  	taoops/agent/internal/metrics	0.003s
+ok  	taoops/agent/internal/modules	0.008s
+ok  	taoops/agent/internal/modules/appdeploy	0.017s
+ok  	taoops/agent/internal/modules/apps	0.011s
+ok  	taoops/agent/internal/modules/backup	0.071s
+ok  	taoops/agent/internal/modules/cron	0.007s
+ok  	taoops/agent/internal/modules/db	0.099s
+ok  	taoops/agent/internal/modules/docker	0.037s
+ok  	taoops/agent/internal/modules/env	0.007s
+ok  	taoops/agent/internal/modules/files	0.734s
+ok  	taoops/agent/internal/modules/ftp	0.016s
+ok  	taoops/agent/internal/modules/fw	0.007s
+ok  	taoops/agent/internal/modules/geoip	0.025s
+ok  	taoops/agent/internal/modules/lb	0.013s
+ok  	taoops/agent/internal/modules/logclean	0.022s
+?   	taoops/agent/internal/relay	[no test files]
+?   	taoops/agent/pb	[no test files]
+ok  	taoops/agent/internal/modules/mail	2.562s
+ok  	taoops/agent/internal/modules/migrate	0.057s
+ok  	taoops/agent/internal/modules/registry	0.009s
+ok  	taoops/agent/internal/modules/runtime	0.045s
+ok  	taoops/agent/internal/modules/s3mount	0.011s
+ok  	taoops/agent/internal/modules/secguard	0.015s
+ok  	taoops/agent/internal/modules/sftp	0.053s
+ok  	taoops/agent/internal/modules/site	0.028s
+ok  	taoops/agent/internal/modules/sshmgr	0.026s
+ok  	taoops/agent/internal/modules/ssl	0.880s
+ok  	taoops/agent/internal/modules/sysinfo	0.003s
+ok  	taoops/agent/internal/modules/tamperguard	0.006s
+ok  	taoops/agent/internal/modules/term	0.165s
+ok  	taoops/agent/internal/modules/webserver	0.014s
+ok  	taoops/agent/internal/modules/webstats	0.020s

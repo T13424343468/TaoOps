@@ -1,0 +1,25 @@
+  Determining projects to restore...
+  Restored /home/runner/work/TaoOps/TaoOps/server/TaoOps.Server.csproj (in 2.97 sec).
+  Restored /home/runner/work/TaoOps/TaoOps/server/tests/TaoOps.Server.Tests.csproj (in 2.97 sec).
+  TaoOps.Server -> /home/runner/work/TaoOps/TaoOps/server/bin/Debug/net10.0/TaoOps.Server.dll
+  TaoOps.Server.Tests -> /home/runner/work/TaoOps/TaoOps/server/tests/bin/Debug/net10.0/TaoOps.Server.Tests.dll
+Test run for /home/runner/work/TaoOps/TaoOps/server/tests/bin/Debug/net10.0/TaoOps.Server.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+/home/runner/work/TaoOps/TaoOps/server/tests/bin/Debug/net10.0/TaoOps.Server.Tests.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.15)
+[xUnit.net 00:00:00.28]   Discovering: TaoOps.Server.Tests
+[xUnit.net 00:00:00.66]   Discovered:  TaoOps.Server.Tests
+[xUnit.net 00:00:00.67]   Starting:    TaoOps.Server.Tests
+  Passed TaoOps.Server.Tests.CertDeployServiceTests.Deploy_TargetDirMissing_Fails [116 ms]
+  Passed TaoOps.Server.Tests.CertDeployServiceTests.Deploy_FreshTarget_WritesFiles [39 ms]
+  Passed TaoOps.Server.Tests.CertDeployServiceTests.Deploy_RelativePath_Fails [51 ms]
+  Passed TaoOps.Server.Tests.CertDeployServiceTests.Deploy_ExistingFiles_CreatesBackupAndOverwrites [96 ms]
+  Passed TaoOps.Server.Tests.CertDeployServiceTests.Deploy_KeyMismatch_Fails [114 ms]
+  Passed TaoOps.Server.Tests.CertDeployServiceTests.Deploy_Rollback_RestoresPreviousState [81 ms]
+[xUnit.net 00:00:01.35]   Finished:    TaoOps.Server.Tests
+  Passed TaoOps.Server.Tests.CertDeployServiceTests.Deploy_CorruptedCert_Fails [87 ms]
+
+Test Run Successful.
+Total tests: 7
+     Passed: 7
+ Total time: 3.7331 Seconds
