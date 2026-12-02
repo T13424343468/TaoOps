@@ -89,7 +89,7 @@ jobs:
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq mysql-server asciinema
           sudo service mysql start || true
-          sudo mysql -e "SELECT VERSION();"
+          sudo mysql -e "SELECT VERSION();" || echo "root auth deferred: live-fire script rebuilds datadir (--initialize-insecure)"
 
       - name: 逐项实弹（db-live：binlog增量备份+时点恢复+配额，root 臂）
         run: |
@@ -179,6 +179,19 @@ jobs:
             /tmp/*.log
             /tmp/recordings/*.cast
           if-no-files-found: ignore
+
+      - name: 录屏与日志直推仓库（产物通道DNS抖动兜底）
+        if: always()
+        run: |
+          git config user.email "taoops-dev@local"
+          git config user.name "taoops-dev"
+          mkdir -p docs/reviews/a-class-batch2-20261202/tooltasks
+          cp /tmp/toolbox-tasks.log /tmp/toolbox-tasks.rc docs/reviews/a-class-batch2-20261202/tooltasks/ 2>/dev/null || true
+          sudo cp /tmp/recordings/toolbox-tasks.cast docs/reviews/a-class-batch2-20261202/tooltasks/ 2>/dev/null || true
+          sudo chown -R "$(id -u):$(id -g)" docs/reviews/a-class-batch2-20261202 || true
+          git add docs/reviews/a-class-batch2-20261202/tooltasks || true
+          git commit -m "evidence(live-fire): tooltasks 录屏+日志直推（产物通道DNS抖动兜底）" || true
+          git push || echo "push skipped"
 
   openapi:
     name: A类跑批⑨ 开放API真调真鉴权
