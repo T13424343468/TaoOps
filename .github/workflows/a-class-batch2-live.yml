@@ -147,6 +147,9 @@ jobs:
       - name: 安装录屏工具
         run: sudo apt-get update -qq && sudo apt-get install -y -qq asciinema
 
+      - name: 备份DNS配置（工具箱实弹会真改resolv.conf）
+        run: sudo cp -L /etc/resolv.conf /tmp/resolv.conf.backup
+
       - name: 逐项实弹（tasks+toolbox，root 臂）
         run: |
           set -o pipefail
@@ -170,15 +173,12 @@ jobs:
           run_one_root toolbox-tasks scripts/testenv/toolbox-tasks-live-fire.sh /tmp/toolbox-tasks.log
           exit $rc
 
-      - name: 上传证据
+      - name: 恢复DNS配置（实弹改完立即还原，避免产物通道解析失败）
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: tooltasks-evidence
-          path: |
-            /tmp/*.log
-            /tmp/recordings/*.cast
-          if-no-files-found: ignore
+        run: |
+          sudo rm -f /etc/resolv.conf
+          sudo cp /tmp/resolv.conf.backup /etc/resolv.conf
+          getent hosts results-receiver.actions.githubusercontent.com || echo "DNS still broken (informational)"
 
       - name: 录屏与日志直推仓库（产物通道DNS抖动兜底）
         if: always()
@@ -192,6 +192,16 @@ jobs:
           git add docs/reviews/a-class-batch2-20261202/tooltasks || true
           git commit -m "evidence(live-fire): tooltasks 录屏+日志直推（产物通道DNS抖动兜底）" || true
           git push || echo "push skipped"
+
+      - name: 上传证据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tooltasks-evidence
+          path: |
+            /tmp/*.log
+            /tmp/recordings/*.cast
+          if-no-files-found: ignore
 
   openapi:
     name: A类跑批⑨ 开放API真调真鉴权
