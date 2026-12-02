@@ -1,0 +1,65 @@
+name: UI 界面操作录屏
+on:
+  workflow_dispatch:
+
+jobs:
+  ui-recording:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 构建前端
+        run: |
+          cd web
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: 构建服务端
+        run: dotnet build server/TaoOps.Server.csproj -c Release
+
+      - name: 安装 Playwright Chromium
+        run: |
+          cd web
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: 启动面板
+        run: |
+          cd server
+          TAOOPS_INSECURE=1 TAOOPS_PORT=5241 TAOOPS_WEB_DIST="$GITHUB_WORKSPACE/web/dist" \
+            nohup dotnet run --no-build -c Release > /tmp/panel.log 2>&1 &
+          ok=0
+          for i in $(seq 1 60); do
+            if curl -sf -o /dev/null http://localhost:5241/; then ok=1; break; fi
+            sleep 2
+          done
+          [ "$ok" = 1 ] || { echo "panel failed to start"; tail -50 /tmp/panel.log; exit 1; }
+          curl -s -o /dev/null -w "panel http %{http_code}\n" http://localhost:5241/
+
+      - name: 界面操作全程录屏
+        run: node scripts/ui-recording/rec-ui.mjs
+
+      - name: 转码 MP4
+        run: |
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg
+          mkdir -p mp4-out
+          for f in webm-out/*.webm; do
+            ffmpeg -y -loglevel error -i "$f" -c:v libx264 -pix_fmt yuv420p -crf 26 "mp4-out/$(basename "${f%.webm}").mp4"
+          done
+          ls -la mp4-out/
+
+      - name: 上传录屏
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-recording
+          path: mp4-out/
+          retention-days: 30
