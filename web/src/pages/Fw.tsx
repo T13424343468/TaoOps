@@ -173,7 +173,7 @@ export default function Fw() {
       </Card>
 
       <Card size="small" title="变更审计（可回滚记录）" style={{ marginBottom: 16 }}>
-        <Table
+        <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey={(r: FwEntry) => `${r.time}-${r.action}-${r.port}-${r.proto}`}
           size="small"
           pagination={false}
@@ -191,7 +191,7 @@ export default function Fw() {
 
       <Card size="small" title="防篡改状态">
         {tg ? (
-          <Table
+          <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
             rowKey={(_) => "tg"}
             size="small"
             pagination={false}

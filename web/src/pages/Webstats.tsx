@@ -184,7 +184,7 @@ export default function WebstatsPage() {
             <TrendChart points={rows.map((r) => ({ date: r.date, pv: r.pv, uv: r.uv }))} />
           </div>
         )}
-        <Table
+        <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey={(r: DayRow) => r.site + r.date}
           size="small"
           pagination={{ pageSize: 15 }}

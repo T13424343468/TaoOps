@@ -213,7 +213,7 @@ export default function Geo() {
       ) : null}
 
       <Card size="small" title="当前规则（内置表 + 自定义地区）" style={{ marginBottom: 16 }}>
-        <Table
+        <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey={(r: GeoRule) => r.name}
           size="small"
           pagination={false}
@@ -248,7 +248,7 @@ export default function Geo() {
 
       {matches.length > 0 ? (
         <Card size="small" title="匹配结果" style={{ marginBottom: 16 }}>
-          <Table
+          <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
             rowKey={(r: MatchResult) => `${r.ip}-${r.source}`}
             size="small"
             pagination={false}
@@ -266,7 +266,7 @@ export default function Geo() {
 
       {report.length > 0 ? (
         <Card size="small" title="攻击来源地区聚合（按次数降序）" style={{ marginBottom: 16 }}>
-          <Table
+          <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
             rowKey={(r: RegionCount) => r.region}
             size="small"
             pagination={false}

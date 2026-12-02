@@ -122,7 +122,7 @@ export default function Env() {
           </Space>
         }
       >
-        <Table<EnvRow>
+        <Table<EnvRow> sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey="env"
           dataSource={rows}
           locale={{ emptyText: "暂无环境变量" }}

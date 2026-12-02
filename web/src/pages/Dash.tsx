@@ -76,7 +76,7 @@ export default function DashPage() {
         <Col span={6}><Card><Statistic title="24h 峰值 CPU%" value={peakCpu === null ? "—" : peakCpu.toFixed(1)} /></Card></Col>
       </Row>
       <Card title="节点健康" style={{ marginTop: 16 }} size="small">
-        <Table
+        <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey="nodeId"
           size="small"
           pagination={false}
@@ -96,7 +96,7 @@ export default function DashPage() {
       </Card>
       {k8sHealth.length > 0 && (
         <Card title="K8s 集群健康" style={{ marginTop: 16 }} size="small">
-          <Table
+          <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
             rowKey="cluster"
             size="small"
             pagination={false}

@@ -305,7 +305,7 @@ export default function K8sPage() {
           </Space>
         }
       >
-        <Table
+        <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey="name"
           size="small"
           pagination={false}
@@ -341,7 +341,7 @@ export default function K8sPage() {
             {
               key: "nodes", label: "节点",
               children: (
-                <Table rowKey="name" size="small" pagination={false} dataSource={nodes} locale={{ emptyText: "暂无集群节点" }}
+                <Table sticky scroll={{ y: "calc(100vh - 320px)" }} rowKey="name" size="small" pagination={false} dataSource={nodes} locale={{ emptyText: "暂无集群节点" }}
                   columns={[
                     { title: "名称", dataIndex: "name" },
                     { title: "状态", dataIndex: "status", render: (s: string) => <Tag color={s === "Ready" ? "green" : "red"}>{s}</Tag> },
@@ -354,7 +354,7 @@ export default function K8sPage() {
             {
               key: "workloads", label: "工作负载",
               children: (
-                <Table rowKey={(r) => `${r.kind}/${r.namespace}/${r.name}`} size="small" pagination={false}
+                <Table sticky scroll={{ y: "calc(100vh - 320px)" }} rowKey={(r) => `${r.kind}/${r.namespace}/${r.name}`} size="small" pagination={false}
                   dataSource={workloads}
                   locale={{ emptyText: "暂无资源" }}
                   columns={[
@@ -381,7 +381,7 @@ export default function K8sPage() {
             {
               key: "pods", label: "Pod",
               children: (
-                <Table rowKey={(r) => `${r.namespace}/${r.name}`} size="small" pagination={{ pageSize: 10 }}
+                <Table sticky scroll={{ y: "calc(100vh - 320px)" }} rowKey={(r) => `${r.namespace}/${r.name}`} size="small" pagination={{ pageSize: 10 }}
                   dataSource={pods}
                   locale={{ emptyText: "暂无数据" }}
                   columns={[
@@ -404,7 +404,7 @@ export default function K8sPage() {
               ) : !podMetrics.available ? (
                 <Alert type="info" showIcon message="资源用量不可用" description={podMetrics.note ?? "集群未安装 metrics-server。"} />
               ) : (
-                <Table rowKey={(r) => `${r.namespace}/${r.name}`} size="small" pagination={{ pageSize: 10 }}
+                <Table sticky scroll={{ y: "calc(100vh - 320px)" }} rowKey={(r) => `${r.namespace}/${r.name}`} size="small" pagination={{ pageSize: 10 }}
                   dataSource={podMetrics.pods}
                   locale={{ emptyText: "暂无数据" }}
                   columns={[
@@ -428,7 +428,7 @@ export default function K8sPage() {
             {
               key: "events", label: "事件",
               children: (
-                <Table rowKey={(r) => `${r.namespace}/${r.object}/${r.message}`} size="small" pagination={{ pageSize: 10 }}
+                <Table sticky scroll={{ y: "calc(100vh - 320px)" }} rowKey={(r) => `${r.namespace}/${r.object}/${r.message}`} size="small" pagination={{ pageSize: 10 }}
                   dataSource={events}
                   locale={{ emptyText: "暂无事件" }}
                   columns={[

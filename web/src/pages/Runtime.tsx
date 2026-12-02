@@ -270,7 +270,7 @@ export default function Runtime() {
                 <Button type="primary" onClick={() => setProjModalOpen(true)}>新建项目</Button>
                 <Typography.Text type="secondary">Node / Python / Go / .NET / Java 项目的创建、启停与自启</Typography.Text>
               </Space>
-              <Table rowKey="id" size="small" columns={projectColumns} dataSource={projects} loading={loading} pagination={false} locale={{ emptyText: "暂无运行时项目" }} />
+              <Table sticky scroll={{ y: "calc(100vh - 320px)" }} rowKey="id" size="small" columns={projectColumns} dataSource={projects} loading={loading} pagination={false} locale={{ emptyText: "暂无运行时项目" }} />
             </>
           ),
         },
@@ -283,7 +283,7 @@ export default function Runtime() {
                 <Button onClick={() => void checkGuard()}>立即巡检</Button>
                 <Typography.Text type="secondary">进程掉线自动拉起，冷却窗口防重启风暴</Typography.Text>
               </Space>
-              <Table rowKey="id" size="small" columns={ruleColumns} dataSource={rules} loading={loading} pagination={false} locale={{ emptyText: "暂无环境变量探测规则" }} />
+              <Table sticky scroll={{ y: "calc(100vh - 320px)" }} rowKey="id" size="small" columns={ruleColumns} dataSource={rules} loading={loading} pagination={false} locale={{ emptyText: "暂无环境变量探测规则" }} />
             </>
           ),
         },

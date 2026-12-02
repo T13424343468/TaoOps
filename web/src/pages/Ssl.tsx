@@ -214,7 +214,7 @@ export default function SslPage() {
       </Space>
 
       <Card size="small" title="证书清单">
-        <Table
+        <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
           size="small"
           rowKey="domain"
           dataSource={certs} locale={{ emptyText: "暂无证书" }}
@@ -297,7 +297,7 @@ export default function SslPage() {
       <Card size="small" title="ACME DNS 凭据（DNS-01）" style={{ marginTop: 12 }}>
         <Alert type="info" showIcon style={{ marginBottom: 12 }}
           message="DNS-01 签发无需 80 端口公网可达；凭据 AES 加密落盘，接口只回脱敏指纹。" />
-        <Table
+        <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
           size="small"
           rowKey="id"
           dataSource={providers} locale={{ emptyText: "暂无证书服务商" }}
@@ -342,7 +342,7 @@ export default function SslPage() {
       </Card>
 
       <Card size="small" title="ACME 签发订单（DNS-01）" style={{ marginTop: 12 }}>
-        <Table
+        <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
           size="small"
           rowKey="id"
           dataSource={orders} locale={{ emptyText: "暂无签发订单" }}

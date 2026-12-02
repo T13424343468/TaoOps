@@ -232,7 +232,7 @@ export default function DbReplicaPage() {
       </Card>
 
       <Card size="small" title="数据库外访授权" style={{ marginTop: 12 }}>
-        <Table
+        <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey={(g: GrantView) => `${g.user}@${g.host}`}
           size="small"
           pagination={false}

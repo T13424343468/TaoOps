@@ -388,7 +388,7 @@ export default function TermPage() {
       <Space style={{ marginBottom: 8 }}>
         <Button icon={<ReloadOutlined />} onClick={loadRecordings} loading={recLoading}>加载录像列表</Button>
       </Space>
-      <Table<RecEntry>
+      <Table<RecEntry> sticky scroll={{ y: "calc(100vh - 320px)" }}
         rowKey="id"
         size="small"
         loading={recLoading}
@@ -461,7 +461,7 @@ export default function TermPage() {
         <Button icon={<ApiOutlined />} onClick={addPfRule} loading={pfBusy}>添加规则</Button>
         <Button icon={<ReloadOutlined />} onClick={loadPfRules} loading={pfLoading}>刷新状态</Button>
       </Space>
-      <Table<PfStatus>
+      <Table<PfStatus> sticky scroll={{ y: "calc(100vh - 320px)" }}
         rowKey="id"
         size="small"
         loading={pfLoading}
@@ -511,7 +511,7 @@ export default function TermPage() {
         {snipEditing && <Button onClick={() => { setSnipEditing(null); setSnipName(""); setSnipCommand(""); setSnipDesc(""); setSnipTags(""); }}>取消编辑</Button>}
         <Button icon={<ReloadOutlined />} onClick={loadSnips} loading={snipLoading}>刷新列表</Button>
       </Space>
-      <Table<SnippetEntry>
+      <Table<SnippetEntry> sticky scroll={{ y: "calc(100vh - 320px)" }}
         rowKey="id"
         size="small"
         loading={snipLoading}

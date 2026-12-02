@@ -66,7 +66,7 @@ export default function UsersPage() {
         title="面板账号"
         extra={<Button type="primary" onClick={() => setAddOpen(true)}>新增用户</Button>}
       >
-        <Table
+        <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey="username"
           size="small"
           pagination={false}

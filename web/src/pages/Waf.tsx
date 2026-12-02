@@ -92,7 +92,7 @@ export default function WafPage() {
         <Button onClick={() => window.open("/api/waf/config/preview")}>预览生成配置</Button>
         <Button onClick={() => window.open("/api/waf/rules/export")}>导出规则</Button>
       </Space>
-      <Table rowKey="id" size="small" pagination={false} dataSource={rules} columns={columns} locale={{ emptyText: "暂无规则，点「新增规则」创建" }} />
+      <Table sticky scroll={{ y: "calc(100vh - 320px)" }} rowKey="id" size="small" pagination={false} dataSource={rules} columns={columns} locale={{ emptyText: "暂无规则，点「新增规则」创建" }} />
       <Card title="拦截事件（最近）" size="small" style={{ marginTop: 16 }}>
         {events.length === 0 ? <Alert type="info" message="暂无拦截事件" /> : (
           <pre style={{ maxHeight: 240, overflow: "auto", fontSize: 12 }}>{JSON.stringify(events, null, 2)}</pre>

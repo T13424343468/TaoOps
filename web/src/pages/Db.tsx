@@ -300,7 +300,7 @@ export default function Db() {
             <Button danger>删库</Button>
           </Popconfirm>
         </Form>
-        <Table<BackupRow>
+        <Table<BackupRow> sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey="file"
           loading={loading}
           dataSource={backups}

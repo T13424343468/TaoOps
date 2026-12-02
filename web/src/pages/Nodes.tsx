@@ -113,7 +113,7 @@ export default function Nodes() {
 
       {result && (
         <Card title={`执行结果 ${result.batch_id.slice(0, 8)}：成功 ${result.success_count} / 失败 ${result.failure_count}`}>
-          <Table<BatchNodeResult>
+          <Table<BatchNodeResult> sticky scroll={{ y: "calc(100vh - 320px)" }}
             rowKey="node_id"
             size="small"
             pagination={{ pageSize: 10 }}

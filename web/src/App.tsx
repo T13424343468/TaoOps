@@ -75,14 +75,19 @@ export default function AppShell({ user, onLogout }: { user: AuthUser; onLogout:
   const { theme } = useTheme();
 
   return (
-    <Layout style={{ minHeight: "100vh" }}>
-      <Sider collapsible collapsed={collapsed} onCollapse={setCollapsed}>
+    <Layout style={{ height: "100vh", overflow: "hidden" }}>
+      <Sider
+        collapsible
+        collapsed={collapsed}
+        onCollapse={setCollapsed}
+        style={{ height: "100vh", overflowY: "auto", scrollbarWidth: "thin" }}
+      >
         <div style={{ color: "#fff", textAlign: "center", padding: 16, fontWeight: 700 }}>TaoOps</div>
         <Menu theme={theme.dark_mode ? "dark" : "light"} mode="inline" selectedKeys={[loc.pathname]} items={NAV}
           onClick={({ key }) => { if (String(key).startsWith("/")) nav(String(key)); }} />
       </Sider>
       <Layout>
-        <Header style={{ background: "#fff", display: "flex", justifyContent: "space-between", alignItems: "center", paddingInline: 24 }}>
+        <Header style={{ background: "var(--taoops-card, #fff)", display: "flex", justifyContent: "space-between", alignItems: "center", paddingInline: 24 }}>
           <Typography.Text strong>TaoOps 服务器运维面板</Typography.Text>
           <span>
             <Typography.Text type="secondary" style={{ marginRight: 12 }}>{user.username} · {user.role}</Typography.Text>
@@ -90,7 +95,9 @@ export default function AppShell({ user, onLogout }: { user: AuthUser; onLogout:
             <Button size="small" onClick={async () => { await logout(); onLogout(); }}>退出</Button>
           </span>
         </Header>
-        <Content style={{ margin: 16 }}>
+        {/* 滚动原则（老板令）：哪个容器内的元素就在哪个容器内滚——整页不滚，
+            侧栏菜单在侧栏内滚，页签内容在内容区内滚，表格表头 sticky 粘顶。 */}
+        <Content style={{ margin: 16, overflowY: "auto", scrollbarWidth: "thin" }}>
           {/* FR-B12-1：页签壳替代单页 Outlet，keep-alive 多开。 */}
           <TabShell />
         </Content>

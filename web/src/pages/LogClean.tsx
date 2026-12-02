@@ -119,7 +119,7 @@ export default function LogCleanPage() {
       </Space>
 
       <Card size="small" title="清理规则">
-        <Table
+        <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
           size="small"
           pagination={false}
           rowKey="id"
@@ -164,7 +164,7 @@ export default function LogCleanPage() {
 
       {lastCleaned.length > 0 && (
         <Card size="small" title="最近一轮清理留痕" style={{ marginTop: 12 }}>
-          <Table
+          <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
             size="small"
             pagination={false}
             rowKey="path"

@@ -115,7 +115,7 @@ export default function PushPage() {
         message="critical 告警触发时向启用渠道 POST JSON；内网地址默认拒绝，白名单由管理员配置且变更进审计；失败重试 3 次（1s/2s/4s）。" />
 
       <Card size="small" title="推送渠道">
-        <Table
+        <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey="id"
           size="small"
           pagination={false}
@@ -168,7 +168,7 @@ export default function PushPage() {
       </Card>
 
       <Card size="small" title="推送日志" style={{ marginTop: 12 }}>
-        <Table
+        <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey={(e) => `${e.ts}-${e.channel_id}-${e.attempt}`}
           size="small"
           pagination={{ pageSize: 10 }}

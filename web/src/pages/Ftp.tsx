@@ -157,7 +157,7 @@ export default function Ftp() {
           </Space>
         }
       >
-        <Table<FtpUser>
+        <Table<FtpUser> sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey="name"
           loading={loading}
           dataSource={users}

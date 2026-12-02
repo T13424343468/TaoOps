@@ -289,7 +289,7 @@ export default function DockerPage() {
       </Space>
 
       <Card size="small" title="容器" style={{ marginBottom: 12 }}>
-        <Table
+        <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey={(r: ContainerRow) => r.id + (r.names[0] ?? "")}
           size="small"
           pagination={false}
@@ -354,7 +354,7 @@ export default function DockerPage() {
             message={`拉取进度：${pullProgress.status || "完成"}（${pullProgress.layers.length} 层）`}
             description={
               <div>
-                <Table
+                <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
                   rowKey="id"
                   size="small"
                   pagination={false}
@@ -375,7 +375,7 @@ export default function DockerPage() {
             }
           />
         )}
-        <Table
+        <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey={(r: ImageRow) => r.id + r.repo + r.tag}
           size="small"
           pagination={false}
@@ -483,7 +483,7 @@ export default function DockerPage() {
             }}
           >创建</Button>
         </Space>
-        <Table
+        <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey="name"
           size="small"
           pagination={false}
@@ -553,7 +553,7 @@ export default function DockerPage() {
             }}
           >创建</Button>
         </Space>
-        <Table
+        <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey="name"
           size="small"
           pagination={false}
@@ -640,7 +640,7 @@ export default function DockerPage() {
             }}
           >保存文件</Button>
         </Space>
-        <Table
+        <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey="name"
           size="small"
           pagination={false}
@@ -697,7 +697,7 @@ export default function DockerPage() {
           >栈日志</Button>
         </Space>
         {stacks.length > 0 && (
-          <Table
+          <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
             rowKey={(r: StackRow) => String(r.Name ?? JSON.stringify(r))}
             size="small"
             pagination={false}
@@ -754,7 +754,7 @@ export default function DockerPage() {
             }}
           >映射</Button>
         </Space>
-        <Table
+        <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey="name"
           size="small"
           pagination={false}

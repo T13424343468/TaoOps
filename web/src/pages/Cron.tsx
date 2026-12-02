@@ -153,7 +153,7 @@ export default function Cron() {
           </Space>
         }
       >
-        <Table<CronJob>
+        <Table<CronJob> sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey="name"
           loading={loading}
           dataSource={jobs} locale={{ emptyText: "暂无计划任务" }}
@@ -187,7 +187,7 @@ export default function Cron() {
         {logs.length === 0 ? (
           <Typography.Text type="secondary">暂无日志文件</Typography.Text>
         ) : (
-          <Table<LogEntry>
+          <Table<LogEntry> sticky scroll={{ y: 240 }}
             rowKey="path"
             dataSource={logs} locale={{ emptyText: "暂无执行记录" }}
             pagination={false}

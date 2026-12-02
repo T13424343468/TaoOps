@@ -39,7 +39,7 @@ export default function ModulePage({ config }: { config: ModulePageConfig }) {
       <Alert type="warning" showIcon style={{ marginBottom: 12 }}
         message="本页数据为 mock（后端 HTTP→gRPC 下发桥接未就绪，见 mock 清单）；页面结构、交互与对账口径为最终形态。" />
       <Card size="small" title="资源">
-        <Table
+        <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey={(r: Record<string, string | number>) => JSON.stringify(r).slice(0, 64)}
           size="small"
           pagination={false}

@@ -138,7 +138,7 @@ export default function MetricsPage() {
         <div ref={chartRef} style={{ width: "100%", height: 320 }} />
       </Card>
       <Card size="small" title="进程 Top10（按 CPU）" style={{ marginTop: 12 }}>
-        <Table
+        <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey="pid"
           size="small"
           pagination={false}

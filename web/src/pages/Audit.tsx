@@ -48,7 +48,7 @@ export default function AuditPage() {
   const auditTable = (
     <>
       <Button size="small" style={{ marginBottom: 8 }} onClick={() => window.open("/api/audit/export?format=csv")}>导出 CSV</Button>
-      <Table
+      <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
         rowKey="seq" size="small" pagination={{ pageSize: 10 }} dataSource={entries} locale={{ emptyText: "暂无审计记录" }}
         columns={[
           { title: "#", dataIndex: "seq", width: 60 },
@@ -62,7 +62,7 @@ export default function AuditPage() {
   );
 
   const usersTable = (
-    <Table
+    <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
       rowKey="username" size="small" pagination={false} dataSource={users} locale={{ emptyText: "暂无锁定用户" }}
       columns={[
         { title: "用户名", dataIndex: "username" },
@@ -72,7 +72,7 @@ export default function AuditPage() {
   );
 
   const lockoutTable = (
-    <Table
+    <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
       rowKey="username" size="small" pagination={false} dataSource={lockouts} locale={{ emptyText: "暂无安全事件" }}
       columns={[
         { title: "用户名", dataIndex: "username" },
@@ -83,7 +83,7 @@ export default function AuditPage() {
   );
 
   const secTable = (
-    <Table
+    <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
       rowKey={(r: SecEvent) => `${r.nodeId}-${r.ts}-${r.event}`} size="small" pagination={{ pageSize: 10 }} dataSource={secEvents} locale={{ emptyText: "暂无审计记录" }}
       columns={[
         { title: "节点", dataIndex: "nodeId" },

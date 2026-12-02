@@ -206,7 +206,7 @@ export default function Site() {
           </Space>
         }
       >
-        <Table<SiteRow>
+        <Table<SiteRow> sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey="name"
           loading={loading}
           dataSource={sites} locale={{ emptyText: "暂无站点，点「新增站点」创建" }}

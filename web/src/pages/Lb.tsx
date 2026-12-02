@@ -126,7 +126,7 @@ export default function LbPage() {
       </Space>
 
       <Card size="small" title="上游组与后端">
-        <Table
+        <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
           size="small"
           pagination={false}
           dataSource={rows}

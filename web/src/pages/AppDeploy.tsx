@@ -133,7 +133,7 @@ export default function AppDeployPage() {
         }
       >
         {!nodeOnline && <Alert type="warning" showIcon message="节点命令通道未连接，部署操作不可用" style={{ marginBottom: 12 }} />}
-        <Table<TemplateView>
+        <Table<TemplateView> sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey="id"
           size="small"
           pagination={false}
@@ -163,7 +163,7 @@ export default function AppDeployPage() {
       </Card>
 
       <Card title="已部署应用">
-        <Table<AppStateView>
+        <Table<AppStateView> sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey="app"
           size="small"
           pagination={false}

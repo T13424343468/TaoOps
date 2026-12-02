@@ -187,7 +187,7 @@ export default function BackupPage() {
         <Button onClick={() => void loadBackups(nodeId)}>刷新列表</Button>
       </Space>
       <Card size="small" title="备份档案">
-        <Table
+        <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey="file"
           size="small"
           pagination={false}
@@ -200,7 +200,7 @@ export default function BackupPage() {
         />
       </Card>
       <Card size="small" title="定时备份策略" style={{ marginTop: 12 }}>
-        <Table
+        <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey="id"
           size="small"
           pagination={false}
@@ -286,7 +286,7 @@ export default function BackupPage() {
         <p>
           累计中转 {fmtBytes(stats?.total_relayed_bytes ?? 0)} · 进行中 {stats?.active_relays ?? 0} 条
         </p>
-        <Table
+        <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey="relay_id"
           size="small"
           pagination={false}

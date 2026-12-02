@@ -192,7 +192,7 @@ export default function Mail() {
       </Modal>
 
       <Card title="邮箱账号">
-        <Table
+        <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
           rowKey={(r) => `${r.name}@${r.domain}`}
           loading={loading}
           dataSource={accounts} locale={{ emptyText: "暂无邮箱账号" }}

@@ -497,7 +497,7 @@ export default function FilesPage() {
       </Space>
 
       <Card size="small" title={`目录：${dir}`}>
-        <Table
+        <Table sticky scroll={{ y: "calc(100vh - 320px)" }}
           size="small"
           pagination={false}
           rowKey="name"
@@ -564,7 +564,7 @@ export default function FilesPage() {
           <Button size="small">清理过期项</Button>
         </Popconfirm>}
       >
-        <Table
+        <Table sticky scroll={{ y: 240 }}
           size="small"
           pagination={false}
           rowKey="id"
@@ -602,7 +602,7 @@ export default function FilesPage() {
           <Button type="primary" loading={searching} onClick={() => void doSearch()}>搜索</Button>
         </Space.Compact>
         {searchTruncated && <Alert type="warning" showIcon style={{ marginTop: 8 }} message="结果已按上限 500 条截断，可加关键字或扩展名过滤缩小范围" />}
-        <Table
+        <Table sticky scroll={{ y: 240 }}
           size="small"
           style={{ marginTop: 12 }}
           pagination={{ pageSize: 20 }}
@@ -633,7 +633,7 @@ export default function FilesPage() {
             description={<code style={{ wordBreak: "break-all" }}>token：{lastShare.token}（仅显示一次，请立即保存）</code>}
           />
         )}
-        <Table
+        <Table sticky scroll={{ y: 240 }}
           size="small"
           pagination={false}
           rowKey="id"
