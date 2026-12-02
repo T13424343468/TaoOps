@@ -1,0 +1,80 @@
+# 全状态界面实弹录屏（老板令 2026-12-03：所有页面所有功能所有实弹所有状态）。
+# 三段一镜：空态（无节点 33 页）→ 报错态（真实错误触发）→ 有数据态（被控端脚本内真实接入）。
+name: UI 全状态录屏
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ui-states:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 构建前端
+        run: |
+          cd web
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: 构建服务端
+        run: dotnet build server/TaoOps.Server.csproj -c Release
+
+      - name: 构建被控端
+        run: cd agent && go build -o "$RUNNER_TEMP/taoops-agent" ./cmd/agent
+
+      - name: 安装 Playwright Chromium
+        run: |
+          npm i --no-save playwright --prefix "$GITHUB_WORKSPACE"
+          npx --prefix "$GITHUB_WORKSPACE" playwright install --with-deps chromium
+
+      - name: 启动面板（TLS 模式，不接被控端——空态/报错态前置）
+        run: |
+          cd server
+          mkdir -p "$RUNNER_TEMP/taoops-data"
+          TAOOPS_PORT=5241 TAOOPS_DATA_DIR="$RUNNER_TEMP/taoops-data" TAOOPS_WEB_DIST="$GITHUB_WORKSPACE/web/dist" \
+            nohup dotnet run --no-build -c Release > /tmp/panel.log 2>&1 &
+          ok=0
+          for i in $(seq 1 60); do
+            if curl -skf -o /dev/null https://localhost:5241/; then ok=1; break; fi
+            sleep 2
+          done
+          [ "$ok" = 1 ] || { echo "panel failed to start"; tail -50 /tmp/panel.log; exit 1; }
+          curl -sk -o /dev/null -w "panel https %{http_code}\n" https://localhost:5241/
+
+      - name: 全状态录屏（空态→报错态→有数据态，被控端脚本内接入）
+        env:
+          AGENT_BIN: ${{ runner.temp }}/taoops-agent
+          AGENT_DATA: ${{ runner.temp }}/taoops-agent-states
+        run: |
+          sudo mkdir -p /var/log/taoops-waf /var/log/taoops-sec
+          node scripts/ui-recording/rec-ui-states.mjs
+
+      - name: 转码 MP4
+        run: |
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg
+          mkdir -p mp4-out
+          for f in webm-out/*.webm; do
+            ffmpeg -y -loglevel error -i "$f" -c:v libx264 -pix_fmt yuv420p -crf 26 "mp4-out/$(basename "${f%.webm}").mp4"
+          done
+          ls -la mp4-out/
+
+      - name: 上传录屏
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-states-recording
+          path: mp4-out/
+          if-no-files-found: error
