@@ -209,11 +209,11 @@ jobs:
           set -o pipefail
           dotnet test -m:1 --nologo 2>&1 | tee /tmp/dotnet-b0.log
 
-      - name: 被控端全量（Go 32 包）
+      - name: 被控端全量（Go 32 包；产品为 root 面板，s3mount/secguard 等模块单测依赖 root 权限，与 linux-live 同口径）
         working-directory: agent
         run: |
           set -o pipefail
-          go test ./... -count=1 2>&1 | tee /tmp/go-b0.log
+          sudo -E env "PATH=$PATH" "HOME=$HOME" go test ./... -count=1 2>&1 | tee /tmp/go-b0.log
 
       - name: 前端全量（tsc + vitest + build）
         working-directory: web

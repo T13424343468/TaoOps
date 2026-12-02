@@ -76,7 +76,7 @@ func main() {
 	}
 	fmt.Printf("LIVE-FIRE network created+listed: %s\n", net)
 
-	if _, err := realRun("docker", []string{"run", "-d", "--name", box, "busybox:latest", "sleep", "300"}, ""); err != nil {
+	if _, _, err := realRun("docker", []string{"run", "-d", "--name", box, "busybox:latest", "sleep", "300"}, ""); err != nil {
 		fail("run container: %v", err)
 	}
 	defer func() { _, _, _ = realRun("docker", []string{"rm", "-f", box}, "") }()
