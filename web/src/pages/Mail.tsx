@@ -195,7 +195,7 @@ export default function Mail() {
         <Table
           rowKey={(r) => `${r.name}@${r.domain}`}
           loading={loading}
-          dataSource={accounts}
+          dataSource={accounts} locale={{ emptyText: "暂无邮箱账号" }}
           columns={[
             { title: "账号", render: (_: unknown, r: MailAccount) => `${r.name}@${r.domain}` },
             { title: "创建时间", dataIndex: "created_at" },

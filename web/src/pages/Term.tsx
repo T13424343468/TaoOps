@@ -370,7 +370,7 @@ export default function TermPage() {
           options={mockNodes().map((n) => ({ value: n.nodeId, label: `${n.hostname} (${n.nodeId})` }))} />
         <Button type="primary" onClick={connect}>{connected ? "重连" : "连接节点"}</Button>
       </Space>
-      <div ref={boxRef} style={{ background: "#000", color: "#0f0", fontFamily: "monospace", fontSize: 13, height: 420, overflow: "auto", padding: 8, borderRadius: 4, whiteSpace: "pre-wrap" }}>
+      <div ref={boxRef} style={{ background: "var(--taoops-term-bg, #000)", color: "var(--taoops-term-fg, #0f0)", fontFamily: "monospace", fontSize: 13, height: 420, overflow: "auto", padding: 8, borderRadius: 4, whiteSpace: "pre-wrap" }}>
         {lines.join("\n")}
       </div>
       <Space.Compact style={{ width: "100%", marginTop: 8 }}>
@@ -440,7 +440,7 @@ export default function TermPage() {
             回放 {replay.id}
             {replay.error ? `（解析异常：${replay.error}）` : `（${replay.events.length} 个输出块，按时间轴渲染）`}
           </Typography.Text>
-          <div data-testid="term-replay" style={{ background: "#111", color: "#ddd", fontFamily: "monospace", fontSize: 12, maxHeight: 300, overflow: "auto", padding: 8, borderRadius: 4, whiteSpace: "pre-wrap" }}>
+          <div data-testid="term-replay" style={{ background: "var(--taoops-term-bg, #111)", color: "var(--taoops-term-fg, #ddd)", fontFamily: "monospace", fontSize: 12, maxHeight: 300, overflow: "auto", padding: 8, borderRadius: 4, whiteSpace: "pre-wrap" }}>
             {replay.events.map((ev, i) => (
               <div key={i} style={{ borderBottom: "1px solid #222", padding: "2px 0" }}>
                 <span style={{ color: "#6f9", marginRight: 8 }}>+{ev.time.toFixed(3)}s</span>
@@ -540,7 +540,7 @@ export default function TermPage() {
       {runOutput && (
         <div style={{ marginTop: 12 }}>
           <Typography.Text type="secondary">运行结果（退出码 {runOutput.code}）</Typography.Text>
-          <pre data-testid="snip-run-output" style={{ background: "#000", color: "#0f0", padding: 8, borderRadius: 4, maxHeight: 240, overflow: "auto", fontSize: 12, whiteSpace: "pre-wrap", margin: 0 }}>
+          <pre data-testid="snip-run-output" style={{ background: "var(--taoops-term-bg, #000)", color: "var(--taoops-term-fg, #0f0)", padding: 8, borderRadius: 4, maxHeight: 240, overflow: "auto", fontSize: 12, whiteSpace: "pre-wrap", margin: 0 }}>
             {runOutput.text}
           </pre>
         </div>

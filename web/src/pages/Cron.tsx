@@ -156,7 +156,7 @@ export default function Cron() {
         <Table<CronJob>
           rowKey="name"
           loading={loading}
-          dataSource={jobs}
+          dataSource={jobs} locale={{ emptyText: "暂无计划任务" }}
           pagination={false}
           columns={[
             { title: "任务名", dataIndex: "name" },
@@ -189,7 +189,7 @@ export default function Cron() {
         ) : (
           <Table<LogEntry>
             rowKey="path"
-            dataSource={logs}
+            dataSource={logs} locale={{ emptyText: "暂无执行记录" }}
             pagination={false}
             columns={[
               { title: "文件", dataIndex: "path", ellipsis: true },

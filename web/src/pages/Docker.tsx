@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Button, Card, Form, Input, Modal, Popconfirm, Select, Space, Table, Tag, Typography, message } from "antd";
 import { api } from "../api/client";
+import { TerminalBlock } from "../components/ui";
 
 // Docker 管理页（真连 POST /api/nodes/{id}/docker，契约 §6 + backlog A + FR-B3-1~4）。
 // 容器生命周期/日志/命令、镜像拉取/删除、镜像加速器配置（daemon.json，
@@ -709,7 +710,7 @@ export default function DockerPage() {
             ]}
           />
         )}
-        {stackOut && <pre style={{ background: "#000", color: "#0f0", padding: 8, borderRadius: 4, maxHeight: 300, overflow: "auto", fontSize: 12, whiteSpace: "pre-wrap", marginTop: 8 }}>{stackOut}</pre>}
+        {stackOut && <div style={{ marginTop: 8 }}><TerminalBlock text={stackOut} /></div>}
       </Card>
 
       <Card size="small" title="Docker 建站（FR-B3-4）" style={{ marginBottom: 12 }}>
@@ -786,7 +787,7 @@ export default function DockerPage() {
         footer={null}
         width={860}
       >
-        <pre style={{ background: "#000", color: "#0f0", padding: 8, borderRadius: 4, maxHeight: 420, overflow: "auto", fontSize: 12, whiteSpace: "pre-wrap" }}>{logsText}</pre>
+        <TerminalBlock text={logsText} maxHeight={420} />
       </Modal>
 
       <Modal
@@ -805,7 +806,7 @@ export default function DockerPage() {
           />
           <Button type="primary" disabled={busy || !execCmd.trim()} onClick={() => void runExec()}>执行</Button>
         </Space.Compact>
-        {execOut && <pre style={{ background: "#000", color: "#0f0", padding: 8, borderRadius: 4, maxHeight: 360, overflow: "auto", fontSize: 12, whiteSpace: "pre-wrap" }}>{execOut}</pre>}
+        {execOut && <TerminalBlock text={execOut} maxHeight={360} />}
       </Modal>
     </div>
   );

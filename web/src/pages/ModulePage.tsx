@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Alert, Button, Card, Space, Table, Typography, message } from "antd";
 import { mockDispatch, mockNodes } from "../api/mock";
+import { TerminalBlock } from "../components/ui";
 
 // Generic module page for command-backed resources. All data is mock-backed
 // (HTTP->gRPC dispatch bridge pending, see breakpoint-web.md mock manifest);
@@ -57,7 +58,7 @@ export default function ModulePage({ config }: { config: ModulePageConfig }) {
             <Button key={c.command} size="small" onClick={() => run(c.command, c.args)}>{c.label}</Button>
           ))}
         </Space>
-        {output && <pre style={{ background: "#000", color: "#0f0", padding: 8, borderRadius: 4, maxHeight: 200, overflow: "auto", fontSize: 12 }}>{output}</pre>}
+        {output && <TerminalBlock text={output} maxHeight={200} />}
       </Card>
     </div>
   );

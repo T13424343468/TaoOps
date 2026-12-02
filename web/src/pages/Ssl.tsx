@@ -217,7 +217,7 @@ export default function SslPage() {
         <Table
           size="small"
           rowKey="domain"
-          dataSource={certs}
+          dataSource={certs} locale={{ emptyText: "暂无证书" }}
           pagination={false}
           columns={[
             { title: "域名", dataIndex: "domain" },
@@ -300,7 +300,7 @@ export default function SslPage() {
         <Table
           size="small"
           rowKey="id"
-          dataSource={providers}
+          dataSource={providers} locale={{ emptyText: "暂无证书服务商" }}
           pagination={false}
           style={{ marginBottom: 12 }}
           columns={[
@@ -345,7 +345,7 @@ export default function SslPage() {
         <Table
           size="small"
           rowKey="id"
-          dataSource={orders}
+          dataSource={orders} locale={{ emptyText: "暂无签发订单" }}
           pagination={false}
           style={{ marginBottom: 12 }}
           columns={[

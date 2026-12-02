@@ -117,7 +117,7 @@ export default function Nodes() {
             rowKey="node_id"
             size="small"
             pagination={{ pageSize: 10 }}
-            dataSource={result.nodes}
+            dataSource={result.nodes} locale={{ emptyText: "暂无节点，请在被控端启动 agent 接入" }}
             columns={[
               {
                 title: "节点",

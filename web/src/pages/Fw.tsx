@@ -178,7 +178,7 @@ export default function Fw() {
           size="small"
           pagination={false}
           loading={loading}
-          dataSource={entries}
+          dataSource={entries} locale={{ emptyText: "暂无防火墙规则" }}
           columns={[
             { title: "时间", dataIndex: "time" },
             { title: "操作", dataIndex: "action", render: (a: string) => actionTag[a] ?? a },

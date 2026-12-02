@@ -209,7 +209,7 @@ export default function Site() {
         <Table<SiteRow>
           rowKey="name"
           loading={loading}
-          dataSource={sites}
+          dataSource={sites} locale={{ emptyText: "暂无站点，点「新增站点」创建" }}
           pagination={false}
           columns={[
             { title: "站点名", dataIndex: "name" },
