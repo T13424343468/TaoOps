@@ -10,6 +10,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -29,6 +30,24 @@ func realRun(bin string, args []string, stdin string) (string, string, error) {
 	cmd.Stderr = &errb
 	err := cmd.Run()
 	return out.String(), errb.String(), err
+}
+
+// confUpstreamIP extracts the upstream host from the proxy_pass line and
+// verifies it parses as an IP (SiteMap resolves the container name to its
+// real docker network IP before writing the conf).
+func confUpstreamIP(conf string) string {
+	for _, line := range strings.Split(conf, "\n") {
+		t := strings.TrimSpace(line)
+		if !strings.HasPrefix(t, "proxy_pass http://") {
+			continue
+		}
+		host := strings.TrimPrefix(t, "proxy_pass http://")
+		host = strings.Split(host, ":")[0]
+		if net.ParseIP(host) != nil {
+			return host
+		}
+	}
+	return ""
 }
 
 func main() {
@@ -168,10 +187,14 @@ func main() {
 		fail("site conf read: %v", err)
 	}
 	s := string(conf)
-	if !strings.Contains(s, "server_name taoops-live.example.test") || !strings.Contains(s, box+":8080") {
+	// SiteMap 把容器名解析成真实容器 IP 再写 proxy_pass；断言按 IP:端口口径。
+	if !strings.Contains(s, "server_name taoops-live.example.test") || !strings.Contains(s, ":8080") || !strings.Contains(s, "proxy_pass http://") {
 		fail("site conf missing domain/upstream:\n%s", s)
 	}
-	fmt.Printf("LIVE-FIRE site mapped: %s → %s:8080 (conf verified)\n", site, box)
+	if ip := confUpstreamIP(s); ip == "" {
+		fail("site conf upstream not a valid container IP:\n%s", s)
+	}
+	fmt.Printf("LIVE-FIRE site mapped: %s → container upstream (conf verified)\n", site)
 
 	if err := m.SiteUnmap(site); err != nil {
 		fail("site unmap: %v", err)
