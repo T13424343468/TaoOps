@@ -1,0 +1,12 @@
+[2026-11-29 13:33:06] == WP2 实弹验证开始 ==
+[2026-11-29 13:33:06] 起靶: weed-testenv.sh start
+already running
+[2026-11-29 13:33:06] 靶场冒烟: weed-testenv.sh smoke
+SMOKE OK: put/get roundtrip verified
+[2026-11-29 13:33:06] 执行 S3BackupExecutor 实弹全链（建桶→上传→落桶校验→恢复比对，dotnet test -m:1）
+Test run for /root/workspace/projects/2377946-src/server/tests/bin/Debug/net10.0/TaoOps.Server.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 254 ms - TaoOps.Server.Tests.dll (net10.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+[2026-11-29 13:33:07] == WP2 实弹验证结束，证据见 /root/workspace/projects/2377946-src/docs/reviews/live-fire-s3backup-20261129-133306.log ==

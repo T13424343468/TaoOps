@@ -1,0 +1,9 @@
+{"version": 2, "width": 80, "height": 24, "timestamp": 1796151931, "env": {"SHELL": "/bin/bash", "TERM": null}}
+[0.012842, "o", "+ set -euo pipefail\r\n+ DATA_DIR=/tmp/apps-data\r\n"]
+[0.013341, "o", "+ export TAOOPS_APPS_LIVE=1 TAOOPS_APPS_VERSIONS_DIR=/tmp/apps-data/versions\r\n+ TAOOPS_APPS_LIVE=1\r\n+ TAOOPS_APPS_VERSIONS_DIR=/tmp/apps-data/versions\r\n"]
+[0.013367, "o", "+++ dirname scripts/testenv/apps-live-fire.sh\r\n"]
+[0.015432, "o", "++ cd scripts/testenv/../..\r\n"]
+[0.015499, "o", "++ pwd\r\n"]
+[0.01565, "o", "+ MOD_ROOT=/home/runner/work/TaoOps/TaoOps\r\n"]
+[0.015724, "o", "+ dpkg -s sl\r\n"]
+[0.024793, "o", "+ apt-get install -y -qq sl\r\n"]

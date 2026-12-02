@@ -1,0 +1,9 @@
+[2026-11-30 21:54:15] == FR-B9-5 SSH 管理面实弹验证开始 ==
+[2026-11-30 21:54:15] 起靶: sshd-testenv.sh start
+already running
+[2026-11-30 21:54:15] 执行 sshmgr live-fire 全链（Go test，真实 sshd -t / ssh 回环登录）
+=== RUN   TestSshmgrLiveFire
+--- PASS: TestSshmgrLiveFire (4.75s)
+PASS
+ok  	taoops/agent/internal/modules/sshmgr	4.755s
+[2026-11-30 21:54:20] == FR-B9-5 实弹验证结束，证据见 /root/workspace/projects/2377946-src/docs/reviews/live-fire-sshmgr-20261130-215415.log ==

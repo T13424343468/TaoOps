@@ -1,0 +1,45 @@
++ set -euo pipefail
++ export PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+++ dirname scripts/testenv/webserver-live-fire.sh
++ cd scripts/testenv/../..
+++ date -Is
++ echo '=== WP23 webserver live-fire 2026-12-01T19:04:50+00:00 ==='
+=== WP23 webserver live-fire 2026-12-01T19:04:50+00:00 ===
++ export TAOOPS_WEBSERVER_LIVE=1
++ TAOOPS_WEBSERVER_LIVE=1
++ export PATH=/home/runner/.local/go/bin:/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/home/runner/.local/go/bin:/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ cd agent
++ go test ./internal/modules/webserver/ -run TestLiveFire -v
++ tee /tmp/wp23-live.log
+=== RUN   TestLiveFireConfigAndSwitch
+--- PASS: TestLiveFireConfigAndSwitch (0.09s)
+PASS
+ok  	taoops/agent/internal/modules/webserver	0.089s
++ grep -q '^--- PASS: TestLiveFireConfigAndSwitch' /tmp/wp23-live.log
+++ mktemp -d
++ WORK=/tmp/tmp.Jx8pUVnIxC
++ trap 'rm -rf "$WORK"' EXIT
++ mkdir -p /tmp/tmp.Jx8pUVnIxC/php/8.1.31/bin /tmp/tmp.Jx8pUVnIxC/php/8.2.14/bin /tmp/tmp.Jx8pUVnIxC/conf /tmp/tmp.Jx8pUVnIxC/backup
++ printf '#!/bin/sh\necho "Core\\ncurl\\njson"\n'
++ chmod +x /tmp/tmp.Jx8pUVnIxC/php/8.2.14/bin/php
++ cat
++ cd agent
++ go run ./cmd/wp23probe_main.go /tmp/tmp.Jx8pUVnIxC
++ tee -a /tmp/wp23-live.log
+PROBE-OK
++ rm -f agent/cmd/wp23probe_main.go
++ ls /tmp/tmp.Jx8pUVnIxC/backup
++ tee -a /tmp/wp23-live.log
+webserver.20261201-190455-2.conf
+webserver.20261201-190455.conf
++ readlink /tmp/tmp.Jx8pUVnIxC/php/current
++ tee -a /tmp/wp23-live.log
+8.2.14
++ grep -q PROBE-OK /tmp/wp23-live.log
+++ readlink /tmp/tmp.Jx8pUVnIxC/php/current
++ '[' 8.2.14 = 8.2.14 ']'
++ echo LIVE-FIRE-OK
+LIVE-FIRE-OK
++ rm -rf /tmp/tmp.Jx8pUVnIxC

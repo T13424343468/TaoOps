@@ -1,0 +1,8 @@
+[2026-11-29 23:09:20] == WP16 安全中心实弹开始 ==
+=== RUN   TestSecHardLiveFire
+    harden_live_fire_test.go:28: baseline findings=5
+--- PASS: TestSecHardLiveFire (0.00s)
+PASS
+ok  	taoops/agent/internal/modules/secguard	0.002s
+[2026-11-29 23:09:21] PASS: secguard 实弹门控用例（真实 /etc 扫描+加固+违规词+报告）
+[2026-11-29 23:11:22] FAIL: 登录

@@ -1,0 +1,75 @@
++ set -euo pipefail
++ export PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++++ dirname scripts/testenv/sitesettings-live-fire.sh
+++ cd scripts/testenv
+++ pwd
++ BASE=/home/runner/work/TaoOps/TaoOps/scripts/testenv
+++ cd /home/runner/work/TaoOps/TaoOps/scripts/testenv/../..
+++ pwd
++ SRC=/home/runner/work/TaoOps/TaoOps
+++ date +%Y%m%d-%H%M%S
++ OUT=/home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-sitesettings-20261201-190501.log
++ DATA_DIR=/root/workspace/.local/testenv/sitesettings
+++ dirname /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-sitesettings-20261201-190501.log
++ mkdir -p /home/runner/work/TaoOps/TaoOps/docs/reviews /root/workspace/.local/testenv/sitesettings
++ rm -rf '/root/workspace/.local/testenv/sitesettings/*'
++ log '== WP13 站点调优实弹验证开始 =='
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-sitesettings-20261201-190501.log
+++ date '+%F %T'
++ echo '[2026-12-01 19:05:01] == WP13 站点调优实弹验证开始 =='
+[2026-12-01 19:05:01] == WP13 站点调优实弹验证开始 ==
++ log '靶场: 真实文件系统 /root/workspace/.local/testenv/sitesettings（conf/ + backups/）'
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-sitesettings-20261201-190501.log
+++ date '+%F %T'
++ echo '[2026-12-01 19:05:01] 靶场: 真实文件系统 /root/workspace/.local/testenv/sitesettings（conf/ + backups/）'
+[2026-12-01 19:05:01] 靶场: 真实文件系统 /root/workspace/.local/testenv/sitesettings（conf/ + backups/）
++ log '[受限] 沙箱无 nginx 二进制，nginx -t 语法校验不可用；渲染逻辑为纯函数，单测覆盖'
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-sitesettings-20261201-190501.log
+++ date '+%F %T'
++ echo '[2026-12-01 19:05:01] [受限] 沙箱无 nginx 二进制，nginx -t 语法校验不可用；渲染逻辑为纯函数，单测覆盖'
+[2026-12-01 19:05:01] [受限] 沙箱无 nginx 二进制，nginx -t 语法校验不可用；渲染逻辑为纯函数，单测覆盖
++ export TAOOPS_SITE_LIVE=1 TAOOPS_SITE_LIVE_DIR=/root/workspace/.local/testenv/sitesettings
++ TAOOPS_SITE_LIVE=1
++ TAOOPS_SITE_LIVE_DIR=/root/workspace/.local/testenv/sitesettings
++ cd /home/runner/work/TaoOps/TaoOps/agent
++ log '执行 TestSiteSettingsLiveFire 全链（建站→settings_set→渲染断言→重应用替换→备份→回读）'
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-sitesettings-20261201-190501.log
+++ date '+%F %T'
++ echo '[2026-12-01 19:05:01] 执行 TestSiteSettingsLiveFire 全链（建站→settings_set→渲染断言→重应用替换→备份→回读）'
+[2026-12-01 19:05:01] 执行 TestSiteSettingsLiveFire 全链（建站→settings_set→渲染断言→重应用替换→备份→回读）
++ go test ./internal/modules/site/ -run TestSiteSettingsLiveFire -v -count=1
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-sitesettings-20261201-190501.log
++ grep -E 'PASS|FAIL|SKIP|ok '
++ sed 's/^/    /'
+    --- PASS: TestSiteSettingsLiveFire (0.00s)
+    PASS
+    ok  	taoops/agent/internal/modules/site	0.003s
++ rm -rf /root/workspace/.local/testenv/sitesettings
++ mkdir -p /root/workspace/.local/testenv/sitesettings
++ go test ./internal/modules/site/ -run TestSiteSettingsLiveFire -count=1
++ log '落盘证据: conf/ 与 backups/ 内容抽样'
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-sitesettings-20261201-190501.log
+++ date '+%F %T'
++ echo '[2026-12-01 19:05:02] 落盘证据: conf/ 与 backups/ 内容抽样'
+[2026-12-01 19:05:02] 落盘证据: conf/ 与 backups/ 内容抽样
++ ls -la /root/workspace/.local/testenv/sitesettings/conf /root/workspace/.local/testenv/sitesettings/backups
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-sitesettings-20261201-190501.log
+/root/workspace/.local/testenv/sitesettings/backups:
+total 16
+drwxr-xr-x 2 runner runner 4096 Dec  1 19:05 .
+drwxr-xr-x 4 runner runner 4096 Dec  1 19:05 ..
+-rw-r--r-- 1 runner runner  599 Dec  1 19:05 liveapp.20261201-190502-2.conf
+-rw-r--r-- 1 runner runner  136 Dec  1 19:05 liveapp.20261201-190502.conf
+
+/root/workspace/.local/testenv/sitesettings/conf:
+total 16
+drwxr-xr-x 2 runner runner 4096 Dec  1 19:05 .
+drwxr-xr-x 4 runner runner 4096 Dec  1 19:05 ..
+-rw-r--r-- 1 runner runner  179 Dec  1 19:05 liveapp.conf
+-rw-r--r-- 1 runner runner  209 Dec  1 19:05 liveapp.settings.json
++ log '== WP13 站点调优实弹验证结束，证据见 /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-sitesettings-20261201-190501.log =='
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-sitesettings-20261201-190501.log
+++ date '+%F %T'
++ echo '[2026-12-01 19:05:02] == WP13 站点调优实弹验证结束，证据见 /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-sitesettings-20261201-190501.log =='
+[2026-12-01 19:05:02] == WP13 站点调优实弹验证结束，证据见 /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-sitesettings-20261201-190501.log ==

@@ -1,0 +1,30 @@
+# LIVE-FIRE openapi 20261129-192311 base=http://127.0.0.1:5299
+== bootstrap & login ==
+PASS bootstrap admin (got 200)
+PASS login (got 200)
+PASS session acquired
+== matrix: no/bad token ==
+PASS no token 401 (got 401)
+PASS bad token 401 (got 401)
+== create rw token via admin session ==
+create resp: {"id":"1e8d97e9b9594085ad5ff42530f68bd3","name":"livefire-rw","scope":"rw","token":"tao_fl2FbTN0uKa1RX4iX7BUygPjYm-2KzbjG5L5RSaqZFs"}
+PASS rw token plaintext returned once
+== rw token calls ==
+PASS rw GET list 200 (got 200)
+ro create via rw token: {"id":"96c6d3f8668a47a498aa0b2fc9f14d29","name":"livefire-ro","scope":"ro","token":"tao_h552lC7FrmsLtrKPjF4cwEK_m7icOrZ0ew8-owPjXSk"}
+PASS rw token can create tokens
+== ro token scope ==
+PASS ro GET 200 (got 200)
+PASS ro POST 403 (got 403)
+== on-disk hash-only check ==
+PASS no plaintext in tokens.json
+PASS sha256 hash present on disk
+== revoke then 401 ==
+PASS revoke 200 (got 200)
+PASS revoked token 401 (got 401)
+PASS re-revoke 404 (got 404)
+== audit trail ==
+{"Seq":10,"Ts":1795951391596,"User":"wp9admin","Role":"Admin","Action":"openapi.token","Target":"1e8d97e9b9594085ad5ff42530f68bd3","Ip":"127.0.0.1","Result":"not_found","PrevHash":"3dd9d5be6969ed5351abbc880c592356b1b33987565f651175de6411e0205842","Hash":"c9fd07f2b4cf48d264c4f35b1142360e082713dd9e14c5ece65a7f8ce8084869"}
+{"Seq":11,"Ts":1795951391596,"User":"wp9admin","Role":"Admin","Action":"DELETE","Target":"/api/openapi/tokens/1e8d97e9b9594085ad5ff42530f68bd3","Ip":"127.0.0.1","Result":"404","PrevHash":"c9fd07f2b4cf48d264c4f35b1142360e082713dd9e14c5ece65a7f8ce8084869","Hash":"ba5994cfe4aef61612c3cd02ac426adfe0fbb52ee4ad1fc7d80bb41c68be5735"}
+PASS audit entries (9) with hash chain
+LIVE-FIRE-OK openapi

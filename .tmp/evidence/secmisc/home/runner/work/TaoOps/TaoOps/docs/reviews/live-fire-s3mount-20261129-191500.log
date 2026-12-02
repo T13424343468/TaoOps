@@ -1,0 +1,4 @@
+LIVE-FIRE config-plane ok: id=1 status=map[bucket:taoops-live-bucket fuse_available:false id:1 mount_point:/mnt/taoops-live mount_point_exists:false name:media rw_probe:restricted tool:goofys]
+LIVE-FIRE restricted guard: s3mount: /dev/fuse not available on this host; mount restricted
+LIVE-FIRE injection guards: injection/traversal refused
+LIVE-FIRE-OK config plane + restricted guard + injection guards all passed (mount live path restricted: no /dev/fuse)

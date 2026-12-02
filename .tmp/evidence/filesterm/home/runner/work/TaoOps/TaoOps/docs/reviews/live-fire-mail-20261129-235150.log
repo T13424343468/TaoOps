@@ -1,0 +1,14 @@
+[2026-11-29 23:51:50] == WP20 自建邮局实弹验证开始 ==
+[2026-11-29 23:51:50] 靶场: 真实 Postfix/Dovecot/OpenDKIM（本机）
+[2026-11-29 23:51:50] ① Postfix/Dovecot/OpenDKIM 二进制在位
+=== RUN   TestMailLiveFire
+    live_test.go:42: setup: mail stack configured for example.test (hostname mail.example.test), validated and applied
+    live_test.go:60: relay_test: delivered: /home/bob/Maildir/new/1795967513.V35I1cc2dbM825556.sandbox-7a8cfab6c0aee464e917049f13d8b6e3-ktjldng464 (from alice@example.test, subject "live-fire-mail")
+    live_test.go:75: dkim dns record: mail._domainkey	IN	TXT	( "v=DKIM1; h=sha256; k=rsa; "
+        	  "p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArQCUubeAahV39qJFHoA7x0RZNhlDG51gmrEuAlv55V2vmaaIv4pOwm+4/XITbZca8yLa5ReYgX+syg5aTSZhm9ChRequtN++bo4a17p80/1ndyyH+loLM8ZTTXoniUOjEgZGiBAAILaSTz7ouUQodhvV03bcuqHSCKjm6rAJJMMnHaZTyWHQkJ/b4li2LPdtZ3TrN3Ua1BwEoj"
+        	  "LB+Rxrddj1XO3kMyiD0DIcWC/kY4Axq8AJACL2n0vs7ndmIppohD4V4zje+mrGsTXZDo0yqAcTlFIGBj92tCfOrFOouyoUdTYJNu/LIN5eGPLF7L4zzGAbdKUcH0mwnGdtOJ0oQQIDAQAB" )  ; ----- DKIM key mail for example.test
+--- PASS: TestMailLiveFire (3.06s)
+PASS
+ok  	taoops/agent/internal/modules/mail	3.066s
+[2026-11-29 23:51:54] == WP20 自建邮局实弹验证结束，全链 PASS，证据见 /root/workspace/projects/2377946-src/docs/reviews/live-fire-mail-20261129-235150.log ==
+[2026-11-29 23:51:54] 受限标注: 外发投递（公网 25 端口出站与真实域名 DNS 生效）需真实服务器+域名，本环境不冒充。

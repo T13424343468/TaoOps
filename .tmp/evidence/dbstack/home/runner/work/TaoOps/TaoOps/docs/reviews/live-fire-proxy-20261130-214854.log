@@ -1,0 +1,5 @@
+[2026-11-30 21:48:54] == WP12 反向代理实弹验证开始 ==
+[2026-11-30 21:48:54] 靶场: 真实文件系统 /root/workspace/.local/testenv/proxy（conf/ + backups/）
+[2026-11-30 21:48:54] [受限] 沙箱无 nginx 二进制，nginx -t 语法校验不可用；走桩校验（括号平衡），渲染逻辑为纯函数，单测覆盖
+[2026-11-30 21:48:54] 执行 TestProxyLiveFire 全链（建站→add→渲染断言→update→备份→回滚→delete）
+scripts/testenv/proxy-live-fire.sh: line 23: go: command not found

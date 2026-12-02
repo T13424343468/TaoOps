@@ -1,0 +1,10 @@
+[2026-11-29 21:40:48] == WP14 进程守护实弹验证开始 ==
+[2026-11-29 21:40:48] 靶场: 真实 /proc + 真实进程拉起 /root/workspace/.local/testenv/runtime
+[2026-11-29 21:40:48] [受限] 沙箱无 systemd，systemd 单元式守护不可用；进程级守护（/proc 探测+受控拉起）如实标注
+[2026-11-29 21:40:48] 执行 TestGuardLiveFire 全链（/proc 自证→受控拉起→kill 崩溃→再拉起新 pid→注入拒绝→状态持久）
+=== RUN   TestGuardLiveFire
+    guard_live_fire_test.go:44: expected self process alive via real /proc: [{ID:g-1795959649241519930 Name:self-probe Alive:false Pids:[] Restarted:true Error:}]
+--- FAIL: TestGuardLiveFire (0.08s)
+FAIL
+FAIL	taoops/agent/internal/modules/runtime	0.077s
+FAIL

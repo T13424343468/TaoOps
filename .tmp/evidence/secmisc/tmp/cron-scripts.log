@@ -1,0 +1,22 @@
++ set -euo pipefail
++ DATA_DIR=/tmp/cron-data
++ mkdir -p /tmp/cron-data
++ export TAOOPS_CRON_SCRIPTS_LIVE=1 TAOOPS_CRON_SCRIPTS_DIR=/tmp/cron-data
++ TAOOPS_CRON_SCRIPTS_LIVE=1
++ TAOOPS_CRON_SCRIPTS_DIR=/tmp/cron-data
++++ dirname scripts/testenv/cron-scripts-live-fire.sh
+++ cd scripts/testenv/../..
+++ pwd
++ MOD_ROOT=/home/runner/work/TaoOps/TaoOps
++ cd /home/runner/work/TaoOps/TaoOps/agent
++ export PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/usr/share/dotnet:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/usr/share/dotnet:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ go test ./internal/modules/cron/ -run TestCronScriptsLiveFire -v
++ grep -E 'PASS|FAIL|ok '
++ sed 's/^/    /'
+    --- PASS: TestCronScriptsLiveFire (0.00s)
+    PASS
+    ok  	taoops/agent/internal/modules/cron	0.003s
++ go test ./internal/modules/cron/ -run TestCronScriptsLiveFire
++ echo '==== cron-scripts live-fire: ALL PASS ===='
+==== cron-scripts live-fire: ALL PASS ====

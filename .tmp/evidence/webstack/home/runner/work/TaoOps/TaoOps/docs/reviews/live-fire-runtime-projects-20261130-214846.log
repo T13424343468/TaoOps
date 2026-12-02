@@ -1,0 +1,18 @@
+[2026-11-30 21:48:46] == WP18 运行时项目实弹验证开始 ==
+[2026-11-30 21:48:46] 靶场: 真实 Node 进程 + 真实端口拨测 + FR-B1-7 守护引擎 /root/workspace/.local/testenv/runtime-projects
+[2026-11-30 21:48:47] 执行 TestProjectsLiveFire 全链（创建→启动→HTTP 200→kill→守护拉起新 pid→自启清单→停止→删除）
+=== RUN   TestProjectsLiveFire
+    projects_live_fire_test.go:79: live: started pid=2634 port=43659 http=200
+    projects_live_fire_test.go:106: live: respawned pid=2644 (old 2634) http=200
+    projects_live_fire_test.go:129: live: stopped, guard rule disabled
+    projects_live_fire_test.go:138: live: deleted; FR-B1-4 live-fire chain complete
+--- PASS: TestProjectsLiveFire (3.24s)
+PASS
+ok  	taoops/agent/internal/modules/runtime	3.245s
+[2026-11-30 21:48:54] 落盘证据: 项目定义与守护规则文件
+total 13
+-rw-r--r-- 1 root root   88 Nov 30 21:48 guard-state.json
+-rw-r--r-- 1 root root  400 Nov 30 21:48 guards.json
+drwxr-xr-x 2 root root 4096 Nov 30 21:48 logs
+-rw------- 1 root root    2 Nov 30 21:48 projects.json
+[2026-11-30 21:48:54] == WP18 运行时项目实弹验证结束，证据见 /root/workspace/projects/2377946-src/docs/reviews/live-fire-runtime-projects-20261130-214846.log ==

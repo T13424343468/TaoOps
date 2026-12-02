@@ -1,0 +1,10 @@
+=== WP23 webserver live-fire 2026-12-01T08:24:16+00:00 ===
+=== RUN   TestLiveFireConfigAndSwitch
+--- PASS: TestLiveFireConfigAndSwitch (0.01s)
+PASS
+ok  	taoops/agent/internal/modules/webserver	0.011s
+PROBE-OK
+webserver.20261201-082422-2.conf
+webserver.20261201-082422.conf
+8.2.14
+LIVE-FIRE-OK

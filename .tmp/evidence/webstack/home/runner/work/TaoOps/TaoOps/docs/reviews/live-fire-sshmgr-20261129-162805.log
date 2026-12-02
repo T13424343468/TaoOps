@@ -1,0 +1,9 @@
+[2026-11-29 16:28:05] == FR-B9-5 SSH 管理面实弹验证开始 ==
+[2026-11-29 16:28:05] 起靶: sshd-testenv.sh start
+sshd test target up: port 19330 (cfg /root/workspace/.local/testenv/sshd/sshd_config, log /root/workspace/.local/testenv/sshd/sshd-test.log)
+[2026-11-29 16:28:06] 执行 sshmgr live-fire 全链（Go test，真实 sshd -t / ssh 回环登录）
+=== RUN   TestSshmgrLiveFire
+--- PASS: TestSshmgrLiveFire (4.74s)
+PASS
+ok  	taoops/agent/internal/modules/sshmgr	4.740s
+[2026-11-29 16:28:12] == FR-B9-5 实弹验证结束，证据见 /root/workspace/projects/2377946-src/docs/reviews/live-fire-sshmgr-20261129-162805.log ==

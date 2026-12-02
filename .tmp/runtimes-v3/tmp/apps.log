@@ -1,0 +1,26 @@
++ set -euo pipefail
++ DATA_DIR=/tmp/apps-data
++ export TAOOPS_APPS_LIVE=1 TAOOPS_APPS_VERSIONS_DIR=/tmp/apps-data/versions
++ TAOOPS_APPS_LIVE=1
++ TAOOPS_APPS_VERSIONS_DIR=/tmp/apps-data/versions
++++ dirname scripts/testenv/apps-live-fire.sh
+++ cd scripts/testenv/../..
+++ pwd
++ MOD_ROOT=/home/runner/work/TaoOps/TaoOps
++ dpkg -s sl
++ apt-get install -y -qq sl
++ dpkg -s sl
++ echo '[PASS] 卸载靶就绪（sl 已装）'
+[PASS] 卸载靶就绪（sl 已装）
++ cd /home/runner/work/TaoOps/TaoOps/agent
++ export PATH=/root/workspace/.local/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin
++ PATH=/root/workspace/.local/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin
++ go test ./internal/modules/apps/ -run TestAppsLiveFire -v
++ grep -E 'PASS|FAIL|SKIP|ok '
++ sed 's/^/    /'
+    --- PASS: TestAppsLiveFire (0.13s)
+    PASS
+    ok  	taoops/agent/internal/modules/apps	0.132s
++ go test ./internal/modules/apps/ -run TestAppsLiveFire
++ echo '==== apps live-fire: ALL PASS ===='
+==== apps live-fire: ALL PASS ====

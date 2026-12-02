@@ -1,0 +1,81 @@
+[2026-11-30 22:04:21] == WP20 自建邮局实弹验证开始 ==
+[2026-11-30 22:04:21] 靶场: 真实 Postfix/Dovecot/OpenDKIM（本机）
+[2026-11-30 22:04:21] ① Postfix/Dovecot/OpenDKIM 二进制在位
+=== RUN   TestMailLiveFire
+panic: test timed out after 10m0s
+	running tests:
+		TestMailLiveFire (10m0s)
+
+goroutine 15 [running]:
+testing.(*M).startAlarm.func1()
+	/root/workspace/.local/go/src/testing/testing.go:2682 +0x359
+created by time.goFunc
+	/root/workspace/.local/go/src/time/sleep.go:215 +0x2d
+
+goroutine 1 [chan receive]:
+testing.(*T).Run(0xc0000a4380, {0x629752?, 0x0?}, 0x638328)
+	/root/workspace/.local/go/src/testing/testing.go:2005 +0x485
+testing.runTests.func1(0xc0000a4380)
+	/root/workspace/.local/go/src/testing/testing.go:2477 +0x3e
+testing.tRunner(0xc0000a4380, 0xc00010fc70)
+	/root/workspace/.local/go/src/testing/testing.go:1934 +0xea
+testing.runTests(0xc0000921e0, {0x7cb400, 0x2c, 0x2c}, {0x7d1440?, 0x4556e83d0ba328dc?, 0x7d00a0?})
+	/root/workspace/.local/go/src/testing/testing.go:2475 +0x4b4
+testing.(*M).Run(0xc000090aa0)
+	/root/workspace/.local/go/src/testing/testing.go:2337 +0x63a
+main.main()
+	_testmain.go:131 +0x9b
+
+goroutine 19 [chan receive]:
+os/exec.(*Cmd).awaitGoroutines(0xc0001a2600, 0x0)
+	/root/workspace/.local/go/src/os/exec/exec.go:973 +0x1fb
+os/exec.(*Cmd).Wait(0xc0001a2600)
+	/root/workspace/.local/go/src/os/exec/exec.go:940 +0x165
+os/exec.(*Cmd).Run(0xc0001a2600)
+	/root/workspace/.local/go/src/os/exec/exec.go:626 +0x2d
+taoops/agent/internal/modules/mail.runExec({0x626920?, 0xd?}, {0x0?, 0x4?, 0x4?}, {0x0, 0x0})
+	/root/workspace/projects/2377946-src/agent/internal/modules/mail/mail.go:37 +0x132
+taoops/agent/internal/modules/mail.(*Manager).runCmd(0xc000138000?, {0x626920, 0x7}, {0x0, 0x0, 0x0})
+	/root/workspace/projects/2377946-src/agent/internal/modules/mail/mail.go:187 +0x63
+taoops/agent/internal/modules/mail.(*Manager).Setup(0xc000116700, {0x0, 0x0}, {0x62824f, 0xc})
+	/root/workspace/projects/2377946-src/agent/internal/modules/mail/mail.go:323 +0x8aa
+taoops/agent/internal/modules/mail.TestMailLiveFire(0xc0000a4540)
+	/root/workspace/projects/2377946-src/agent/internal/modules/mail/live_test.go:38 +0x3ea
+testing.tRunner(0xc0000a4540, 0x638328)
+	/root/workspace/.local/go/src/testing/testing.go:1934 +0xea
+created by testing.(*T).Run in goroutine 1
+	/root/workspace/.local/go/src/testing/testing.go:1997 +0x465
+
+goroutine 14 [IO wait]:
+internal/poll.runtime_pollWait(0x7fa5c4286800, 0x72)
+	/root/workspace/.local/go/src/runtime/netpoll.go:351 +0x85
+internal/poll.(*pollDesc).wait(0xc0000149c0?, 0xc000244000?, 0x1)
+	/root/workspace/.local/go/src/internal/poll/fd_poll_runtime.go:84 +0x27
+internal/poll.(*pollDesc).waitRead(...)
+	/root/workspace/.local/go/src/internal/poll/fd_poll_runtime.go:89
+internal/poll.(*FD).Read(0xc0000149c0, {0xc000244000, 0x8000, 0x8000})
+	/root/workspace/.local/go/src/internal/poll/fd_unix.go:165 +0x279
+os.(*File).read(...)
+	/root/workspace/.local/go/src/os/file_posix.go:30
+os.(*File).Read(0xc000044178, {0xc000244000?, 0x478aff?, 0x8?})
+	/root/workspace/.local/go/src/os/file.go:144 +0x4f
+io.copyBuffer({0x675a00, 0xc000064500}, {0x675900, 0xc000086218}, {0x0, 0x0, 0x0})
+	/root/workspace/.local/go/src/io/io.go:429 +0x190
+io.Copy(...)
+	/root/workspace/.local/go/src/io/io.go:388
+os.genericWriteTo(0xc000044178?, {0x675a00, 0xc000064500})
+	/root/workspace/.local/go/src/os/file.go:295 +0x4f
+os.(*File).WriteTo(0xc000044178, {0x675a00, 0xc000064500})
+	/root/workspace/.local/go/src/os/file.go:273 +0x9c
+io.copyBuffer({0x675a00, 0xc000064500}, {0x675980, 0xc000044178}, {0x0, 0x0, 0x0})
+	/root/workspace/.local/go/src/io/io.go:411 +0x9d
+io.Copy(...)
+	/root/workspace/.local/go/src/io/io.go:388
+os/exec.(*Cmd).writerDescriptor.func1()
+	/root/workspace/.local/go/src/os/exec/exec.go:596 +0x34
+os/exec.(*Cmd).Start.func2(0x0?)
+	/root/workspace/.local/go/src/os/exec/exec.go:749 +0x2c
+created by os/exec.(*Cmd).Start in goroutine 19
+	/root/workspace/.local/go/src/os/exec/exec.go:748 +0x935
+FAIL	taoops/agent/internal/modules/mail	600.086s
+FAIL

@@ -1,0 +1,22 @@
+[2026-11-29 21:48:54] == WP14 进程守护实弹验证开始 ==
+[2026-11-29 21:48:54] 靶场: 真实 /proc + 真实进程拉起 /root/workspace/.local/testenv/runtime
+[2026-11-29 21:48:54] [受限] 沙箱无 systemd，systemd 单元式守护不可用；进程级守护（/proc 探测+受控拉起）如实标注
+[2026-11-29 21:48:54] 执行 TestGuardLiveFire 全链（/proc 自证→受控拉起→kill 崩溃→再拉起新 pid→注入拒绝→状态持久）
+=== RUN   TestGuardLiveFire
+--- PASS: TestGuardLiveFire (1.30s)
+PASS
+ok  	taoops/agent/internal/modules/runtime	1.299s
+[2026-11-29 21:48:57] 落盘证据: 守护规则与状态文件
+/root/workspace/.local/testenv/runtime/backups/runtime:
+total 16
+-rw-r--r-- 1 root root 203 Nov 29 21:48 guards.20261129-214856.json
+-rw-r--r-- 1 root root 462 Nov 29 21:48 guards.20261129-214857-2.json
+-rw-r--r-- 1 root root 462 Nov 29 21:48 guards.20261129-214857-3.json
+-rw-r--r-- 1 root root 462 Nov 29 21:48 guards.20261129-214857.json
+
+/root/workspace/.local/testenv/runtime/data/runtime:
+total 9
+-rw-r--r-- 1 root root   93 Nov 29 21:48 guard-state.json
+-rw-r--r-- 1 root root  203 Nov 29 21:48 guards.json
+drwxr-xr-x 2 root root 4096 Nov 29 21:48 logs
+[2026-11-29 21:48:57] == WP14 进程守护实弹验证结束，证据见 /root/workspace/projects/2377946-src/docs/reviews/live-fire-runtime-20261129-214854.log ==

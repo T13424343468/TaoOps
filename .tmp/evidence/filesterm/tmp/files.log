@@ -1,0 +1,29 @@
++ set -euo pipefail
++ DATA_DIR=/tmp/f
++ mkdir -p /tmp/f
++ export TAOOPS_FILES_LIVE=1 TAOOPS_FILES_DIR=/tmp/f
++ TAOOPS_FILES_LIVE=1
++ TAOOPS_FILES_DIR=/tmp/f
++ export PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++++ dirname scripts/testenv/files-live-fire.sh
+++ cd scripts/testenv/../..
+++ pwd
++ MOD_ROOT=/home/runner/work/TaoOps/TaoOps
++ cd /home/runner/work/TaoOps/TaoOps/agent
+++ date '+%F %T'
++ echo '[2026-12-01 17:53:36] == WP24 files live-fire 开始 =='
+[2026-12-01 17:53:36] == WP24 files live-fire 开始 ==
++ go test ./internal/modules/files/ -run TestFilesLiveFire -v
++ tee /tmp/files-live-fire.log
++ grep -E 'PASS|FAIL|ok '
++ sed 's/^/    /'
+    --- PASS: TestFilesLiveFire (0.04s)
+    PASS
+    ok  	taoops/agent/internal/modules/files	0.039s
++ go test ./internal/modules/files/ -run TestFilesLiveFire
+++ date '+%F %T'
++ echo '[2026-12-01 17:53:42] == files live-fire: ALL PASS ==='
+[2026-12-01 17:53:42] == files live-fire: ALL PASS ===
++ echo LIVE-FIRE-OK
+LIVE-FIRE-OK

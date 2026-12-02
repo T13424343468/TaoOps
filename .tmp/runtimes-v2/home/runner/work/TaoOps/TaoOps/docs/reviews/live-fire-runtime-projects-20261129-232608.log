@@ -1,0 +1,9 @@
+[2026-11-29 23:26:08] == WP18 运行时项目实弹验证开始 ==
+[2026-11-29 23:26:08] 靶场: 真实 Node 进程 + 真实端口拨测 + FR-B1-7 守护引擎 /root/workspace/.local/testenv/runtime-projects
+[2026-11-29 23:26:08] 执行 TestProjectsLiveFire 全链（创建→启动→HTTP 200→kill→守护拉起新 pid→自启清单→停止→删除）
+=== RUN   TestProjectsLiveFire
+    projects_live_fire_test.go:69: HTTP 200 not observed on port 46725 within 15s
+--- FAIL: TestProjectsLiveFire (15.09s)
+FAIL
+FAIL	taoops/agent/internal/modules/runtime	15.092s
+FAIL

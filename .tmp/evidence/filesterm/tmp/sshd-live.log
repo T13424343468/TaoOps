@@ -1,0 +1,17 @@
+[2026-12-01 17:53:52] == FR-B9-5 SSH 管理面实弹验证开始 ==
+[2026-12-01 17:53:52] 起靶: sshd-testenv.sh start
+sshd test target up: port 19330 (cfg /root/workspace/.local/testenv/sshd/sshd_config, log /root/workspace/.local/testenv/sshd/sshd-test.log)
+[2026-12-01 17:53:53] 执行 sshmgr live-fire 全链（Go test，真实 sshd -t / ssh 回环登录）
++ cd /home/runner/work/TaoOps/TaoOps/agent
++ export PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin GOPROXY=https://goproxy.cn,direct
++ PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ GOPROXY=https://goproxy.cn,direct
++ export TAOOPS_SSH_LIVE=1 SSHD_TESTENV_SCRIPT=/home/runner/work/TaoOps/TaoOps/scripts/testenv/sshd-testenv.sh
++ TAOOPS_SSH_LIVE=1
++ SSHD_TESTENV_SCRIPT=/home/runner/work/TaoOps/TaoOps/scripts/testenv/sshd-testenv.sh
++ /root/workspace/.local/go/bin/go test -v -run TestSshmgrLiveFire ./internal/modules/sshmgr/
+=== RUN   TestSshmgrLiveFire
+--- PASS: TestSshmgrLiveFire (4.46s)
+PASS
+ok  	taoops/agent/internal/modules/sshmgr	4.463s
+[2026-12-01 17:53:57] == FR-B9-5 实弹验证结束，证据见 /tmp/sshd-live.log ==

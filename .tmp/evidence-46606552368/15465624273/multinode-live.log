@@ -1,0 +1,248 @@
++ set -euo pipefail
++ export PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/usr/share/dotnet:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/usr/share/dotnet:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++++ dirname scripts/testenv/multinode-live-fire.sh
+++ cd scripts/testenv/../..
+++ pwd
++ MOD_ROOT=/home/runner/work/TaoOps/TaoOps
++ N=5
++ PORT=5245
+++ mktemp -d
++ LIVE=/tmp/tmp.8Y2TJQR7lC
++ trap cleanup EXIT
+++ date '+%F %T'
++ echo '[2026-12-01 08:24:54] == 多节点实弹开始：1 中控 + 5 被控端，端口 5245 =='
+[2026-12-01 08:24:54] == 多节点实弹开始：1 中控 + 5 被控端，端口 5245 ==
++ DOTNET=dotnet
++ command -v dotnet
++ cd /home/runner/work/TaoOps/TaoOps/agent
++ go build -o /tmp/tmp.8Y2TJQR7lC/agent ./cmd/agent
++ go build -o /tmp/tmp.8Y2TJQR7lC/dispatch ./cmd/dispatch
++ dotnet_build=/home/runner/work/TaoOps/TaoOps/server/bin/Release/net10.0/TaoOps.Server.dll
++ '[' -f /home/runner/work/TaoOps/TaoOps/server/bin/Release/net10.0/TaoOps.Server.dll ']'
++ mkdir -p /tmp/tmp.8Y2TJQR7lC/srvdata
++ SRV_PID=5045
++ env -u ASPNETCORE_URLS TAOOPS_DATA_DIR=/tmp/tmp.8Y2TJQR7lC/srvdata TAOOPS_PORT=5245 dotnet /home/runner/work/TaoOps/TaoOps/server/bin/Release/net10.0/TaoOps.Server.dll
+++ seq 1 30
++ for i in $(seq 1 30)
++ curl -sk https://127.0.0.1:5245/ -o /dev/null
++ sleep 1
++ for i in $(seq 1 30)
++ curl -sk https://127.0.0.1:5245/ -o /dev/null
++ sleep 1
++ for i in $(seq 1 30)
++ curl -sk https://127.0.0.1:5245/ -o /dev/null
++ sleep 1
++ for i in $(seq 1 30)
++ curl -sk https://127.0.0.1:5245/ -o /dev/null
++ sleep 1
++ for i in $(seq 1 30)
++ curl -sk https://127.0.0.1:5245/ -o /dev/null
++ break
++ curl -sk https://127.0.0.1:5245/ -o /dev/null
++ PW=MultiNode1338227836
++ curl -sk -X POST https://127.0.0.1:5245/api/auth/bootstrap -H 'Content-Type: application/json' -d '{"username":"multi","password":"MultiNode1338227836"}'
+++ curl -sk -X POST https://127.0.0.1:5245/api/auth/login -H 'Content-Type: application/json' -d '{"username":"multi","password":"MultiNode1338227836"}'
+++ sed 's/.*"token":"\([^"]*\)".*/\1/'
++ TOKEN=jTd1Vl-0E_c-V5Qc-SXS7HSt3hkgQFvtCpXjdhcDH2Q
++ '[' -n jTd1Vl-0E_c-V5Qc-SXS7HSt3hkgQFvtCpXjdhcDH2Q ']'
++ '[' jTd1Vl-0E_c-V5Qc-SXS7HSt3hkgQFvtCpXjdhcDH2Q '!=' MultiNode1338227836 ']'
++ AGENT_PIDS=()
+++ seq 1 5
++ for i in $(seq 1 "$N")
++ D=/tmp/tmp.8Y2TJQR7lC/node1
++ mkdir -p /tmp/tmp.8Y2TJQR7lC/node1/conf /tmp/tmp.8Y2TJQR7lC/node1/backup /tmp/tmp.8Y2TJQR7lC/node1/sessions /tmp/tmp.8Y2TJQR7lC/node1/logs /tmp/tmp.8Y2TJQR7lC/node1/pkg /tmp/tmp.8Y2TJQR7lC/node1/opt
++ AGENT_PIDS+=($!)
++ for i in $(seq 1 "$N")
++ D=/tmp/tmp.8Y2TJQR7lC/node2
++ TAOOPS_SERVER=127.0.0.1:5245
++ mkdir -p /tmp/tmp.8Y2TJQR7lC/node2/conf /tmp/tmp.8Y2TJQR7lC/node2/backup /tmp/tmp.8Y2TJQR7lC/node2/sessions /tmp/tmp.8Y2TJQR7lC/node2/logs /tmp/tmp.8Y2TJQR7lC/node2/pkg /tmp/tmp.8Y2TJQR7lC/node2/opt
++ TAOOPS_AGENT_ID=multi-node-1
++ TAOOPS_DATA_DIR=/tmp/tmp.8Y2TJQR7lC/node1
++ TAOOPS_KNOWN_HOSTS=/tmp/tmp.8Y2TJQR7lC/node1/known_hosts
++ TAOOPS_CONF_DIR=/tmp/tmp.8Y2TJQR7lC/node1/conf
++ TAOOPS_BACKUP_DIR=/tmp/tmp.8Y2TJQR7lC/node1/backup
++ TAOOPS_SESSION_DIR=/tmp/tmp.8Y2TJQR7lC/node1/sessions
++ TAOOPS_LOG_DIR=/tmp/tmp.8Y2TJQR7lC/node1/logs
++ TAOOPS_PACKAGE_DIR=/tmp/tmp.8Y2TJQR7lC/node1/pkg
++ TAOOPS_INSTALL_DIR=/tmp/tmp.8Y2TJQR7lC/node1/opt
++ TAOOPS_AUDIT_PATH=/tmp/tmp.8Y2TJQR7lC/node1/audit.json
++ /tmp/tmp.8Y2TJQR7lC/agent
++ AGENT_PIDS+=($!)
++ for i in $(seq 1 "$N")
++ D=/tmp/tmp.8Y2TJQR7lC/node3
++ TAOOPS_SERVER=127.0.0.1:5245
++ TAOOPS_AGENT_ID=multi-node-2
++ TAOOPS_DATA_DIR=/tmp/tmp.8Y2TJQR7lC/node2
++ TAOOPS_KNOWN_HOSTS=/tmp/tmp.8Y2TJQR7lC/node2/known_hosts
++ mkdir -p /tmp/tmp.8Y2TJQR7lC/node3/conf /tmp/tmp.8Y2TJQR7lC/node3/backup /tmp/tmp.8Y2TJQR7lC/node3/sessions /tmp/tmp.8Y2TJQR7lC/node3/logs /tmp/tmp.8Y2TJQR7lC/node3/pkg /tmp/tmp.8Y2TJQR7lC/node3/opt
++ TAOOPS_CONF_DIR=/tmp/tmp.8Y2TJQR7lC/node2/conf
++ TAOOPS_BACKUP_DIR=/tmp/tmp.8Y2TJQR7lC/node2/backup
++ TAOOPS_SESSION_DIR=/tmp/tmp.8Y2TJQR7lC/node2/sessions
++ TAOOPS_LOG_DIR=/tmp/tmp.8Y2TJQR7lC/node2/logs
++ TAOOPS_PACKAGE_DIR=/tmp/tmp.8Y2TJQR7lC/node2/pkg
++ TAOOPS_INSTALL_DIR=/tmp/tmp.8Y2TJQR7lC/node2/opt
++ TAOOPS_AUDIT_PATH=/tmp/tmp.8Y2TJQR7lC/node2/audit.json
++ /tmp/tmp.8Y2TJQR7lC/agent
++ AGENT_PIDS+=($!)
++ TAOOPS_SERVER=127.0.0.1:5245
++ TAOOPS_AGENT_ID=multi-node-3
++ TAOOPS_DATA_DIR=/tmp/tmp.8Y2TJQR7lC/node3
++ TAOOPS_KNOWN_HOSTS=/tmp/tmp.8Y2TJQR7lC/node3/known_hosts
++ TAOOPS_CONF_DIR=/tmp/tmp.8Y2TJQR7lC/node3/conf
++ TAOOPS_BACKUP_DIR=/tmp/tmp.8Y2TJQR7lC/node3/backup
++ TAOOPS_SESSION_DIR=/tmp/tmp.8Y2TJQR7lC/node3/sessions
++ TAOOPS_LOG_DIR=/tmp/tmp.8Y2TJQR7lC/node3/logs
++ TAOOPS_PACKAGE_DIR=/tmp/tmp.8Y2TJQR7lC/node3/pkg
++ TAOOPS_INSTALL_DIR=/tmp/tmp.8Y2TJQR7lC/node3/opt
++ TAOOPS_AUDIT_PATH=/tmp/tmp.8Y2TJQR7lC/node3/audit.json
++ /tmp/tmp.8Y2TJQR7lC/agent
++ for i in $(seq 1 "$N")
++ D=/tmp/tmp.8Y2TJQR7lC/node4
++ mkdir -p /tmp/tmp.8Y2TJQR7lC/node4/conf /tmp/tmp.8Y2TJQR7lC/node4/backup /tmp/tmp.8Y2TJQR7lC/node4/sessions /tmp/tmp.8Y2TJQR7lC/node4/logs /tmp/tmp.8Y2TJQR7lC/node4/pkg /tmp/tmp.8Y2TJQR7lC/node4/opt
++ AGENT_PIDS+=($!)
++ TAOOPS_SERVER=127.0.0.1:5245
++ TAOOPS_AGENT_ID=multi-node-4
++ TAOOPS_DATA_DIR=/tmp/tmp.8Y2TJQR7lC/node4
++ TAOOPS_KNOWN_HOSTS=/tmp/tmp.8Y2TJQR7lC/node4/known_hosts
++ TAOOPS_CONF_DIR=/tmp/tmp.8Y2TJQR7lC/node4/conf
++ TAOOPS_BACKUP_DIR=/tmp/tmp.8Y2TJQR7lC/node4/backup
++ TAOOPS_SESSION_DIR=/tmp/tmp.8Y2TJQR7lC/node4/sessions
++ TAOOPS_LOG_DIR=/tmp/tmp.8Y2TJQR7lC/node4/logs
++ TAOOPS_PACKAGE_DIR=/tmp/tmp.8Y2TJQR7lC/node4/pkg
++ TAOOPS_INSTALL_DIR=/tmp/tmp.8Y2TJQR7lC/node4/opt
++ for i in $(seq 1 "$N")
++ TAOOPS_AUDIT_PATH=/tmp/tmp.8Y2TJQR7lC/node4/audit.json
++ D=/tmp/tmp.8Y2TJQR7lC/node5
++ /tmp/tmp.8Y2TJQR7lC/agent
++ mkdir -p /tmp/tmp.8Y2TJQR7lC/node5/conf /tmp/tmp.8Y2TJQR7lC/node5/backup /tmp/tmp.8Y2TJQR7lC/node5/sessions /tmp/tmp.8Y2TJQR7lC/node5/logs /tmp/tmp.8Y2TJQR7lC/node5/pkg /tmp/tmp.8Y2TJQR7lC/node5/opt
++ AGENT_PIDS+=($!)
++ TAOOPS_SERVER=127.0.0.1:5245
++ TAOOPS_AGENT_ID=multi-node-5
++ TAOOPS_DATA_DIR=/tmp/tmp.8Y2TJQR7lC/node5
++ TAOOPS_KNOWN_HOSTS=/tmp/tmp.8Y2TJQR7lC/node5/known_hosts
++ TAOOPS_CONF_DIR=/tmp/tmp.8Y2TJQR7lC/node5/conf
++ TAOOPS_BACKUP_DIR=/tmp/tmp.8Y2TJQR7lC/node5/backup
++ TAOOPS_SESSION_DIR=/tmp/tmp.8Y2TJQR7lC/node5/sessions
++ TAOOPS_LOG_DIR=/tmp/tmp.8Y2TJQR7lC/node5/logs
++ TAOOPS_PACKAGE_DIR=/tmp/tmp.8Y2TJQR7lC/node5/pkg
++ TAOOPS_INSTALL_DIR=/tmp/tmp.8Y2TJQR7lC/node5/opt
++ TAOOPS_AUDIT_PATH=/tmp/tmp.8Y2TJQR7lC/node5/audit.json
++ /tmp/tmp.8Y2TJQR7lC/agent
+++ seq 1 60
++ for i in $(seq 1 60)
+++ grep -o '"commandConnected":true'
+++ wc -l
+++ curl -sk https://127.0.0.1:5245/api/nodes -H 'Authorization: Bearer jTd1Vl-0E_c-V5Qc-SXS7HSt3hkgQFvtCpXjdhcDH2Q'
+++ true
++ COUNT=0
++ '[' 0 -ge 5 ']'
++ sleep 2
++ for i in $(seq 1 60)
+++ curl -sk https://127.0.0.1:5245/api/nodes -H 'Authorization: Bearer jTd1Vl-0E_c-V5Qc-SXS7HSt3hkgQFvtCpXjdhcDH2Q'
+++ grep -o '"commandConnected":true'
+++ wc -l
++ COUNT=5
++ '[' 5 -ge 5 ']'
++ break
+++ curl -sk https://127.0.0.1:5245/api/nodes -H 'Authorization: Bearer jTd1Vl-0E_c-V5Qc-SXS7HSt3hkgQFvtCpXjdhcDH2Q'
+++ grep -o '"commandConnected":true'
+++ wc -l
++ COUNT=5
+++ date '+%F %T'
++ echo '[2026-12-01 08:25:02] 在线节点：5/5'
+[2026-12-01 08:25:02] 在线节点：5/5
++ '[' 5 -ge 5 ']'
+++ curl -sk https://127.0.0.1:5245/api/nodes -H 'Authorization: Bearer jTd1Vl-0E_c-V5Qc-SXS7HSt3hkgQFvtCpXjdhcDH2Q'
+++ grep -o '"nodeId":"[0-9a-f]*"'
+++ cut '-d"' -f4
++ NODES=$'daf49c79d6be4d1f93e0c2a3e1a07795\n475abbdc9c034139ba3b7a482643acc5\ne15571ae234b4f659b8fd832ac7d783a\n4ca9f6a0424e4194a9962c52f5daf605\n183b010761b8478caeb507ab0e83ff27'
++ IDX=0
++ for NODE_ID in $NODES
++ IDX=1
+++ TAOOPS_KNOWN_HOSTS=/tmp/tmp.8Y2TJQR7lC/dispatch_pins
+++ /tmp/tmp.8Y2TJQR7lC/dispatch 127.0.0.1:5245 daf49c79d6be4d1f93e0c2a3e1a07795 echo multi-node-1-ok
++ OUT='RESULT exit=0 output="multi-node-1-ok\n"'
++ echo 'RESULT exit=0 output="multi-node-1-ok\n"'
++ grep -q multi-node-1-ok
++ echo '  节点1 (daf49c79d6be4d1f93e0c2a3e1a07795) 命令回传 OK'
+  节点1 (daf49c79d6be4d1f93e0c2a3e1a07795) 命令回传 OK
++ for NODE_ID in $NODES
++ IDX=2
+++ TAOOPS_KNOWN_HOSTS=/tmp/tmp.8Y2TJQR7lC/dispatch_pins
+++ /tmp/tmp.8Y2TJQR7lC/dispatch 127.0.0.1:5245 475abbdc9c034139ba3b7a482643acc5 echo multi-node-2-ok
++ OUT='RESULT exit=0 output="multi-node-2-ok\n"'
++ echo 'RESULT exit=0 output="multi-node-2-ok\n"'
++ grep -q multi-node-2-ok
++ echo '  节点2 (475abbdc9c034139ba3b7a482643acc5) 命令回传 OK'
+  节点2 (475abbdc9c034139ba3b7a482643acc5) 命令回传 OK
++ for NODE_ID in $NODES
++ IDX=3
+++ TAOOPS_KNOWN_HOSTS=/tmp/tmp.8Y2TJQR7lC/dispatch_pins
+++ /tmp/tmp.8Y2TJQR7lC/dispatch 127.0.0.1:5245 e15571ae234b4f659b8fd832ac7d783a echo multi-node-3-ok
++ OUT='RESULT exit=0 output="multi-node-3-ok\n"'
++ echo 'RESULT exit=0 output="multi-node-3-ok\n"'
++ grep -q multi-node-3-ok
++ echo '  节点3 (e15571ae234b4f659b8fd832ac7d783a) 命令回传 OK'
+  节点3 (e15571ae234b4f659b8fd832ac7d783a) 命令回传 OK
++ for NODE_ID in $NODES
++ IDX=4
+++ TAOOPS_KNOWN_HOSTS=/tmp/tmp.8Y2TJQR7lC/dispatch_pins
+++ /tmp/tmp.8Y2TJQR7lC/dispatch 127.0.0.1:5245 4ca9f6a0424e4194a9962c52f5daf605 echo multi-node-4-ok
++ OUT='RESULT exit=0 output="multi-node-4-ok\n"'
++ echo 'RESULT exit=0 output="multi-node-4-ok\n"'
++ grep -q multi-node-4-ok
++ echo '  节点4 (4ca9f6a0424e4194a9962c52f5daf605) 命令回传 OK'
+  节点4 (4ca9f6a0424e4194a9962c52f5daf605) 命令回传 OK
++ for NODE_ID in $NODES
++ IDX=5
+++ TAOOPS_KNOWN_HOSTS=/tmp/tmp.8Y2TJQR7lC/dispatch_pins
+++ /tmp/tmp.8Y2TJQR7lC/dispatch 127.0.0.1:5245 183b010761b8478caeb507ab0e83ff27 echo multi-node-5-ok
++ OUT='RESULT exit=0 output="multi-node-5-ok\n"'
++ echo 'RESULT exit=0 output="multi-node-5-ok\n"'
++ grep -q multi-node-5-ok
++ echo '  节点5 (183b010761b8478caeb507ab0e83ff27) 命令回传 OK'
+  节点5 (183b010761b8478caeb507ab0e83ff27) 命令回传 OK
++ sleep 70
++ METRICS_OK=0
++ for NODE_ID in $NODES
+++ curl -sk 'https://127.0.0.1:5245/api/nodes/daf49c79d6be4d1f93e0c2a3e1a07795/metrics?hours=24' -H 'Authorization: Bearer jTd1Vl-0E_c-V5Qc-SXS7HSt3hkgQFvtCpXjdhcDH2Q'
++ M='[{"ts":1796113558370,"cpuUsedPct":0,"memTotalKB":16366632,"memUsedKB":1714064,"diskReadBps":0,"diskWriteBps":0,"netRxTotal":384449828,"netTxTotal":2778584,"diskUsedKB":63472881664,"diskTotalKB":154993672192}]'
++ echo '[{"ts":1796113558370,"cpuUsedPct":0,"memTotalKB":16366632,"memUsedKB":1714064,"diskReadBps":0,"diskWriteBps":0,"netRxTotal":384449828,"netTxTotal":2778584,"diskUsedKB":63472881664,"diskTotalKB":154993672192}]'
++ grep -qE '"cpuUsedPct"|"cpu_used_pct"'
++ METRICS_OK=1
++ for NODE_ID in $NODES
+++ curl -sk 'https://127.0.0.1:5245/api/nodes/475abbdc9c034139ba3b7a482643acc5/metrics?hours=24' -H 'Authorization: Bearer jTd1Vl-0E_c-V5Qc-SXS7HSt3hkgQFvtCpXjdhcDH2Q'
++ M='[{"ts":1796113558378,"cpuUsedPct":0,"memTotalKB":16366632,"memUsedKB":1713604,"diskReadBps":0,"diskWriteBps":0,"netRxTotal":384449946,"netTxTotal":2778584,"diskUsedKB":63472902144,"diskTotalKB":154993672192}]'
++ echo '[{"ts":1796113558378,"cpuUsedPct":0,"memTotalKB":16366632,"memUsedKB":1713604,"diskReadBps":0,"diskWriteBps":0,"netRxTotal":384449946,"netTxTotal":2778584,"diskUsedKB":63472902144,"diskTotalKB":154993672192}]'
++ grep -qE '"cpuUsedPct"|"cpu_used_pct"'
++ METRICS_OK=2
++ for NODE_ID in $NODES
+++ curl -sk 'https://127.0.0.1:5245/api/nodes/e15571ae234b4f659b8fd832ac7d783a/metrics?hours=24' -H 'Authorization: Bearer jTd1Vl-0E_c-V5Qc-SXS7HSt3hkgQFvtCpXjdhcDH2Q'
++ M='[{"ts":1796113558380,"cpuUsedPct":0,"memTotalKB":16366632,"memUsedKB":1713812,"diskReadBps":0,"diskWriteBps":0,"netRxTotal":384449946,"netTxTotal":2778584,"diskUsedKB":63472902144,"diskTotalKB":154993672192}]'
++ echo '[{"ts":1796113558380,"cpuUsedPct":0,"memTotalKB":16366632,"memUsedKB":1713812,"diskReadBps":0,"diskWriteBps":0,"netRxTotal":384449946,"netTxTotal":2778584,"diskUsedKB":63472902144,"diskTotalKB":154993672192}]'
++ grep -qE '"cpuUsedPct"|"cpu_used_pct"'
++ METRICS_OK=3
++ for NODE_ID in $NODES
+++ curl -sk 'https://127.0.0.1:5245/api/nodes/4ca9f6a0424e4194a9962c52f5daf605/metrics?hours=24' -H 'Authorization: Bearer jTd1Vl-0E_c-V5Qc-SXS7HSt3hkgQFvtCpXjdhcDH2Q'
++ M='[{"ts":1796113558382,"cpuUsedPct":0,"memTotalKB":16366632,"memUsedKB":1713908,"diskReadBps":0,"diskWriteBps":0,"netRxTotal":384449946,"netTxTotal":2778584,"diskUsedKB":63472902144,"diskTotalKB":154993672192}]'
++ echo '[{"ts":1796113558382,"cpuUsedPct":0,"memTotalKB":16366632,"memUsedKB":1713908,"diskReadBps":0,"diskWriteBps":0,"netRxTotal":384449946,"netTxTotal":2778584,"diskUsedKB":63472902144,"diskTotalKB":154993672192}]'
++ grep -qE '"cpuUsedPct"|"cpu_used_pct"'
++ METRICS_OK=4
++ for NODE_ID in $NODES
+++ curl -sk 'https://127.0.0.1:5245/api/nodes/183b010761b8478caeb507ab0e83ff27/metrics?hours=24' -H 'Authorization: Bearer jTd1Vl-0E_c-V5Qc-SXS7HSt3hkgQFvtCpXjdhcDH2Q'
++ M='[{"ts":1796113558384,"cpuUsedPct":0,"memTotalKB":16366632,"memUsedKB":1714008,"diskReadBps":0,"diskWriteBps":0,"netRxTotal":384449946,"netTxTotal":2778584,"diskUsedKB":63472902144,"diskTotalKB":154993672192}]'
++ echo '[{"ts":1796113558384,"cpuUsedPct":0,"memTotalKB":16366632,"memUsedKB":1714008,"diskReadBps":0,"diskWriteBps":0,"netRxTotal":384449946,"netTxTotal":2778584,"diskUsedKB":63472902144,"diskTotalKB":154993672192}]'
++ grep -qE '"cpuUsedPct"|"cpu_used_pct"'
++ METRICS_OK=5
+++ date '+%F %T'
++ echo '[2026-12-01 08:26:12] 监控采样覆盖：5/5 节点'
+[2026-12-01 08:26:12] 监控采样覆盖：5/5 节点
++ '[' 5 -ge 5 ']'
+++ date '+%F %T'
++ echo '[2026-12-01 08:26:12] == 多节点实弹：5 节点注册/命令/监控全链 PASS ==='
+[2026-12-01 08:26:12] == 多节点实弹：5 节点注册/命令/监控全链 PASS ===
++ echo LIVE-FIRE-OK
+LIVE-FIRE-OK
++ cleanup
++ kill 5091 5098 5106 5116 5124 5045

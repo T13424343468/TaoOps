@@ -1,0 +1,10 @@
+[2026-11-29 23:05:17] == FR-B7-2 SFTP 实弹验证开始 ==
+[2026-11-29 23:05:18] 起靶: sshd-testenv.sh start
+sshd test target up: port 19330 (cfg /root/workspace/.local/testenv/sshd/sshd_config, log /root/workspace/.local/testenv/sshd/sshd-test.log)
+[2026-11-29 23:05:19] 执行 sftp live-fire 全链（真实 sftp 二进制对真实 sshd）
+=== RUN   TestSftpLiveFire
+    sftp_live_fire_test.go:46: TestConn: sftp: connection test failed: Warning: Permanently added '[127.0.0.1]:19330' (ED25519) to the list of known hosts.
+--- FAIL: TestSftpLiveFire (0.15s)
+FAIL
+FAIL	taoops/agent/internal/modules/sftp	0.156s
+FAIL

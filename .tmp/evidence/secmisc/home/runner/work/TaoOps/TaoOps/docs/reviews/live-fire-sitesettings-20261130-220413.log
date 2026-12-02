@@ -1,0 +1,19 @@
+[2026-11-30 22:04:13] == WP13 站点调优实弹验证开始 ==
+[2026-11-30 22:04:13] 靶场: 真实文件系统 /root/workspace/.local/testenv/sitesettings（conf/ + backups/）
+[2026-11-30 22:04:13] [受限] 沙箱无 nginx 二进制，nginx -t 语法校验不可用；渲染逻辑为纯函数，单测覆盖
+[2026-11-30 22:04:13] 执行 TestSiteSettingsLiveFire 全链（建站→settings_set→渲染断言→重应用替换→备份→回读）
+=== RUN   TestSiteSettingsLiveFire
+--- PASS: TestSiteSettingsLiveFire (0.11s)
+PASS
+ok  	taoops/agent/internal/modules/site	0.111s
+[2026-11-30 22:04:14] 落盘证据: conf/ 与 backups/ 内容抽样
+/root/workspace/.local/testenv/sitesettings/backups:
+total 8
+-rw-r--r-- 1 root root 599 Nov 30 22:04 liveapp.20261130-220414-2.conf
+-rw-r--r-- 1 root root 136 Nov 30 22:04 liveapp.20261130-220414.conf
+
+/root/workspace/.local/testenv/sitesettings/conf:
+total 8
+-rw-r--r-- 1 root root 179 Nov 30 22:04 liveapp.conf
+-rw-r--r-- 1 root root 209 Nov 30 22:04 liveapp.settings.json
+[2026-11-30 22:04:14] == WP13 站点调优实弹验证结束，证据见 /root/workspace/projects/2377946-src/docs/reviews/live-fire-sitesettings-20261130-220413.log ==

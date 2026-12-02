@@ -1,0 +1,124 @@
+[2026-11-29 21:41:07] == WP14 进程守护实弹验证开始 ==
+[2026-11-29 21:41:07] 靶场: 真实 /proc + 真实进程拉起 /root/workspace/.local/testenv/runtime
+[2026-11-29 21:41:07] [受限] 沙箱无 systemd，systemd 单元式守护不可用；进程级守护（/proc 探测+受控拉起）如实标注
+[2026-11-29 21:41:07] 执行 TestGuardLiveFire 全链（/proc 自证→受控拉起→kill 崩溃→再拉起新 pid→注入拒绝→状态持久）
+=== RUN   TestGuardLiveFire
+panic: test timed out after 2m0s
+	running tests:
+		TestGuardLiveFire (2m0s)
+
+goroutine 23 [running]:
+testing.(*M).startAlarm.func1()
+	/root/workspace/.local/go/src/testing/testing.go:2682 +0x359
+created by time.goFunc
+	/root/workspace/.local/go/src/time/sleep.go:215 +0x2d
+
+goroutine 1 [chan receive]:
+testing.(*T).Run(0xc0000a41c0, {0x5d2ded?, 0x0?}, 0x5df898)
+	/root/workspace/.local/go/src/testing/testing.go:2005 +0x485
+testing.runTests.func1(0xc0000a41c0)
+	/root/workspace/.local/go/src/testing/testing.go:2477 +0x3e
+testing.tRunner(0xc0000a41c0, 0xc0000ddc70)
+	/root/workspace/.local/go/src/testing/testing.go:1934 +0xea
+testing.runTests(0xc000090198, {0x73dd20, 0x12, 0x12}, {0x7444a0?, 0xf1e43c6be905e08?, 0x743100?})
+	/root/workspace/.local/go/src/testing/testing.go:2475 +0x4b4
+testing.(*M).Run(0xc00008e3c0)
+	/root/workspace/.local/go/src/testing/testing.go:2337 +0x63a
+main.main()
+	_testmain.go:79 +0x9b
+
+goroutine 18 [syscall]:
+syscall.Syscall6(0xf7, 0x3, 0xd, 0xc000107780, 0x4, 0xc0000cc360, 0x0)
+	/root/workspace/.local/go/src/syscall/syscall_linux.go:96 +0x39
+internal/syscall/unix.Waitid(0xc0001078d0?, 0x50b3f5?, 0xc0000d2540?, 0x1?, 0xc0000962e0?)
+	/root/workspace/.local/go/src/internal/syscall/unix/waitid_linux.go:18 +0x39
+os.(*Process).pidfdWait.func1(...)
+	/root/workspace/.local/go/src/os/pidfd_linux.go:109
+os.ignoringEINTR(...)
+	/root/workspace/.local/go/src/os/file_posix.go:263
+os.(*Process).pidfdWait(0xc000144380)
+	/root/workspace/.local/go/src/os/pidfd_linux.go:108 +0x1a9
+os.(*Process).wait(0x20?)
+	/root/workspace/.local/go/src/os/exec_unix.go:25 +0x1a
+os.(*Process).Wait(...)
+	/root/workspace/.local/go/src/os/exec.go:340
+os/exec.(*Cmd).Wait(0xc0000c8180)
+	/root/workspace/.local/go/src/os/exec/exec.go:922 +0x45
+os/exec.(*Cmd).Run(0xc0000c8180)
+	/root/workspace/.local/go/src/os/exec/exec.go:626 +0x2d
+taoops/agent/internal/modules/runtime.runExec({0xc0000d2540?, 0x3d?}, {0xc0000962d0?, 0x1?, 0x5be8a0?}, {0x0, 0x0})
+	/root/workspace/projects/2377946-src/agent/internal/modules/runtime/guard.go:33 +0x127
+taoops/agent/internal/modules/runtime.(*GuardStore).Check(0xc000107e80)
+	/root/workspace/projects/2377946-src/agent/internal/modules/runtime/guard.go:394 +0x32e
+taoops/agent/internal/modules/runtime.TestGuardLiveFire(0xc0000a4380)
+	/root/workspace/projects/2377946-src/agent/internal/modules/runtime/guard_live_fire_test.go:67 +0x745
+testing.tRunner(0xc0000a4380, 0x5df898)
+	/root/workspace/.local/go/src/testing/testing.go:1934 +0xea
+created by testing.(*T).Run in goroutine 1
+	/root/workspace/.local/go/src/testing/testing.go:1997 +0x465
+
+goroutine 21 [IO wait]:
+internal/poll.runtime_pollWait(0x7fee00bce600, 0x72)
+	/root/workspace/.local/go/src/runtime/netpoll.go:351 +0x85
+internal/poll.(*pollDesc).wait(0xc000137e60?, 0xc000186000?, 0x1)
+	/root/workspace/.local/go/src/internal/poll/fd_poll_runtime.go:84 +0x27
+internal/poll.(*pollDesc).waitRead(...)
+	/root/workspace/.local/go/src/internal/poll/fd_poll_runtime.go:89
+internal/poll.(*FD).Read(0xc000137e60, {0xc000186000, 0x8000, 0x8000})
+	/root/workspace/.local/go/src/internal/poll/fd_unix.go:165 +0x279
+os.(*File).read(...)
+	/root/workspace/.local/go/src/os/file_posix.go:30
+os.(*File).Read(0xc000084578, {0xc000186000?, 0x477a1f?, 0x8?})
+	/root/workspace/.local/go/src/os/file.go:144 +0x4f
+io.copyBuffer({0x616900, 0xc000096320}, {0x6167f0, 0xc000044038}, {0x0, 0x0, 0x0})
+	/root/workspace/.local/go/src/io/io.go:429 +0x190
+io.Copy(...)
+	/root/workspace/.local/go/src/io/io.go:388
+os.genericWriteTo(0xc000084578?, {0x616900, 0xc000096320})
+	/root/workspace/.local/go/src/os/file.go:295 +0x4f
+os.(*File).WriteTo(0xc000084578, {0x616900, 0xc000096320})
+	/root/workspace/.local/go/src/os/file.go:273 +0x9c
+io.copyBuffer({0x616900, 0xc000096320}, {0x616870, 0xc000084578}, {0x0, 0x0, 0x0})
+	/root/workspace/.local/go/src/io/io.go:411 +0x9d
+io.Copy(...)
+	/root/workspace/.local/go/src/io/io.go:388
+os/exec.(*Cmd).writerDescriptor.func1()
+	/root/workspace/.local/go/src/os/exec/exec.go:596 +0x34
+os/exec.(*Cmd).Start.func2(0x0?)
+	/root/workspace/.local/go/src/os/exec/exec.go:749 +0x2c
+created by os/exec.(*Cmd).Start in goroutine 18
+	/root/workspace/.local/go/src/os/exec/exec.go:748 +0x935
+
+goroutine 22 [IO wait]:
+internal/poll.runtime_pollWait(0x7fee00bce200, 0x72)
+	/root/workspace/.local/go/src/runtime/netpoll.go:351 +0x85
+internal/poll.(*pollDesc).wait(0xc000137f20?, 0xc00018e000?, 0x1)
+	/root/workspace/.local/go/src/internal/poll/fd_poll_runtime.go:84 +0x27
+internal/poll.(*pollDesc).waitRead(...)
+	/root/workspace/.local/go/src/internal/poll/fd_poll_runtime.go:89
+internal/poll.(*FD).Read(0xc000137f20, {0xc00018e000, 0x8000, 0x8000})
+	/root/workspace/.local/go/src/internal/poll/fd_unix.go:165 +0x279
+os.(*File).read(...)
+	/root/workspace/.local/go/src/os/file_posix.go:30
+os.(*File).Read(0xc000084588, {0xc00018e000?, 0x477a1f?, 0x8?})
+	/root/workspace/.local/go/src/os/file.go:144 +0x4f
+io.copyBuffer({0x616900, 0xc000096340}, {0x6167f0, 0xc000044040}, {0x0, 0x0, 0x0})
+	/root/workspace/.local/go/src/io/io.go:429 +0x190
+io.Copy(...)
+	/root/workspace/.local/go/src/io/io.go:388
+os.genericWriteTo(0xc000084588?, {0x616900, 0xc000096340})
+	/root/workspace/.local/go/src/os/file.go:295 +0x4f
+os.(*File).WriteTo(0xc000084588, {0x616900, 0xc000096340})
+	/root/workspace/.local/go/src/os/file.go:273 +0x9c
+io.copyBuffer({0x616900, 0xc000096340}, {0x616870, 0xc000084588}, {0x0, 0x0, 0x0})
+	/root/workspace/.local/go/src/io/io.go:411 +0x9d
+io.Copy(...)
+	/root/workspace/.local/go/src/io/io.go:388
+os/exec.(*Cmd).writerDescriptor.func1()
+	/root/workspace/.local/go/src/os/exec/exec.go:596 +0x34
+os/exec.(*Cmd).Start.func2(0x0?)
+	/root/workspace/.local/go/src/os/exec/exec.go:749 +0x2c
+created by os/exec.(*Cmd).Start in goroutine 18
+	/root/workspace/.local/go/src/os/exec/exec.go:748 +0x935
+FAIL	taoops/agent/internal/modules/runtime	120.079s
+FAIL

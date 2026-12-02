@@ -1,0 +1,8 @@
+[2026-11-29 23:05:13] == FR-B7-2 SFTP 实弹验证开始 ==
+[2026-11-29 23:05:13] 起靶: sshd-testenv.sh start
+sshd test target up: port 19330 (cfg /root/workspace/.local/testenv/sshd/sshd_config, log /root/workspace/.local/testenv/sshd/sshd-test.log)
+[2026-11-29 23:05:14] 执行 sftp live-fire 全链（真实 sftp 二进制对真实 sshd）
+# taoops/agent/internal/modules/sftp [taoops/agent/internal/modules/sftp.test]
+internal/modules/sftp/sftp_live_fire_test.go:10:2: "strings" imported and not used
+FAIL	taoops/agent/internal/modules/sftp [build failed]
+FAIL

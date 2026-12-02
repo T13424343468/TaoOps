@@ -1,0 +1,8 @@
+=== RUN   TestLiveFireConfigAndSwitch
+--- PASS: TestLiveFireConfigAndSwitch (0.05s)
+PASS
+ok  	taoops/agent/internal/modules/webserver	0.047s
+PROBE-OK
+webserver.20261201-174944-2.conf
+webserver.20261201-174944.conf
+8.2.14

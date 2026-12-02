@@ -1,0 +1,37 @@
++ set -euo pipefail
++ ROOT_DIR=/tmp/fs
++ mkdir -p /tmp/fs
++ export TAOOPS_FILES_LIVE=1 TAOOPS_SEARCH_ROOT=/tmp/fs
++ TAOOPS_FILES_LIVE=1
++ TAOOPS_SEARCH_ROOT=/tmp/fs
++ export PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++++ dirname scripts/testenv/share-batch-live-fire.sh
+++ cd scripts/testenv/../..
+++ pwd
++ MOD_ROOT=/home/runner/work/TaoOps/TaoOps
++ cd /home/runner/work/TaoOps/TaoOps/agent
+++ date '+%F %T'
++ echo '[2026-12-01 17:53:42] == WP26 share/batch live-fire 开始（root=/tmp/fs）=='
+[2026-12-01 17:53:42] == WP26 share/batch live-fire 开始（root=/tmp/fs）==
++ go test ./internal/modules/files/ -run TestShareBatchLiveFire -v
++ grep -E 'PASS|FAIL|ok '
++ tee /tmp/share-batch-live-fire.log
++ sed 's/^/    /'
+        share_batch_live_test.go:51: PASS ①a 外链生成并取件成功
+        share_batch_live_test.go:57: PASS ①b 过期后拒绝
+        share_batch_live_test.go:70: PASS ①c 撤销即失效
+        share_batch_live_test.go:109: PASS ②a 批量文件 A（5MB 乱序 2 块）字节级一致
+        share_batch_live_test.go:125: PASS ②b 批量文件 B（3MB 单块）字节级一致
+        share_batch_live_test.go:152: PASS ③ 大文本（9MB/3 页）分页读取逐字节一致
+        share_batch_live_test.go:160: PASS ④ 取消语义返回错误
+        share_batch_live_test.go:162: WP26 LIVE-FIRE ALL PASS
+    --- PASS: TestShareBatchLiveFire (0.07s)
+    PASS
+    ok  	taoops/agent/internal/modules/files	0.074s
++ go test ./internal/modules/files/ -run TestShareBatchLiveFire
+++ date '+%F %T'
++ echo '[2026-12-01 17:53:43] == share/batch live-fire: ALL PASS ==='
+[2026-12-01 17:53:43] == share/batch live-fire: ALL PASS ===
++ echo LIVE-FIRE-OK
+LIVE-FIRE-OK

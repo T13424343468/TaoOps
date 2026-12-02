@@ -1,0 +1,15 @@
+[2026-11-29 23:05:55] == FR-B7-2 SFTP 实弹验证开始 ==
+[2026-11-29 23:05:55] 起靶: sshd-testenv.sh start
+sshd test target up: port 19330 (cfg /root/workspace/.local/testenv/sshd/sshd_config, log /root/workspace/.local/testenv/sshd/sshd-test.log)
+[2026-11-29 23:05:56] 执行 sftp live-fire 全链（真实 sftp 二进制对真实 sshd）
+=== RUN   TestSftpLiveFire
+    sftp_live_fire_test.go:48: live-fire: connection test ok (real sftp -> real sshd:19330)
+    sftp_live_fire_test.go:74: live-fire: upload byte-identical (sha256 9203c34319ad396a)
+    sftp_live_fire_test.go:94: live-fire: download byte-identical
+    sftp_live_fire_test.go:112: live-fire: cancel path ok
+    sftp_live_fire_test.go:121: live-fire: injection guards reject (shell metachar + traversal)
+    sftp_live_fire_test.go:127: LIVE-FIRE-OK: FR-B7-2 SFTP 全链通过（真实 sftp 对真实 sshd）
+--- PASS: TestSftpLiveFire (0.80s)
+PASS
+ok  	taoops/agent/internal/modules/sftp	0.806s
+[2026-11-29 23:05:57] == FR-B7-2 实弹验证结束，证据见 /root/workspace/projects/2377946-src/docs/reviews/live-fire-sftp-20261129-230555.log ==

@@ -1,0 +1,15 @@
+[2026-12-01 17:49:49] == WP21 phpMyAdmin 集成实弹验证开始 ==
+[2026-12-01 17:49:49] 靶场: 真实文件系统部署链（本地构造发行目录，真实下载需外网受限标注）
+=== RUN   TestPmaLiveFire
+    pma_live_test.go:62: deploy: phpMyAdmin 5.2.1 deployed at /root/workspace/.local/testenv/pma/www/taoops-pma (web path /taoops-pma, port 18090, 6 files verified)
+    pma_live_test.go:73: config.inc.php generated (362 bytes, signon auth + blowfish secret)
+    pma_live_test.go:80: status: healthy, 6 files in manifest
+    pma_live_test.go:92: tamper detected: integrity check failed: modified file: libraries/core.lib.php
+    pma_live_test.go:109: entry: url=http://127.0.0.1:18090/taoops-pma/index.php token=<48 chars, encrypted at rest, expires 2026-12-01T17:54:50Z>
+    pma_live_test.go:119: remove: phpMyAdmin 5.2.1 removed (/root/workspace/.local/testenv/pma/www/taoops-pma)
+    pma_live_test.go:128: redeploy: healthy again
+--- PASS: TestPmaLiveFire (0.00s)
+PASS
+ok  	taoops/agent/internal/modules/db	0.003s
+[2026-12-01 17:49:50] == WP21 phpMyAdmin 集成实弹验证结束，全链 PASS，证据见 /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-pma-20261201-174949.log ==
+[2026-12-01 17:49:50] 受限标注: 真实 phpMyAdmin 发行包下载（公网 phpmyadmin.net）与 PHP 运行时（HTTP 服务）沙箱不具备，本环境以本地构造发行目录走全真部署链，不冒充真实下载。

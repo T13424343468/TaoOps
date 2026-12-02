@@ -1,0 +1,8 @@
+[2026-11-29 21:01:58] == WP13 站点调优实弹验证开始 ==
+[2026-11-29 21:01:58] 靶场: 真实文件系统 /root/workspace/.local/testenv/sitesettings（conf/ + backups/）
+[2026-11-29 21:01:58] [受限] 沙箱无 nginx 二进制，nginx -t 语法校验不可用；渲染逻辑为纯函数，单测覆盖
+[2026-11-29 21:01:58] 执行 TestSiteSettingsLiveFire 全链（建站→settings_set→渲染断言→重应用替换→备份→回读）
+=== RUN   TestSiteSettingsLiveFire
+--- PASS: TestSiteSettingsLiveFire (0.13s)
+PASS
+ok  	taoops/agent/internal/modules/site	0.130s

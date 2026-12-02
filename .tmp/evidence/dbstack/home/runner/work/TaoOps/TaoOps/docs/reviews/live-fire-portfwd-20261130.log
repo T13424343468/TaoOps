@@ -1,0 +1,4 @@
+    --- PASS: TestPortFwdLiveFire (0.00s)
+    PASS
+    ok  	taoops/agent/internal/modules/term	0.005s
+==== portfwd live-fire: ALL PASS ====

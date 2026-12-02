@@ -1,0 +1,6 @@
+[2026-12-01 08:24:22] == WP28 multi-db live-fire 开始 ==
+    --- PASS: TestSQLiteLiveFire (0.04s)
+    PASS
+    ok  	taoops/agent/internal/modules/db	0.043s
+[2026-12-01 08:24:30] == multi-db live-fire: ALL PASS ===
+LIVE-FIRE-OK

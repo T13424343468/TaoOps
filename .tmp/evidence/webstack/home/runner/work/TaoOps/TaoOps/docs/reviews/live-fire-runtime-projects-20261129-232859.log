@@ -1,0 +1,56 @@
+[2026-11-29 23:26:27] == WP18 运行时项目实弹验证开始 ==
+[2026-11-29 23:26:27] 靶场: 真实 Node 进程 + 真实端口拨测 + FR-B1-7 守护引擎 /root/workspace/.local/testenv/runtime-projects
+[2026-11-29 23:26:27] 执行 TestProjectsLiveFire 全链（创建→启动→HTTP 200→kill→守护拉起新 pid→自启清单→停止→删除）
+=== RUN   TestProjectsLiveFire
+    projects_live_fire_test.go:69: HTTP 200 not observed on port 46557 within 15s
+--- FAIL: TestProjectsLiveFire (15.09s)
+FAIL
+FAIL	taoops/agent/internal/modules/runtime	15.089s
+FAIL
+[2026-11-29 23:26:53] == WP18 运行时项目实弹验证开始 ==
+[2026-11-29 23:26:53] 靶场: 真实 Node 进程 + 真实端口拨测 + FR-B1-7 守护引擎 /root/workspace/.local/testenv/runtime-projects
+[2026-11-29 23:26:53] 执行 TestProjectsLiveFire 全链（创建→启动→HTTP 200→kill→守护拉起新 pid→自启清单→停止→删除）
+=== RUN   TestProjectsLiveFire
+    projects_live_fire_test.go:73: running status mismatch: {ID:live-web Running:false Pids:[] PortOpen:true Detail:} err=<nil>
+--- FAIL: TestProjectsLiveFire (0.36s)
+FAIL
+FAIL	taoops/agent/internal/modules/runtime	0.358s
+FAIL
+[2026-11-29 23:27:15] == WP18 运行时项目实弹验证开始 ==
+[2026-11-29 23:27:15] 靶场: 真实 Node 进程 + 真实端口拨测 + FR-B1-7 守护引擎 /root/workspace/.local/testenv/runtime-projects
+[2026-11-29 23:27:15] 执行 TestProjectsLiveFire 全链（创建→启动→HTTP 200→kill→守护拉起新 pid→自启清单→停止→删除）
+=== RUN   TestProjectsLiveFire
+    projects_live_fire_test.go:79: live: started pid=68940 port=32979 http=200
+    projects_live_fire_test.go:103: guard engine did not respawn the project within 30s
+--- FAIL: TestProjectsLiveFire (30.53s)
+FAIL
+FAIL	taoops/agent/internal/modules/runtime	30.537s
+FAIL
+[2026-11-29 23:28:01] == WP18 运行时项目实弹验证开始 ==
+[2026-11-29 23:28:01] 靶场: 真实 Node 进程 + 真实端口拨测 + FR-B1-7 守护引擎 /root/workspace/.local/testenv/runtime-projects
+[2026-11-29 23:28:01] 执行 TestProjectsLiveFire 全链（创建→启动→HTTP 200→kill→守护拉起新 pid→自启清单→停止→删除）
+=== RUN   TestProjectsLiveFire
+    projects_live_fire_test.go:79: live: started pid=69291 port=39845 http=200
+    projects_live_fire_test.go:103: guard engine did not respawn the project within 30s
+--- FAIL: TestProjectsLiveFire (30.50s)
+FAIL
+FAIL	taoops/agent/internal/modules/runtime	30.503s
+FAIL
+[2026-11-29 23:28:51] == WP18 运行时项目实弹验证开始 ==
+[2026-11-29 23:28:51] 靶场: 真实 Node 进程 + 真实端口拨测 + FR-B1-7 守护引擎 /root/workspace/.local/testenv/runtime-projects
+[2026-11-29 23:28:51] 执行 TestProjectsLiveFire 全链（创建→启动→HTTP 200→kill→守护拉起新 pid→自启清单→停止→删除）
+=== RUN   TestProjectsLiveFire
+    projects_live_fire_test.go:79: live: started pid=69651 port=36871 http=200
+    projects_live_fire_test.go:106: live: respawned pid=69662 (old 69651) http=200
+    projects_live_fire_test.go:129: live: stopped, guard rule disabled
+    projects_live_fire_test.go:138: live: deleted; FR-B1-4 live-fire chain complete
+--- PASS: TestProjectsLiveFire (3.22s)
+PASS
+ok  	taoops/agent/internal/modules/runtime	3.219s
+[2026-11-29 23:28:59] 落盘证据: 项目定义与守护规则文件
+total 13
+-rw-r--r-- 1 root root   88 Nov 29 23:28 guard-state.json
+-rw-r--r-- 1 root root  400 Nov 29 23:28 guards.json
+drwxr-xr-x 2 root root 4096 Nov 29 23:28 logs
+-rw------- 1 root root    2 Nov 29 23:28 projects.json
+[2026-11-29 23:28:59] == WP18 运行时项目实弹验证结束，证据见 /tmp/wp18-live.log ==

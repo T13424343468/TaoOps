@@ -1,0 +1,37 @@
+[2026-11-30 21:48:06] == WP22 ACME 证书签发与自动部署实弹验证开始 ==
+[2026-11-30 21:48:06] 靶场: pebble(ACME 测试服务器, VA 指向桩 DNS) + 中控 AcmeClient 全真协议对话
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  TaoOps.Server -> /root/workspace/projects/2377946-src/server/bin/Debug/net10.0/TaoOps.Server.dll
+  TaoOps.Server.Tests -> /root/workspace/projects/2377946-src/server/tests/bin/Debug/net10.0/TaoOps.Server.Tests.dll
+Test run for /root/workspace/projects/2377946-src/server/tests/bin/Debug/net10.0/TaoOps.Server.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+/root/workspace/projects/2377946-src/server/tests/bin/Debug/net10.0/TaoOps.Server.Tests.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.15)
+[xUnit.net 00:00:00.18]   Discovering: TaoOps.Server.Tests
+[xUnit.net 00:00:00.49]   Discovered:  TaoOps.Server.Tests
+[xUnit.net 00:00:00.49]   Starting:    TaoOps.Server.Tests
+[xUnit.net 00:00:03.14]   Finished:    TaoOps.Server.Tests
+  Passed TaoOps.Server.Tests.AcmeLiveFireTests.AcmeFullChain_LiveFire [2 s]
+  Standard Output Messages:
+ [1] 桩 DNS 就绪 127.0.0.1:38708
+ [2] pebble 就绪 https://127.0.0.1:14000/dir
+ [4] 签发完成：订单 1 状态 valid
+ [5] 产物校验 PASS：CN=CN=example.test 有效期 2026-11-30 21:48:32Z ~ 2031-11-30 21:48:32Z
+ [5] DNS-01 TXT 记录：_acme-challenge.example.test = jeWcLlYYeTOG…
+ [6] 自动部署 PASS：/root/workspace/.local/testenv/acme/site/fullchain.pem
+ [7] 篡改回滚 PASS：写入失败后目标目录恢复部署前状态
+ [8] 重部署自愈 PASS：篡改清除后新证书正常落位
+ [8.5] 账号密钥复用与 poll 幂等 PASS
+ [9] TXT 记录清理 PASS
+ == ACME 实弹全链 PASS ==
+
+
+
+Test Run Successful.
+Total tests: 1
+     Passed: 1
+ Total time: 3.7701 Seconds
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.
+[2026-11-30 21:48:33] == WP22 ACME 实弹验证结束，全链 PASS，证据见 /root/workspace/projects/2377946-src/docs/reviews/live-fire-acme-20261130-214806.log ==
+[2026-11-30 21:48:33] 受限标注: 真实 Let's Encrypt 签发需公网 DNS 授权与 443 可达，沙箱不具备；本环境以 pebble(ACME 测试服务器)+桩 DNS(本地 UDP TXT 应答) 走全真 ACME 协议对话(DNS-01 真实验证)，不冒充真实签发。

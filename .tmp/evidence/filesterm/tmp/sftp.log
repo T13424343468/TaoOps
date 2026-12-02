@@ -1,0 +1,56 @@
++ set -euo pipefail
++++ dirname scripts/testenv/sftp-live-fire.sh
+++ cd scripts/testenv
+++ pwd
++ BASE=/home/runner/work/TaoOps/TaoOps/scripts/testenv
+++ cd /home/runner/work/TaoOps/TaoOps/scripts/testenv/../..
+++ pwd
++ SRC=/home/runner/work/TaoOps/TaoOps
++ GO=/root/workspace/.local/go/bin/go
++ OUT=/tmp/sftp-live.log
+++ dirname /tmp/sftp-live.log
++ mkdir -p /tmp
++ log '== FR-B7-2 SFTP 实弹验证开始 =='
++ tee -a /tmp/sftp-live.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:53:49] == FR-B7-2 SFTP 实弹验证开始 =='
+[2026-12-01 17:53:49] == FR-B7-2 SFTP 实弹验证开始 ==
++ log '起靶: sshd-testenv.sh start'
++ tee -a /tmp/sftp-live.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:53:49] 起靶: sshd-testenv.sh start'
+[2026-12-01 17:53:49] 起靶: sshd-testenv.sh start
++ /home/runner/work/TaoOps/TaoOps/scripts/testenv/sshd-testenv.sh start
++ tee -a /tmp/sftp-live.log
+sshd test target up: port 19330 (cfg /root/workspace/.local/testenv/sshd/sshd_config, log /root/workspace/.local/testenv/sshd/sshd-test.log)
++ trap '"$BASE/sshd-testenv.sh" stop >/dev/null 2>&1' EXIT
++ log '执行 sftp live-fire 全链（真实 sftp 二进制对真实 sshd）'
++ tee -a /tmp/sftp-live.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:53:50] 执行 sftp live-fire 全链（真实 sftp 二进制对真实 sshd）'
+[2026-12-01 17:53:50] 执行 sftp live-fire 全链（真实 sftp 二进制对真实 sshd）
++ tee -a /tmp/sftp-live.log
++ cd /home/runner/work/TaoOps/TaoOps/agent
++ export PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin GOPROXY=https://goproxy.cn,direct
++ PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ GOPROXY=https://goproxy.cn,direct
++ export TAOOPS_SFTP_LIVE=1 SSHD_TESTENV_SCRIPT=/home/runner/work/TaoOps/TaoOps/scripts/testenv/sshd-testenv.sh
++ TAOOPS_SFTP_LIVE=1
++ SSHD_TESTENV_SCRIPT=/home/runner/work/TaoOps/TaoOps/scripts/testenv/sshd-testenv.sh
++ /root/workspace/.local/go/bin/go test -v -run TestSftpLiveFire ./internal/modules/sftp/
+=== RUN   TestSftpLiveFire
+    sftp_live_fire_test.go:48: live-fire: connection test ok (real sftp -> real sshd:19330)
+    sftp_live_fire_test.go:74: live-fire: upload byte-identical (sha256 3b23e21e5f67162e)
+    sftp_live_fire_test.go:94: live-fire: download byte-identical
+    sftp_live_fire_test.go:112: live-fire: cancel path ok
+    sftp_live_fire_test.go:121: live-fire: injection guards reject (shell metachar + traversal)
+    sftp_live_fire_test.go:127: LIVE-FIRE-OK: FR-B7-2 SFTP 全链通过（真实 sftp 对真实 sshd）
+--- PASS: TestSftpLiveFire (1.16s)
+PASS
+ok  	taoops/agent/internal/modules/sftp	1.162s
++ log '== FR-B7-2 实弹验证结束，证据见 /tmp/sftp-live.log =='
++ tee -a /tmp/sftp-live.log
+++ date '+%F %T'
++ echo '[2026-12-01 17:53:52] == FR-B7-2 实弹验证结束，证据见 /tmp/sftp-live.log =='
+[2026-12-01 17:53:52] == FR-B7-2 实弹验证结束，证据见 /tmp/sftp-live.log ==
++ /home/runner/work/TaoOps/TaoOps/scripts/testenv/sshd-testenv.sh stop

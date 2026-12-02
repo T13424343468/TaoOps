@@ -1,0 +1,26 @@
+[2026-12-01 20:12:00] == WP14 进程守护实弹验证开始 ==
+[2026-12-01 20:12:00] 靶场: 真实 /proc + 真实进程拉起 /root/workspace/.local/testenv/runtime
+[2026-12-01 20:12:00] [受限] 沙箱无 systemd，systemd 单元式守护不可用；进程级守护（/proc 探测+受控拉起）如实标注
+[2026-12-01 20:12:00] 执行 TestGuardLiveFire 全链（/proc 自证→受控拉起→kill 崩溃→再拉起新 pid→注入拒绝→状态持久）
+=== RUN   TestGuardLiveFire
+--- PASS: TestGuardLiveFire (0.92s)
+PASS
+ok  	taoops/agent/internal/modules/runtime	0.920s
+[2026-12-01 20:12:03] 落盘证据: 守护规则与状态文件
+/root/workspace/.local/testenv/runtime/backups/runtime:
+total 24
+drwxr-xr-x 2 runner runner 4096 Dec  1 20:12 .
+drwxr-xr-x 3 runner runner 4096 Dec  1 20:12 ..
+-rw-r--r-- 1 runner runner  203 Dec  1 20:12 guards.20261201-201202.json
+-rw-r--r-- 1 runner runner  462 Dec  1 20:12 guards.20261201-201203-2.json
+-rw-r--r-- 1 runner runner  462 Dec  1 20:12 guards.20261201-201203-3.json
+-rw-r--r-- 1 runner runner  462 Dec  1 20:12 guards.20261201-201203.json
+
+/root/workspace/.local/testenv/runtime/data/runtime:
+total 20
+drwxr-xr-x 3 runner runner 4096 Dec  1 20:12 .
+drwxr-xr-x 3 runner runner 4096 Dec  1 20:12 ..
+-rw-r--r-- 1 runner runner   93 Dec  1 20:12 guard-state.json
+-rw-r--r-- 1 runner runner  203 Dec  1 20:12 guards.json
+drwxr-xr-x 2 runner runner 4096 Dec  1 20:12 logs
+[2026-12-01 20:12:03] == WP14 进程守护实弹验证结束，证据见 /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-runtime-20261201-201200.log ==

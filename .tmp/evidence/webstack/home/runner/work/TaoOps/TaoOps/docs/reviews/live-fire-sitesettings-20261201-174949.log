@@ -1,0 +1,23 @@
+[2026-12-01 17:49:49] == WP13 站点调优实弹验证开始 ==
+[2026-12-01 17:49:49] 靶场: 真实文件系统 /root/workspace/.local/testenv/sitesettings（conf/ + backups/）
+[2026-12-01 17:49:49] [受限] 沙箱无 nginx 二进制，nginx -t 语法校验不可用；渲染逻辑为纯函数，单测覆盖
+[2026-12-01 17:49:49] 执行 TestSiteSettingsLiveFire 全链（建站→settings_set→渲染断言→重应用替换→备份→回读）
+=== RUN   TestSiteSettingsLiveFire
+--- PASS: TestSiteSettingsLiveFire (0.00s)
+PASS
+ok  	taoops/agent/internal/modules/site	0.002s
+[2026-12-01 17:49:49] 落盘证据: conf/ 与 backups/ 内容抽样
+/root/workspace/.local/testenv/sitesettings/backups:
+total 16
+drwxr-xr-x 2 runner runner 4096 Dec  1 17:49 .
+drwxr-xr-x 4 runner runner 4096 Dec  1 17:49 ..
+-rw-r--r-- 1 runner runner  599 Dec  1 17:49 liveapp.20261201-174949-2.conf
+-rw-r--r-- 1 runner runner  136 Dec  1 17:49 liveapp.20261201-174949.conf
+
+/root/workspace/.local/testenv/sitesettings/conf:
+total 16
+drwxr-xr-x 2 runner runner 4096 Dec  1 17:49 .
+drwxr-xr-x 4 runner runner 4096 Dec  1 17:49 ..
+-rw-r--r-- 1 runner runner  179 Dec  1 17:49 liveapp.conf
+-rw-r--r-- 1 runner runner  209 Dec  1 17:49 liveapp.settings.json
+[2026-12-01 17:49:49] == WP13 站点调优实弹验证结束，证据见 /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-sitesettings-20261201-174949.log ==

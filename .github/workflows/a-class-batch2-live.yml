@@ -1,0 +1,209 @@
+# TaoOps A 类真测矩阵跑批②（老板令 2026-12-02：赶紧跑，红绿都报）
+# 覆盖跑批①未销的 A 类项：PHP 多版本（FR-B1-2）、增量备份+配额（FR-B2-2/3）、
+# 任务+工具箱（FR-B9-2/4）、开放 API 真调真鉴权（FR-B10-2）。
+# 全程录屏（asciinema .cast）随证据上传，出包时随包交付。
+name: a-class-batch2-live
+
+on:
+  workflow_dispatch:
+
+jobs:
+  phpstack:
+    name: A类跑批⑥ PHP多版本
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+
+      - name: 沙箱路径兼容层
+        run: |
+          sudo chmod 711 /root
+          sudo mkdir -p /root/workspace/.local/go/bin /root/workspace/.local/dotnet /root/workspace/.local/testenv
+          sudo chown -R "$(whoami)" /root/workspace
+          ln -sf "$(command -v go)" /root/workspace/.local/go/bin/go
+
+      - name: 安装录屏工具
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq asciinema
+
+      - name: 逐项实弹（php-versions，root 臂）
+        run: |
+          set -o pipefail
+          rc=0
+          mkdir -p /tmp/recordings
+          run_one_root(){
+            local tag="$1"; shift
+            echo "===== LIVE-FIRE: $tag (root) ====="
+            if sudo timeout -k 5 1800 asciinema rec -q "/tmp/recordings/${tag}.cast" \
+                -c "set -o pipefail; env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
+              sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log"
+              echo "===== $tag: PASS ====="
+            else
+              sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log" 2>/dev/null || true
+              echo "===== $tag: FAIL ====="
+              rc=1
+            fi
+          }
+          run_one_root php-versions scripts/testenv/php-versions-live-fire.sh /tmp/php-versions.log
+          exit $rc
+
+      - name: 上传证据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phpstack-evidence
+          path: |
+            /tmp/*.log
+            /tmp/recordings/*.cast
+          if-no-files-found: ignore
+
+  dbbackup:
+    name: A类跑批⑦ 增量备份与配额（真实MySQL）
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+
+      - name: 沙箱路径兼容层
+        run: |
+          sudo chmod 711 /root
+          sudo mkdir -p /root/workspace/.local/go/bin /root/workspace/.local/dotnet /root/workspace/.local/testenv
+          sudo chown -R "$(whoami)" /root/workspace
+          ln -sf "$(command -v go)" /root/workspace/.local/go/bin/go
+
+      - name: 安装真实 MySQL 与录屏工具
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq mysql-server asciinema
+          sudo service mysql start || true
+          mysqladmin ping
+
+      - name: 逐项实弹（db-live：binlog增量备份+时点恢复+配额，root 臂）
+        run: |
+          set -o pipefail
+          rc=0
+          mkdir -p /tmp/recordings
+          run_one_root(){
+            local tag="$1"; shift
+            echo "===== LIVE-FIRE: $tag (root) ====="
+            if sudo timeout -k 5 1800 asciinema rec -q "/tmp/recordings/${tag}.cast" \
+                -c "set -o pipefail; env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
+              sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log"
+              echo "===== $tag: PASS ====="
+            else
+              sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log" 2>/dev/null || true
+              echo "===== $tag: FAIL ====="
+              rc=1
+            fi
+          }
+          run_one_root db-live scripts/testenv/db-live-fire.sh /tmp/db-live.log /tmp/db-live-data
+          exit $rc
+
+      - name: 上传证据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbbackup-evidence
+          path: |
+            /tmp/*.log
+            /tmp/recordings/*.cast
+          if-no-files-found: ignore
+
+  tooltasks:
+    name: A类跑批⑧ 任务与工具箱
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+
+      - name: 沙箱路径兼容层
+        run: |
+          sudo chmod 711 /root
+          sudo mkdir -p /root/workspace/.local/go/bin /root/workspace/.local/dotnet /root/workspace/.local/testenv
+          sudo chown -R "$(whoami)" /root/workspace
+          ln -sf "$(command -v go)" /root/workspace/.local/go/bin/go
+
+      - name: 安装录屏工具
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq asciinema
+
+      - name: 逐项实弹（tasks+toolbox，root 臂）
+        run: |
+          set -o pipefail
+          rc=0
+          mkdir -p /tmp/recordings
+          run_one_root(){
+            local tag="$1"; shift
+            echo "===== LIVE-FIRE: $tag (root) ====="
+            if sudo timeout -k 5 1800 asciinema rec -q "/tmp/recordings/${tag}.cast" \
+                -c "set -o pipefail; env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
+              sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log"
+              echo "===== $tag: PASS ====="
+            else
+              sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log" 2>/dev/null || true
+              echo "===== $tag: FAIL ====="
+              rc=1
+            fi
+          }
+          run_one_root toolbox-tasks scripts/testenv/toolbox-tasks-live-fire.sh /tmp/toolbox-tasks.log
+          exit $rc
+
+      - name: 上传证据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tooltasks-evidence
+          path: |
+            /tmp/*.log
+            /tmp/recordings/*.cast
+          if-no-files-found: ignore
+
+  openapi:
+    name: A类跑批⑨ 开放API真调真鉴权
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: 安装录屏工具
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq asciinema
+
+      - name: 实弹（开放API token全生命周期真HTTP）
+        run: |
+          set -o pipefail
+          mkdir -p /tmp/recordings
+          timeout -k 5 1800 asciinema rec -q /tmp/recordings/openapi.cast \
+            -c "set -o pipefail; dotnet test server/tests --filter 'FullyQualifiedName~OpenApiLiveFireTests' -m:1 --logger 'console;verbosity=detailed' 2>&1 | tee /tmp/openapi.log"
+          echo "===== openapi: PASS ====="
+
+      - name: 上传证据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: openapi-evidence
+          path: |
+            /tmp/*.log
+            /tmp/recordings/*.cast
+          if-no-files-found: ignore

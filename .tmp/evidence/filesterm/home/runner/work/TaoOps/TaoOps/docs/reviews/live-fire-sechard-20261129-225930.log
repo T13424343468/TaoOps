@@ -1,0 +1,6 @@
+[2026-11-29 22:59:30] == WP16 安全中心实弹开始 ==
+=== RUN   TestSecHardLiveFire
+    harden_live_fire_test.go:28: baseline findings=4
+--- PASS: TestSecHardLiveFire (0.00s)
+PASS
+[2026-11-29 22:59:31] FAIL: secguard 实弹

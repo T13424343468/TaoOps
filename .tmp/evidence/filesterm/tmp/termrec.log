@@ -1,0 +1,33 @@
++ set -euo pipefail
++ export TAOOPS_TERMREC_LIVE=1
++ TAOOPS_TERMREC_LIVE=1
++ export PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++++ dirname scripts/testenv/termrec-live-fire.sh
+++ cd scripts/testenv/../..
+++ pwd
++ MOD_ROOT=/home/runner/work/TaoOps/TaoOps
++ cd /home/runner/work/TaoOps/TaoOps/agent
++ rm -rf /root/workspace/.local/testenv/termrec
++ mkdir -p /root/workspace/.local/testenv/termrec
+++ date '+%F %T'
++ echo '[2026-12-01 17:53:43] == WP30 term-recording live-fire 开始 =='
+[2026-12-01 17:53:43] == WP30 term-recording live-fire 开始 ==
++ go test ./internal/modules/term/ -run TestTermRecordingLiveFire -v
++ tee /tmp/termrec-live-fire.log
++ grep -E 'PASS|FAIL|ok |LIVE-FIRE'
++ sed 's/^/    /'
+        recording_live_test.go:118: [6] integrity verify: PASS (pinned sha256=2bac7b6c5da6c22dbecf409a227343e1f289cf37e9f361d846992614595ec38f)
+        recording_live_test.go:130: [7] tamper detection: PASS (flipped 1 byte → sha256 mismatch: recording tampered after finalize)
+        recording_live_test.go:156: LIVE-FIRE-OK: real shell session recorded, replayed byte-identical, integrity enforced
+    --- PASS: TestTermRecordingLiveFire (0.04s)
+    PASS
+    ok  	taoops/agent/internal/modules/term	0.040s
++ rm -rf /root/workspace/.local/testenv/termrec
++ mkdir -p /root/workspace/.local/testenv/termrec
++ go test ./internal/modules/term/ -run TestTermRecordingLiveFire
+++ date '+%F %T'
++ echo '[2026-12-01 17:53:48] == term-recording live-fire: ALL PASS ==='
+[2026-12-01 17:53:48] == term-recording live-fire: ALL PASS ===
++ echo LIVE-FIRE-OK
+LIVE-FIRE-OK

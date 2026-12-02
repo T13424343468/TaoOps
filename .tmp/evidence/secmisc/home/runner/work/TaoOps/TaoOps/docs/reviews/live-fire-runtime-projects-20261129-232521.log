@@ -1,0 +1,4 @@
+[2026-11-29 23:25:21] == WP18 运行时项目实弹验证开始 ==
+[2026-11-29 23:25:21] 靶场: 真实 Node 进程 + 真实端口拨测 + FR-B1-7 守护引擎 /root/workspace/.local/testenv/runtime-projects
+[2026-11-29 23:25:21] 执行 TestProjectsLiveFire 全链（创建→启动→HTTP 200→kill→守护拉起新 pid→自启清单→停止→删除）
+/root/workspace/projects/2377946-src/scripts/testenv/projects-live-fire.sh: line 22: go: command not found

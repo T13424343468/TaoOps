@@ -1,0 +1,19 @@
++ set -euo pipefail
++++ dirname scripts/testenv/portfwd-live-fire.sh
+++ cd scripts/testenv/../..
+++ pwd
++ MOD_ROOT=/home/runner/work/TaoOps/TaoOps
++ cd /home/runner/work/TaoOps/TaoOps/agent
++ export PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ export TAOOPS_PORTFWD_LIVE=1
++ TAOOPS_PORTFWD_LIVE=1
++ grep -E 'PASS|FAIL|SKIP|ok '
++ go test ./internal/modules/term/ -run TestPortFwdLiveFire -v
++ sed 's/^/    /'
+    --- PASS: TestPortFwdLiveFire (0.09s)
+    PASS
+    ok  	taoops/agent/internal/modules/term	0.089s
++ go test ./internal/modules/term/ -run TestPortFwdLiveFire
++ echo '==== portfwd live-fire: ALL PASS ===='
+==== portfwd live-fire: ALL PASS ====

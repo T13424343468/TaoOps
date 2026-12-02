@@ -1,0 +1,11 @@
++ set -euo pipefail
++ DATA_DIR=/tmp/apps-data
++ export TAOOPS_APPS_LIVE=1 TAOOPS_APPS_VERSIONS_DIR=/tmp/apps-data/versions
++ TAOOPS_APPS_LIVE=1
++ TAOOPS_APPS_VERSIONS_DIR=/tmp/apps-data/versions
++++ dirname scripts/testenv/apps-live-fire.sh
+++ cd scripts/testenv/../..
+++ pwd
++ MOD_ROOT=/home/runner/work/TaoOps/TaoOps
++ dpkg -s sl
++ apt-get install -y -qq sl

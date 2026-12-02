@@ -1,0 +1,17 @@
+# LIVE-FIRE push 20261129-193305 base=http://127.0.0.1:5299
+PASS bootstrap admin (got 200)
+PASS login (got 200)
+log channel: {"id":"69850debaa524f1eb62a1e0e629e0eff","name":"livefire-log","url":"","type":"log","template":"[{{level}}] {{node}} {{detail}}","enabled":true,"createdMs":1795951986232}
+PASS log channel created (got ok)
+PASS webhook ssrf guard rejects non-whitelisted (got 400)
+PASS push test log channel (got 200)
+test resp: [{"channelId":"69850debaa524f1eb62a1e0e629e0eff","url":"","ok":true,"statusCode":null,"error":"","attempts":1}]
+push log: [{"ts":1795951986276,"channelId":"69850debaa524f1eb62a1e0e629e0eff","url":"(log)","statusCode":null,"ok":true,"error":"","attempt":1}]
+PASS log entry ok=true (got ok)
+PASS log entry url=(log) (got ok)
+channels: [{"id":"69850debaa524f1eb62a1e0e629e0eff","name":"livefire-log","url":"","type":"log","template":"[{{level}}] {{node}} {{detail}}","enabled":true,"createdMs":1795951986232}]
+PASS channel type persisted (got ok)
+PASS template persisted (got ok)
+PASS delete channel (got 200)
+LIMITED: webhook outbound not live-fired (no external endpoint resource; SSRF guard verified 400 above; payload rendering unit-tested)
+LIVE-FIRE-OK push

@@ -1,0 +1,5 @@
+LIVE-FIRE processes=40 top=go(pid=5792,cpu=14.29%,mem=19436KB,user=root)
+LIVE-FIRE sessions=0 users=23 services=0
+LIVE-FIRE kill: sleeper exited (signal: terminated)
+LIVE-FIRE guards: pid1/self/bad-signal all refused
+LIVE-FIRE-OK snapshot={"processes":40,"users":23}

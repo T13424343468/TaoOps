@@ -1,0 +1,6 @@
+[2026-11-30 00:02:40] == WP21 phpMyAdmin 集成实弹验证开始 ==
+[2026-11-30 00:02:40] 靶场: 真实文件系统部署链（本地构造发行目录，真实下载需外网受限标注）
+=== RUN   TestPmaLiveFire
+signal: killed
+FAIL	taoops/agent/internal/modules/db	5.083s
+FAIL
