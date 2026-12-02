@@ -1,0 +1,236 @@
+# TaoOps A 类真测矩阵跑批③（老板令 2026-12-02：继续按要求推测试，红绿都报）
+# 4 个并行 job 收口 A 类剩余项：
+#   dockerstack（FR-B3-1~4 网络/卷/编排/容器建站，真实 docker.sock）、
+#   filecmd（FR-B4-1/2/6 分块断点续传/回收站/编辑器 + FR-B7-4/FR-B9-6 命令库/脚本库）、
+#   certdeploy（FR-B6-2 证书自动部署真实 PEM 部署链）、
+#   b0-regression（FR-B0-1~5 接手修复回归：三线全量复跑）。
+# 全程录屏（.cast）随证据落库，上传前过脱敏闸（老板令 2026-12-02）。
+name: a-class-batch3-live
+
+on:
+  workflow_dispatch:
+
+jobs:
+  dockerstack:
+    name: A类跑批③ Docker栈（网络/卷/编排/建站）
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+
+      - name: 沙箱路径兼容层
+        run: |
+          sudo chmod 711 /root
+          sudo mkdir -p /root/workspace/.local/go/bin
+          sudo chown -R "$(whoami)" /root/workspace
+          ln -sf "$(command -v go)" /root/workspace/.local/go/bin/go
+
+      - name: 安装录屏工具
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq asciinema
+
+      - name: daemon 就绪核验
+        run: |
+          docker version
+          docker compose version
+
+      - name: 逐项实弹（网络→卷→Compose→容器建站→容器生命周期基线）
+        run: |
+          set -o pipefail
+          rc=0
+          mkdir -p /tmp/recordings
+          run_one(){
+            local tag="$1"; shift
+            echo "===== LIVE-FIRE: $tag ====="
+            rm -f "/tmp/${tag}.rc"
+            timeout -k 5 1800 asciinema rec -q "/tmp/recordings/${tag}.cast" \
+                -c "bash -o pipefail -c 'bash -x $* 2>&1 | tee /tmp/${tag}.log; rc=\${PIPESTATUS[0]}; echo \$rc > /tmp/${tag}.rc; exit \$rc'" || true
+            local src_rc; src_rc="$(cat "/tmp/${tag}.rc" 2>/dev/null || echo 1)"
+            if [ "$src_rc" = "0" ]; then
+              echo "===== $tag: PASS ====="
+            else
+              echo "===== $tag: FAIL (rc=$src_rc) ====="
+              rc=1
+            fi
+          }
+          run_one docker-ext scripts/testenv/docker-ext-live-fire.sh
+          exit $rc
+
+      - name: 录屏脱敏闸（老板令：随包录屏先打码再上传）
+        if: always()
+        run: |
+          set -e
+          shopt -s nullglob
+          for f in /tmp/recordings/*.cast; do python3 scripts/sanitize-cast.py "$f"; done
+      - name: 上传证据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dockerstack3-evidence
+          path: |
+            /tmp/*.log
+            /tmp/recordings/*.cast
+          if-no-files-found: ignore
+
+  filecmd:
+    name: A类跑批③ 文件扩展+命令库/脚本库
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+
+      - name: 沙箱路径兼容层
+        run: |
+          sudo chmod 711 /root
+          sudo mkdir -p /root/workspace/.local/go/bin
+          sudo chown -R "$(whoami)" /root/workspace
+          ln -sf "$(command -v go)" /root/workspace/.local/go/bin/go
+
+      - name: 安装录屏工具
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq asciinema
+
+      - name: 逐项实弹（分块断点续传→回收站→编辑器→命令库→脚本库）
+        run: |
+          set -o pipefail
+          rc=0
+          mkdir -p /tmp/recordings
+          run_one(){
+            local tag="$1"; shift
+            echo "===== LIVE-FIRE: $tag ====="
+            rm -f "/tmp/${tag}.rc"
+            timeout -k 5 1800 asciinema rec -q "/tmp/recordings/${tag}.cast" \
+                -c "bash -o pipefail -c 'bash -x $* 2>&1 | tee /tmp/${tag}.log; rc=\${PIPESTATUS[0]}; echo \$rc > /tmp/${tag}.rc; exit \$rc'" || true
+            local src_rc; src_rc="$(cat "/tmp/${tag}.rc" 2>/dev/null || echo 1)"
+            if [ "$src_rc" = "0" ]; then
+              echo "===== $tag: PASS ====="
+            else
+              echo "===== $tag: FAIL (rc=$src_rc) ====="
+              rc=1
+            fi
+          }
+          run_one files-extra      scripts/testenv/files-extra-live-fire.sh
+          run_one cmdlib-cronlib   scripts/testenv/cmdlib-cronlib-live-fire.sh
+          exit $rc
+
+      - name: 录屏脱敏闸（老板令：随包录屏先打码再上传）
+        if: always()
+        run: |
+          set -e
+          shopt -s nullglob
+          for f in /tmp/recordings/*.cast; do python3 scripts/sanitize-cast.py "$f"; done
+      - name: 上传证据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: filecmd-evidence
+          path: |
+            /tmp/*.log
+            /tmp/recordings/*.cast
+          if-no-files-found: ignore
+
+  certdeploy:
+    name: A类跑批③ 证书自动部署（真实PEM部署链）
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: 安装录屏工具
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq asciinema
+
+      - name: 实弹（校验→备份→写入→落盘校验→失败回滚）
+        run: |
+          set -o pipefail
+          mkdir -p /tmp/recordings
+          timeout -k 5 1800 asciinema rec -q /tmp/recordings/certdeploy.cast \
+            -c "set -o pipefail; dotnet test server/tests --filter 'FullyQualifiedName~CertDeployServiceTests' -m:1 --logger 'console;verbosity=detailed' 2>&1 | tee /tmp/certdeploy.log"
+          echo "===== certdeploy: PASS ====="
+
+      - name: 录屏脱敏闸（老板令：随包录屏先打码再上传）
+        if: always()
+        run: |
+          set -e
+          shopt -s nullglob
+          for f in /tmp/recordings/*.cast; do python3 scripts/sanitize-cast.py "$f"; done
+      - name: 上传证据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: certdeploy-evidence
+          path: |
+            /tmp/*.log
+            /tmp/recordings/*.cast
+          if-no-files-found: ignore
+
+  b0-regression:
+    name: A类跑批③ FR-B0 接手修复回归（三线全量）
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+
+      - name: 安装 .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: 安装 Node 22（与本地开发对齐）
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
+
+      - name: 后端全量（dotnet test，-m:1 禁集合并行）
+        run: |
+          set -o pipefail
+          dotnet test -m:1 --nologo 2>&1 | tee /tmp/dotnet-b0.log
+
+      - name: 被控端全量（Go 32 包）
+        working-directory: agent
+        run: |
+          set -o pipefail
+          go test ./... -count=1 2>&1 | tee /tmp/go-b0.log
+
+      - name: 前端全量（tsc + vitest + build）
+        working-directory: web
+        run: |
+          set -o pipefail
+          npm ci
+          npx tsc --noEmit
+          npx vitest run 2>&1 | tee /tmp/vitest-b0.log
+          npm run build
+
+      - name: 上传回归证据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: b0-regression-evidence
+          path: |
+            /tmp/dotnet-b0.log
+            /tmp/go-b0.log
+            /tmp/vitest-b0.log
+          if-no-files-found: ignore
