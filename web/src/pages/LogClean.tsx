@@ -168,7 +168,7 @@ export default function LogCleanPage() {
             size="small"
             pagination={false}
             rowKey="path"
-            dataSource={lastCleaned}
+            dataSource={lastCleaned} locale={{ emptyText: "暂无清理记录" }}
             columns={[
               { title: "文件", dataIndex: "path" },
               { title: "大小", render: (_: unknown, r: (typeof lastCleaned)[number]) => `${(r.size / 1024).toFixed(1)} KB` },

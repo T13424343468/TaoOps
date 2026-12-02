@@ -341,7 +341,7 @@ export default function K8sPage() {
             {
               key: "nodes", label: "节点",
               children: (
-                <Table rowKey="name" size="small" pagination={false} dataSource={nodes}
+                <Table rowKey="name" size="small" pagination={false} dataSource={nodes} locale={{ emptyText: "暂无集群节点" }}
                   columns={[
                     { title: "名称", dataIndex: "name" },
                     { title: "状态", dataIndex: "status", render: (s: string) => <Tag color={s === "Ready" ? "green" : "red"}>{s}</Tag> },
