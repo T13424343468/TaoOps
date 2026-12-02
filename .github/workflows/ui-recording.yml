@@ -31,7 +31,7 @@ jobs:
         run: dotnet build server/TaoOps.Server.csproj -c Release
 
       - name: 构建被控端
-        run: go build -o "$RUNNER_TEMP/taoops-agent" ./cmd/agent
+        run: cd agent && go build -o "$RUNNER_TEMP/taoops-agent" ./cmd/agent
 
       - name: 安装 Playwright Chromium
         run: |
