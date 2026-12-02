@@ -82,6 +82,12 @@ jobs:
           run_one pma          scripts/testenv/pma-live-fire.sh
           exit $rc
 
+      - name: 录屏脱敏闸（老板令：随包录屏先打码再上传）
+        if: always()
+        run: |
+          set -e
+          shopt -s nullglob
+          for f in /tmp/recordings/*.cast; do python3 scripts/sanitize-cast.py "$f"; done
       - name: 上传证据
         if: always()
         uses: actions/upload-artifact@v4
@@ -161,6 +167,12 @@ jobs:
           run_one_root apps scripts/testenv/apps-live-fire.sh /tmp/apps-data
           exit $rc
 
+      - name: 录屏脱敏闸（老板令：随包录屏先打码再上传）
+        if: always()
+        run: |
+          set -e
+          shopt -s nullglob
+          for f in /tmp/recordings/*.cast; do python3 scripts/sanitize-cast.py "$f"; done
       - name: 上传证据
         if: always()
         uses: actions/upload-artifact@v4
@@ -246,6 +258,12 @@ jobs:
           run_one multidb  scripts/testenv/multidb-live-fire.sh
           exit $rc
 
+      - name: 录屏脱敏闸（老板令：随包录屏先打码再上传）
+        if: always()
+        run: |
+          set -e
+          shopt -s nullglob
+          for f in /tmp/recordings/*.cast; do python3 scripts/sanitize-cast.py "$f"; done
       - name: 上传证据
         if: always()
         uses: actions/upload-artifact@v4
@@ -329,6 +347,12 @@ jobs:
           run_one sshd        scripts/testenv/sshd-live-fire.sh /tmp/sshd-live.log
           exit $rc
 
+      - name: 录屏脱敏闸（老板令：随包录屏先打码再上传）
+        if: always()
+        run: |
+          set -e
+          shopt -s nullglob
+          for f in /tmp/recordings/*.cast; do python3 scripts/sanitize-cast.py "$f"; done
       - name: 上传证据
         if: always()
         uses: actions/upload-artifact@v4
@@ -422,6 +446,12 @@ jobs:
           run_one_root mail    scripts/testenv/mail-live-fire.sh /tmp/mail-live.log
           exit $rc
 
+      - name: 录屏脱敏闸（老板令：随包录屏先打码再上传）
+        if: always()
+        run: |
+          set -e
+          shopt -s nullglob
+          for f in /tmp/recordings/*.cast; do python3 scripts/sanitize-cast.py "$f"; done
       - name: 上传证据
         if: always()
         uses: actions/upload-artifact@v4

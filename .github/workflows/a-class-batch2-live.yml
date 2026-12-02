@@ -54,6 +54,12 @@ jobs:
           run_one_root php-versions scripts/testenv/php-versions-live-fire.sh /tmp/php-versions.log
           exit $rc
 
+      - name: 录屏脱敏闸（老板令：随包录屏先打码再上传）
+        if: always()
+        run: |
+          set -e
+          shopt -s nullglob
+          for f in /tmp/recordings/*.cast; do python3 scripts/sanitize-cast.py "$f"; done
       - name: 上传证据
         if: always()
         uses: actions/upload-artifact@v4
@@ -114,6 +120,12 @@ jobs:
           run_one_root db-live scripts/testenv/db-live-fire.sh /tmp/db-live.log /tmp/db-live-data
           exit $rc
 
+      - name: 录屏脱敏闸（老板令：随包录屏先打码再上传）
+        if: always()
+        run: |
+          set -e
+          shopt -s nullglob
+          for f in /tmp/recordings/*.cast; do python3 scripts/sanitize-cast.py "$f"; done
       - name: 上传证据
         if: always()
         uses: actions/upload-artifact@v4
@@ -193,6 +205,12 @@ jobs:
           git commit -m "evidence(live-fire): tooltasks 录屏+日志直推（产物通道DNS抖动兜底）" || true
           git push || echo "push skipped"
 
+      - name: 录屏脱敏闸（老板令：随包录屏先打码再上传）
+        if: always()
+        run: |
+          set -e
+          shopt -s nullglob
+          for f in /tmp/recordings/*.cast; do python3 scripts/sanitize-cast.py "$f"; done
       - name: 上传证据
         if: always()
         uses: actions/upload-artifact@v4
@@ -227,6 +245,12 @@ jobs:
             -c "set -o pipefail; dotnet test server/tests --filter 'FullyQualifiedName~OpenApiLiveFireTests' -m:1 --logger 'console;verbosity=detailed' 2>&1 | tee /tmp/openapi.log"
           echo "===== openapi: PASS ====="
 
+      - name: 录屏脱敏闸（老板令：随包录屏先打码再上传）
+        if: always()
+        run: |
+          set -e
+          shopt -s nullglob
+          for f in /tmp/recordings/*.cast; do python3 scripts/sanitize-cast.py "$f"; done
       - name: 上传证据
         if: always()
         uses: actions/upload-artifact@v4

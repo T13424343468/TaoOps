@@ -12,8 +12,10 @@ BEARER = re.compile(r'(?i)(bearer\s+)\S+')
 KEYHDR = re.compile(r'(?i)(BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY)')
 
 def redact(text: str) -> str:
-    text = PAT.sub(lambda m: m.group(1) + '***REDACTED***', text)
+    # 顺序敏感：先打 Bearer/basic 认证头（整值），再打键值对；
+    # 反过来 PAT 会把 "Authorization: Bearer" 里的 Bearer 当值吃掉，真密钥反留明文（实测抓出）。
     text = BEARER.sub(lambda m: m.group(1) + '***REDACTED***', text)
+    text = PAT.sub(lambda m: m.group(1) + '***REDACTED***', text)
     return text
 
 def main():
