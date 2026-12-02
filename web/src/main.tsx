@@ -101,6 +101,8 @@ function Root() {
     "--taoops-warn-bg": tokens.warnBg,
     "--taoops-good": tokens.good,
     "--taoops-good-bg": tokens.goodBg,
+    "--taoops-term-bg": "#000000",
+    "--taoops-term-fg": "#00FF00",
   } as React.CSSProperties;
   return (
     <ConfigProvider locale={zhCN}
