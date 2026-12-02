@@ -162,8 +162,26 @@ if (!AGENT_BIN) {
   step("等待节点上线");
   await wait(12000);
 
-  // 多机中控：节点在线（绿）
+  // 多机中控：展开在线节点下拉留证，选真实节点执行批量下发
   await nav("中控", "多机中控", 3000);
+  {
+    const sel = page.locator(".ant-select:has(.ant-select-selection-placeholder)").first();
+    if (await sel.isVisible().catch(() => false)) {
+      await sel.click(); await wait(1000); // 下拉展开，选项清单如实入镜
+      const opt = page.locator(".ant-select-item-option").first();
+      if (await opt.isVisible().catch(() => false)) {
+        await opt.click(); await wait(800);
+        const run = page.getByRole("button", { name: /执行/ }).first();
+        if (await run.isVisible().catch(() => false)) {
+          await run.click(); await wait(5000); // 批量下发真实执行，结果入镜
+        }
+      } else {
+        await wait(2000); // 下拉为空也如实录下
+        await page.keyboard.press("Escape");
+      }
+      await wait(500);
+    }
+  }
   await closeTab("多机中控");
 
   // 总览：节点总数/在线/健康表真实数据
