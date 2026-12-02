@@ -63,6 +63,20 @@ jobs:
           sudo mkdir -p /var/log/taoops-waf /var/log/taoops-sec
           node scripts/ui-recording/rec-ui-states.mjs
 
+      - name: 面板日志关键时间线（命令通道挂接排查）
+        if: always()
+        run: |
+          echo "== Register/Command stream/Heartbeat 时间线 =="
+          grep -aE "Register|Command stream|Heartbeat|attach|node" /tmp/panel.log | tail -80 || true
+
+      - name: 上传面板日志
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: panel-log
+          path: /tmp/panel.log
+          if-no-files-found: warn
+
       - name: 转码 MP4
         run: |
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg
