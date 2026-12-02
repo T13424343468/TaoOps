@@ -127,7 +127,7 @@ for (const [g, label] of [["数据与文件", "数据库"], ["部署与编排", 
 // 2.4 文件：进入不存在目录 → 真实报错
 await nav("数据与文件", "文件", 2200);
 {
-  const sel = page.locator(".ant-select:has(.ant-select-selection-placeholder)").first();
+  const sel = page.locator(".ant-select:has(.ant-select-placeholder)").first();
   if (await sel.isVisible().catch(() => false)) {
     await sel.click(); await wait(600);
     await page.locator(".ant-select-item-option").first().click().catch(() => {});
@@ -165,7 +165,7 @@ if (!AGENT_BIN) {
   // 多机中控：展开在线节点下拉留证，选真实节点执行批量下发
   await nav("中控", "多机中控", 3000);
   {
-    const sel = page.locator(".ant-select:has(.ant-select-selection-placeholder)").first();
+    const sel = page.locator(".ant-select:has(.ant-select-placeholder)").first();
     if (await sel.isVisible().catch(() => false)) {
       await sel.click(); await wait(1000); // 下拉展开，选项清单如实入镜
       const opt = page.locator(".ant-select-item-option").first();
@@ -191,7 +191,7 @@ if (!AGENT_BIN) {
   // 监控告警：选节点看真实采样曲线
   await nav("中控", "监控告警", 2500);
   {
-    const sel = page.locator(".ant-select:has(.ant-select-selection-placeholder)").first();
+    const sel = page.locator(".ant-select:has(.ant-select-placeholder)").first();
     if (await sel.isVisible().catch(() => false)) {
       await sel.click(); await wait(600);
       await page.locator(".ant-select-item-option").first().click().catch(() => {});
@@ -203,7 +203,7 @@ if (!AGENT_BIN) {
   // 文件：真实建目录
   await nav("数据与文件", "文件", 2500);
   {
-    const sel = page.locator(".ant-select:has(.ant-select-selection-placeholder)").first();
+    const sel = page.locator(".ant-select:has(.ant-select-placeholder)").first();
     if (await sel.isVisible().catch(() => false)) {
       await sel.click(); await wait(600);
       await page.locator(".ant-select-item-option").first().click().catch(() => {});
@@ -222,7 +222,7 @@ if (!AGENT_BIN) {
   // 计划任务：真实建任务
   await nav("数据与文件", "计划任务", 2500);
   {
-    const sel = page.locator(".ant-select:has(.ant-select-selection-placeholder)").first();
+    const sel = page.locator(".ant-select:has(.ant-select-placeholder)").first();
     if (await sel.isVisible().catch(() => false)) {
       await sel.click(); await wait(600);
       await page.locator(".ant-select-item-option").first().click().catch(() => {});
