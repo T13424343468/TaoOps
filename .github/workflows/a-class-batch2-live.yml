@@ -39,13 +39,15 @@ jobs:
           run_one_root(){
             local tag="$1"; shift
             echo "===== LIVE-FIRE: $tag (root) ====="
-            if sudo timeout -k 5 1800 asciinema rec -q "/tmp/recordings/${tag}.cast" \
-                -c "set -o pipefail; env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
-              sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log"
+            rm -f "/tmp/${tag}.rc"
+            sudo timeout -k 5 1800 asciinema rec -q "/tmp/recordings/${tag}.cast" \
+                -c "bash -o pipefail -c 'env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root bash -x $* 2>&1 | tee /tmp/${tag}.log; rc=\${PIPESTATUS[0]}; echo \$rc > /tmp/${tag}.rc; exit \$rc'" || true
+            sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log" 2>/dev/null || true
+            local src_rc; src_rc="$(sudo cat "/tmp/${tag}.rc" 2>/dev/null || echo 1)"
+            if [ "$src_rc" = "0" ]; then
               echo "===== $tag: PASS ====="
             else
-              sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log" 2>/dev/null || true
-              echo "===== $tag: FAIL ====="
+              echo "===== $tag: FAIL (rc=$src_rc) ====="
               rc=1
             fi
           }
@@ -97,13 +99,15 @@ jobs:
           run_one_root(){
             local tag="$1"; shift
             echo "===== LIVE-FIRE: $tag (root) ====="
-            if sudo timeout -k 5 1800 asciinema rec -q "/tmp/recordings/${tag}.cast" \
-                -c "set -o pipefail; env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
-              sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log"
+            rm -f "/tmp/${tag}.rc"
+            sudo timeout -k 5 1800 asciinema rec -q "/tmp/recordings/${tag}.cast" \
+                -c "bash -o pipefail -c 'env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root bash -x $* 2>&1 | tee /tmp/${tag}.log; rc=\${PIPESTATUS[0]}; echo \$rc > /tmp/${tag}.rc; exit \$rc'" || true
+            sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log" 2>/dev/null || true
+            local src_rc; src_rc="$(sudo cat "/tmp/${tag}.rc" 2>/dev/null || echo 1)"
+            if [ "$src_rc" = "0" ]; then
               echo "===== $tag: PASS ====="
             else
-              sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log" 2>/dev/null || true
-              echo "===== $tag: FAIL ====="
+              echo "===== $tag: FAIL (rc=$src_rc) ====="
               rc=1
             fi
           }
@@ -151,13 +155,15 @@ jobs:
           run_one_root(){
             local tag="$1"; shift
             echo "===== LIVE-FIRE: $tag (root) ====="
-            if sudo timeout -k 5 1800 asciinema rec -q "/tmp/recordings/${tag}.cast" \
-                -c "set -o pipefail; env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root bash -x $* 2>&1 | tee /tmp/${tag}.log"; then
-              sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log"
+            rm -f "/tmp/${tag}.rc"
+            sudo timeout -k 5 1800 asciinema rec -q "/tmp/recordings/${tag}.cast" \
+                -c "bash -o pipefail -c 'env GOCACHE=/tmp/gocache-root GOMODCACHE=/tmp/gomodcache-root GOPATH=/tmp/gopath-root bash -x $* 2>&1 | tee /tmp/${tag}.log; rc=\${PIPESTATUS[0]}; echo \$rc > /tmp/${tag}.rc; exit \$rc'" || true
+            sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log" 2>/dev/null || true
+            local src_rc; src_rc="$(sudo cat "/tmp/${tag}.rc" 2>/dev/null || echo 1)"
+            if [ "$src_rc" = "0" ]; then
               echo "===== $tag: PASS ====="
             else
-              sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log" 2>/dev/null || true
-              echo "===== $tag: FAIL ====="
+              echo "===== $tag: FAIL (rc=$src_rc) ====="
               rc=1
             fi
           }

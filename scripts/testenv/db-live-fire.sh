@@ -12,10 +12,16 @@ cd "$MOD_ROOT/agent"
 export PATH="/root/workspace/.local/go/bin:$PATH"
 
 echo "== FR-B2-2/B2-3 增量备份与配额实弹验证开始 ==" | tee -a "$OUT"
-# mysqld 在位保障（runner 重启后服务可能未起）
-sudo service mysql start || true
+# mysqld 在位保障：runner 镜像可能预装带口令的 MySQL——统一重建数据目录，
+# root@localhost 置为空口令（与面板 root socket 口径一致），确保模块 mysql 直连可用。
+sudo service mysql stop || sudo systemctl stop mysql || true
 sleep 2
-mysqladmin ping || { echo "FAIL: mysqld not running" | tee -a "$OUT"; exit 1; }
+sudo rm -rf /var/lib/mysql
+sudo mkdir -p /var/lib/mysql && sudo chown mysql:mysql /var/lib/mysql
+sudo mysqld --initialize-insecure --user=mysql 2>&1 | tee -a "$OUT" || true
+sudo service mysql start || sudo systemctl start mysql
+sleep 3
+mysql -uroot -e "SELECT VERSION();" || { echo "FAIL: mysql root unreachable" | tee -a "$OUT"; exit 1; }
 
 go test ./internal/modules/db/ -run 'TestMysqlBinlogLiveFire|TestMysqlQuotaLiveFire' -v 2>&1 | tee /tmp/db-live-verbose.log | grep -E "PASS|FAIL|ok " | sed 's/^/    /' | tee -a "$OUT"
 go test ./internal/modules/db/ -run 'TestMysqlBinlogLiveFire|TestMysqlQuotaLiveFire' > /dev/null
