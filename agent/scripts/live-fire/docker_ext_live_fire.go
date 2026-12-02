@@ -137,10 +137,10 @@ func main() {
 		fmt.Printf("LIVE-FIRE compose plugin: %s\n", c.Version)
 	}
 	composeYaml := "services:\n  sleeper:\n    image: busybox:latest\n    command: sleep 300\n"
-	if err := m.ComposeSave(stack, base64.StdEncoding.EncodeToString([]byte(composeYaml))); err != nil {
+	const file = "compose.yaml"
+	if err := m.ComposeSave(file, base64.StdEncoding.EncodeToString([]byte(composeYaml))); err != nil {
 		fail("compose save: %v", err)
 	}
-	const file = "compose.yaml"
 	if _, err := m.ComposeUp(stack, file); err != nil {
 		fail("compose up: %v", err)
 	}
@@ -154,7 +154,7 @@ func main() {
 	if _, err := m.ComposeDown(stack, file); err != nil {
 		fail("compose down: %v", err)
 	}
-	if err := m.ComposeDelete(stack); err != nil {
+	if err := m.ComposeDelete(file); err != nil {
 		fail("compose delete: %v", err)
 	}
 	fmt.Println("LIVE-FIRE compose save/up/ps/logs/down/delete PASS")
