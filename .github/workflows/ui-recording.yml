@@ -28,9 +28,8 @@ jobs:
 
       - name: 安装 Playwright Chromium
         run: |
-          cd web
-          npm i --no-save playwright
-          npx playwright install --with-deps chromium
+          npm i --no-save playwright --prefix "$GITHUB_WORKSPACE"
+          npx --prefix "$GITHUB_WORKSPACE" playwright install --with-deps chromium
 
       - name: 启动面板
         run: |
