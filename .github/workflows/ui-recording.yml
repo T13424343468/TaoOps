@@ -35,7 +35,8 @@ jobs:
       - name: 启动面板
         run: |
           cd server
-          TAOOPS_INSECURE=1 TAOOPS_PORT=5241 TAOOPS_WEB_DIST="$GITHUB_WORKSPACE/web/dist" \
+          mkdir -p "$RUNNER_TEMP/taoops-data"
+          TAOOPS_INSECURE=1 TAOOPS_PORT=5241 TAOOPS_DATA_DIR="$RUNNER_TEMP/taoops-data" TAOOPS_WEB_DIST="$GITHUB_WORKSPACE/web/dist" \
             nohup dotnet run --no-build -c Release > /tmp/panel.log 2>&1 &
           ok=0
           for i in $(seq 1 60); do
