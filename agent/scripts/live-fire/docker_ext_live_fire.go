@@ -84,10 +84,18 @@ func main() {
 	if err := m.NetworkConnect(net, box); err != nil {
 		fail("network connect: %v", err)
 	}
-	if out, _, err := realRun("docker", []string{"inspect", "-f", "{{range .NetworkSettings.Networks}}{{.Name}} {{end}}", box}, ""); err != nil || !strings.Contains(out, net) {
-		fail("network connect not visible on container (out=%q err=%v)", strings.TrimSpace(out), err)
+	// 连接核验走 docker network inspect（Containers 字段含容器名），stderr 带入诊断。
+	niOut, niErrb, niErr := realRun("docker", []string{"network", "inspect", net}, "")
+	if niErr != nil {
+		if psOut, _, psErr := realRun("docker", []string{"ps", "-a"}, ""); psErr == nil {
+			fmt.Printf("DIAG docker ps -a:\n%s\n", psOut)
+		}
+		fail("network inspect: %v (%s)", niErr, niErrb)
 	}
-	fmt.Printf("LIVE-FIRE network connected to %s (inspect verified)\n", box)
+	if !strings.Contains(niOut, box) {
+		fail("network %s does not list container %s: %s", net, box, niOut)
+	}
+	fmt.Printf("LIVE-FIRE network connected to %s (network inspect verified)\n", box)
 
 	if err := m.NetworkDisconnect(net, box); err != nil {
 		fail("network disconnect: %v", err)
