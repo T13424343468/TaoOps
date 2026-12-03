@@ -40,7 +40,7 @@ jobs:
           mkdir -p /tmp/recordings
           tag=secguard
           rm -f "/tmp/${tag}.rc"
-          sudo -E env "PATH=$PATH" "HOME=$HOME" \
+          sudo env "PATH=$PATH" "HOME=$HOME" "TAOOPS_SEC_LIVE=1" \
             timeout -k 5 1800 asciinema rec -q "/tmp/recordings/${tag}.cast" \
             -c "bash -o pipefail -c 'bash -x scripts/testenv/sechard-live-fire.sh 2>&1 | tee /tmp/${tag}.log; rc=\${PIPESTATUS[0]}; echo \$rc > /tmp/${tag}.rc; exit \$rc'" || true
           sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log" 2>/dev/null || true
@@ -98,7 +98,7 @@ jobs:
           mkdir -p /tmp/recordings
           tag=pam2fa
           rm -f "/tmp/${tag}.rc"
-          sudo -E env "PATH=$PATH" "HOME=$HOME" \
+          sudo env "PATH=$PATH" "HOME=$HOME" "TAOOPS_SEC_LIVE=1" \
             timeout -k 5 1800 asciinema rec -q "/tmp/recordings/${tag}.cast" \
             -c "bash -o pipefail -c 'bash -x scripts/testenv/pam2fa-live-fire.sh 2>&1 | tee /tmp/${tag}.log; rc=\${PIPESTATUS[0]}; echo \$rc > /tmp/${tag}.rc; exit \$rc'" || true
           sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log" 2>/dev/null || true
