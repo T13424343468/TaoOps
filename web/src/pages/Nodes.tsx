@@ -65,7 +65,9 @@ export default function Nodes() {
         body: JSON.stringify({
           module,
           args: opName ? [opName] : [],
-          node_ids: selected,
+          // 缺陷③修复（老板令 2026-12-03）：字段名对齐服务端 DTO BatchOpRequest.NodeIds
+          // （ASP.NET Core 默认仅大小写不敏感，snake_case 的 node_ids 绑定不上，恒 400）。
+          nodeIds: selected,
         }),
       });
       setResult(res);

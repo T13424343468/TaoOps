@@ -10,7 +10,6 @@ import {
   ThunderboltOutlined,
 } from "@ant-design/icons";
 import { api, wsUrl } from "../api/client";
-import { mockNodes } from "../api/mock";
 
 // Real WebSocket terminal: /ws/agent/{nodeId}/terminal (protocol contract §1).
 // FR-B7-1 会话录像审计：录像列表 / 分页回放（asciicast v2 按时间轴渲染）/
@@ -144,7 +143,17 @@ export function parseCast(text: string): { events: CastEvent[]; error?: string }
 }
 
 export default function TermPage() {
-  const [nodeId, setNodeId] = useState(mockNodes()[0]?.nodeId ?? "node-01");
+  // 缺陷②修复（老板令 2026-12-03）：节点下拉接真实 /api/nodes，替换 mockNodes() 硬编码假数据。
+  const [nodes, setNodes] = useState<{ nodeId: string; hostname: string }[]>([]);
+  const [nodeId, setNodeId] = useState("");
+  useEffect(() => {
+    api<{ nodeId: string; hostname: string }[]>("/api/nodes")
+      .then((list) => {
+        setNodes(list);
+        setNodeId((cur) => cur || list[0]?.nodeId || "");
+      })
+      .catch(() => setNodes([]));
+  }, []);
   const [lines, setLines] = useState<string[]>([]);
   const [input, setInput] = useState("");
   const [connected, setConnected] = useState(false);
@@ -341,6 +350,7 @@ export default function TermPage() {
   useEffect(() => () => wsRef.current?.close(), []);
 
   const connect = () => {
+    if (!nodeId) { message.warning("暂无节点，请先在被控端启动 agent 接入"); return; }
     wsRef.current?.close();
     setLines([]);
     const ws = new WebSocket(wsUrl(nodeId, "terminal"));
@@ -367,7 +377,8 @@ export default function TermPage() {
       <Typography.Title level={4}>终端</Typography.Title>
       <Space style={{ marginBottom: 8 }}>
         <Select value={nodeId} onChange={setNodeId} style={{ width: 200 }}
-          options={mockNodes().map((n) => ({ value: n.nodeId, label: `${n.hostname} (${n.nodeId})` }))} />
+          placeholder="暂无节点，请先接入被控端"
+          options={nodes.map((n) => ({ value: n.nodeId, label: `${n.hostname} (${n.nodeId})` }))} />
         <Button type="primary" onClick={connect}>{connected ? "重连" : "连接节点"}</Button>
       </Space>
       <div ref={boxRef} style={{ background: "var(--taoops-term-bg, #000)", color: "var(--taoops-term-fg, #0f0)", fontFamily: "monospace", fontSize: 13, height: 420, overflow: "auto", padding: 8, borderRadius: 4, whiteSpace: "pre-wrap" }}>

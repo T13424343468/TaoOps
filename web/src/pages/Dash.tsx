@@ -56,6 +56,15 @@ export default function DashPage() {
 
   useEffect(() => { void loadNodes(); }, [loadNodes]);
   useEffect(() => { void loadPeak(nodes); }, [nodes, loadPeak]);
+  // 缺陷①修复（老板令 2026-12-03）：keep-alive 页签切回总览时重拉节点，消除陈旧渲染
+  // （页签壳 display 切换不卸载组件，仅靠挂载加载会在切回时显示旧数据）。
+  useEffect(() => {
+    const onActivate = (e: Event) => {
+      if ((e as CustomEvent<string>).detail === "/dash") void loadNodes(); // /dash = registry HOME_PATH
+    };
+    window.addEventListener("taoops_tab_activated", onActivate);
+    return () => window.removeEventListener("taoops_tab_activated", onActivate);
+  }, [loadNodes]);
   // K8s 集群健康：无集群时静默为空，不报错（面板可能只管单机）。
   useEffect(() => {
     api<ClusterHealth[]>("/api/k8s/health").then(setK8sHealth).catch(() => setK8sHealth([]));

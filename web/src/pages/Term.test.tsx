@@ -65,6 +65,10 @@ function ok(output: string) {
   return Promise.resolve({ exit_code: 0, output, request_id: "r" });
 }
 
+// 缺陷②修复适配：终端页节点下拉改接真实 /api/nodes，交互前等待节点加载完成，
+// 保证后续扩展操作调用携带已就绪的 nodeId（测试桩返回 n1/h1）。
+const waitNodeLoaded = () => waitFor(() => expect(screen.getByText("h1 (n1)")).toBeTruthy());
+
 afterEach(async () => {
   // 先冲掉挂起的 React 调度宏任务（MessageChannel 回调），避免 jsdom
   // 环境拆除后 window 已删才触发 performWorkUntilDeadline 的竞态崩溃。
@@ -124,6 +128,7 @@ describe("parseCast (asciicast v2)", () => {
 describe("TermPage FR-B7-1 recordings", () => {
   it("loads recording list and renders entries", async () => {
     render(<TermPage />);
+    await waitNodeLoaded();
     fireEvent.click(screen.getByText("加载录像列表"));
     await waitFor(() => expect(screen.getByText("term-0001")).toBeTruthy());
     expect(screen.getByText(/abcd1234efgh/)).toBeTruthy();
@@ -132,6 +137,7 @@ describe("TermPage FR-B7-1 recordings", () => {
 
   it("replays recording on a timeline", async () => {
     render(<TermPage />);
+    await waitNodeLoaded();
     fireEvent.click(screen.getByText("加载录像列表"));
     await waitFor(() => expect(screen.getByText("term-0001")).toBeTruthy());
     fireEvent.click(screen.getByText("回放"));
@@ -144,6 +150,7 @@ describe("TermPage FR-B7-1 recordings", () => {
 
   it("verify triggers endpoint and shows pass tag", async () => {
     render(<TermPage />);
+    await waitNodeLoaded();
     fireEvent.click(screen.getByText("加载录像列表"));
     await waitFor(() => expect(screen.getByText("term-0001")).toBeTruthy());
     fireEvent.click(screen.getByText("校验"));
@@ -157,6 +164,7 @@ describe("TermPage FR-B7-1 recordings", () => {
 describe("TermPage FR-B7-3 port forwarding", () => {
   it("loads pf status and renders rules", async () => {
     render(<TermPage />);
+    await waitNodeLoaded();
     fireEvent.click(screen.getByText("刷新状态"));
     await waitFor(() => expect(screen.getByText("mysql")).toBeTruthy());
     expect(screen.getByText("0.0.0.0:8080")).toBeTruthy();
@@ -166,12 +174,13 @@ describe("TermPage FR-B7-3 port forwarding", () => {
 
   it("adds a rule via pf_add and reloads", async () => {
     render(<TermPage />);
+    await waitNodeLoaded();
     fireEvent.change(screen.getByPlaceholderText("规则名称"), { target: { value: "redis" } });
     fireEvent.change(screen.getByPlaceholderText("监听 0.0.0.0:8080"), { target: { value: "0.0.0.0:6379" } });
     fireEvent.change(screen.getByPlaceholderText("目标 127.0.0.1:3306"), { target: { value: "127.0.0.1:6379" } });
     fireEvent.click(screen.getByText("添加规则"));
     await waitFor(() => {
-      const call = mockApi.mock.calls.find(([p, init]) => p === "/api/nodes/node-01/term/ext" && init && JSON.parse(String(init.body)).op === "pf_add");
+      const call = mockApi.mock.calls.find(([p, init]) => p === "/api/nodes/n1/term/ext" && init && JSON.parse(String(init.body)).op === "pf_add");
       expect(call).toBeTruthy();
       expect(JSON.parse(String(call![1]!.body))).toMatchObject({
         op: "pf_add", name: "redis", listen: "0.0.0.0:6379", target: "127.0.0.1:6379",
@@ -181,11 +190,12 @@ describe("TermPage FR-B7-3 port forwarding", () => {
 
   it("toggles rule enabled via pf_set", async () => {
     render(<TermPage />);
+    await waitNodeLoaded();
     fireEvent.click(screen.getByText("刷新状态"));
     await waitFor(() => expect(screen.getByText("mysql")).toBeTruthy());
     fireEvent.click(screen.getByRole("switch"));
     await waitFor(() => {
-      const call = mockApi.mock.calls.find(([p, init]) => p === "/api/nodes/node-01/term/ext" && init && JSON.parse(String(init.body)).op === "pf_set");
+      const call = mockApi.mock.calls.find(([p, init]) => p === "/api/nodes/n1/term/ext" && init && JSON.parse(String(init.body)).op === "pf_set");
       expect(call).toBeTruthy();
       expect(JSON.parse(String(call![1]!.body))).toMatchObject({ op: "pf_set", id: "pf-1", enabled: "false" });
     });
@@ -193,11 +203,12 @@ describe("TermPage FR-B7-3 port forwarding", () => {
 
   it("removes a rule via pf_remove", async () => {
     render(<TermPage />);
+    await waitNodeLoaded();
     fireEvent.click(screen.getByText("刷新状态"));
     await waitFor(() => expect(screen.getByText("mysql")).toBeTruthy());
     fireEvent.click(screen.getByText("删除"));
     await waitFor(() => {
-      const call = mockApi.mock.calls.find(([p, init]) => p === "/api/nodes/node-01/term/ext" && init && JSON.parse(String(init.body)).op === "pf_remove");
+      const call = mockApi.mock.calls.find(([p, init]) => p === "/api/nodes/n1/term/ext" && init && JSON.parse(String(init.body)).op === "pf_remove");
       expect(call).toBeTruthy();
       expect(JSON.parse(String(call![1]!.body))).toMatchObject({ op: "pf_remove", id: "pf-1" });
     });
@@ -207,6 +218,7 @@ describe("TermPage FR-B7-3 port forwarding", () => {
 describe("TermPage FR-B7-4 command library", () => {
   it("loads snippet list and renders entries", async () => {
     render(<TermPage />);
+    await waitNodeLoaded();
     fireEvent.click(screen.getByText("刷新列表"));
     await waitFor(() => expect(screen.getByText("disk")).toBeTruthy());
     expect(screen.getByText("df -h")).toBeTruthy();
@@ -215,11 +227,12 @@ describe("TermPage FR-B7-4 command library", () => {
 
   it("adds a snippet via cmd_add", async () => {
     render(<TermPage />);
+    await waitNodeLoaded();
     fireEvent.change(screen.getByPlaceholderText("片段名称"), { target: { value: "mem" } });
     fireEvent.change(screen.getByPlaceholderText("命令，如 systemctl status nginx"), { target: { value: "free -m" } });
     fireEvent.click(screen.getByText("添加片段"));
     await waitFor(() => {
-      const call = mockApi.mock.calls.find(([p, init]) => p === "/api/nodes/node-01/term/ext" && init && JSON.parse(String(init.body)).op === "cmd_add");
+      const call = mockApi.mock.calls.find(([p, init]) => p === "/api/nodes/n1/term/ext" && init && JSON.parse(String(init.body)).op === "cmd_add");
       expect(call).toBeTruthy();
       expect(JSON.parse(String(call![1]!.body))).toMatchObject({ op: "cmd_add", name: "mem", command: "free -m" });
     });
@@ -227,17 +240,19 @@ describe("TermPage FR-B7-4 command library", () => {
 
   it("runs a snippet and shows output", async () => {
     render(<TermPage />);
+    await waitNodeLoaded();
     fireEvent.click(screen.getByText("刷新列表"));
     await waitFor(() => expect(screen.getByText("disk")).toBeTruthy());
     fireEvent.click(screen.getAllByText("运行").find((el) => el.closest("button")) as HTMLElement);
     await waitFor(() => expect(screen.getByTestId("snip-run-output")).toBeTruthy());
     expect(screen.getByTestId("snip-run-output").textContent).toContain("total 4");
-    const call = mockApi.mock.calls.find(([p, init]) => p === "/api/nodes/node-01/term/ext" && init && JSON.parse(String(init.body)).op === "cmd_run");
+    const call = mockApi.mock.calls.find(([p, init]) => p === "/api/nodes/n1/term/ext" && init && JSON.parse(String(init.body)).op === "cmd_run");
     expect(JSON.parse(String(call![1]!.body))).toMatchObject({ op: "cmd_run", id: "snip-1" });
   });
 
   it("edits a snippet via cmd_update", async () => {
     render(<TermPage />);
+    await waitNodeLoaded();
     fireEvent.click(screen.getByText("刷新列表"));
     await waitFor(() => expect(screen.getByText("disk")).toBeTruthy());
     fireEvent.click(screen.getByText(/编\s*辑/));
@@ -245,7 +260,7 @@ describe("TermPage FR-B7-4 command library", () => {
     fireEvent.change(screen.getByPlaceholderText("片段名称"), { target: { value: "disk2" } });
     fireEvent.click(screen.getByText("保存修改"));
     await waitFor(() => {
-      const call = mockApi.mock.calls.find(([p, init]) => p === "/api/nodes/node-01/term/ext" && init && JSON.parse(String(init.body)).op === "cmd_update");
+      const call = mockApi.mock.calls.find(([p, init]) => p === "/api/nodes/n1/term/ext" && init && JSON.parse(String(init.body)).op === "cmd_update");
       expect(call).toBeTruthy();
       expect(JSON.parse(String(call![1]!.body))).toMatchObject({ op: "cmd_update", id: "snip-1", name: "disk2" });
     });
@@ -253,11 +268,12 @@ describe("TermPage FR-B7-4 command library", () => {
 
   it("removes a snippet via cmd_remove", async () => {
     render(<TermPage />);
+    await waitNodeLoaded();
     fireEvent.click(screen.getByText("刷新列表"));
     await waitFor(() => expect(screen.getByText("disk")).toBeTruthy());
     fireEvent.click(screen.getByText("删除"));
     await waitFor(() => {
-      const call = mockApi.mock.calls.find(([p, init]) => p === "/api/nodes/node-01/term/ext" && init && JSON.parse(String(init.body)).op === "cmd_remove");
+      const call = mockApi.mock.calls.find(([p, init]) => p === "/api/nodes/n1/term/ext" && init && JSON.parse(String(init.body)).op === "cmd_remove");
       expect(call).toBeTruthy();
       expect(JSON.parse(String(call![1]!.body))).toMatchObject({ op: "cmd_remove", id: "snip-1" });
     });

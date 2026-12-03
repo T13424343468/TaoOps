@@ -67,6 +67,14 @@ export default function TabShell() {
     localStorage.setItem(TABS_KEY, JSON.stringify({ v: 1, tabs: state.tabs, active: state.active }));
   }, [state]);
 
+  // 缺陷①修复（老板令 2026-12-03）：keep-alive 页签切回时广播激活事件，
+  // 供页面重拉数据消除陈旧渲染（总览等）。首次挂载不广播（页面自身加载）。
+  const activatedOnce = useRef(false);
+  useEffect(() => {
+    if (!activatedOnce.current) { activatedOnce.current = true; return; }
+    window.dispatchEvent(new CustomEvent<string>("taoops_tab_activated", { detail: state.active }));
+  }, [state.active]);
+
   const activate = (path: string) => {
     if (stateRef.current.active === path) return;
     setState((s) => ({ ...s, active: path }));
