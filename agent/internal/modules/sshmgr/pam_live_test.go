@@ -83,8 +83,8 @@ func TestPam2faLiveFire(t *testing.T) {
 		t.Fatal("second TotpDisable should fail (not wired)")
 	}
 
-	// 5) 审计留证：enable/disable 均入账
-	audit, err := os.ReadFile(logPath)
+	// 5) 审计留证：enable/disable 均入账（审计账本在备份目录 audit.jsonl）
+	audit, err := os.ReadFile(filepath.Join(cfgDir, "backups", "audit.jsonl"))
 	if err != nil {
 		t.Fatalf("read audit log: %v", err)
 	}
