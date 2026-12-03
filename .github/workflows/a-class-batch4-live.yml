@@ -1,0 +1,128 @@
+# TaoOps A 类真测矩阵跑批④（老板令 2026-12-03：赶紧把剩下的全部测完，红绿都报）
+# A 类收尾两个 job：
+#   secroot（FR-B5-1/2/3 加固基线真扫：runner root 实弹新跑，补跑批①批内门控跳过的新鲜证据）、
+#   pam2fa（FR-B9-5 PAM 2FA 装包后复验：真实安装 libpam-google-authenticator →
+#           TotpStatus 在位 → TotpEnable 真实写入 /etc/pam.d/sshd → 重复启用被拒 →
+#           TotpDisable 真实回滚 → 审计留证）。
+# 全程录屏（.cast）随证据落库，上传前过脱敏闸（老板令 2026-12-02）。
+name: a-class-batch4-live
+
+on:
+  workflow_dispatch:
+
+jobs:
+  secroot:
+    name: A类跑批④ 加固基线真扫（root 实弹）
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+
+      - name: 沙箱路径兼容层
+        run: |
+          sudo chmod 711 /root
+          sudo mkdir -p /root/workspace/.local/go/bin
+          sudo chown -R "$(whoami)" /root/workspace
+          ln -sf "$(command -v go)" /root/workspace/.local/go/bin/go
+
+      - name: 安装录屏工具
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq asciinema
+
+      - name: 加固基线实弹（真实 /etc 扫描+加固+违规词+报告，root 臂整体以 root 录屏）
+        run: |
+          set -o pipefail
+          mkdir -p /tmp/recordings
+          tag=secguard
+          rm -f "/tmp/${tag}.rc"
+          sudo -E env "PATH=$PATH" "HOME=$HOME" \
+            timeout -k 5 1800 asciinema rec -q "/tmp/recordings/${tag}.cast" \
+            -c "bash -o pipefail -c 'bash -x scripts/testenv/sechard-live-fire.sh 2>&1 | tee /tmp/${tag}.log; rc=\${PIPESTATUS[0]}; echo \$rc > /tmp/${tag}.rc; exit \$rc'" || true
+          sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log" 2>/dev/null || true
+          src_rc="$(sudo cat "/tmp/${tag}.rc" 2>/dev/null || echo 1)"
+          sudo chown "$(id -u):$(id -g)" "/tmp/${tag}.rc" 2>/dev/null || true
+          if [ "$src_rc" = "0" ]; then
+            echo "===== ${tag}: PASS ====="
+          else
+            echo "===== ${tag}: FAIL (rc=$src_rc) ====="
+            exit 1
+          fi
+
+      - name: 录屏脱敏闸（老板令：随包录屏先打码再上传）
+        if: always()
+        run: |
+          set -e
+          shopt -s nullglob
+          for f in /tmp/recordings/*.cast; do python3 scripts/sanitize-cast.py "$f"; done
+      - name: 上传证据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: secroot-evidence
+          path: |
+            /tmp/*.log
+            /tmp/recordings/*.cast
+          if-no-files-found: ignore
+
+  pam2fa:
+    name: A类跑批④ PAM 2FA 装包复验（真实 PAM 栈）
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+
+      - name: 沙箱路径兼容层
+        run: |
+          sudo chmod 711 /root
+          sudo mkdir -p /root/workspace/.local/go/bin
+          sudo chown -R "$(whoami)" /root/workspace
+          ln -sf "$(command -v go)" /root/workspace/.local/go/bin/go
+
+      - name: 安装录屏工具
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq asciinema
+
+      - name: PAM 2FA 实弹（真实装包→启用→校验→回滚→审计，root 臂整体以 root 录屏）
+        run: |
+          set -o pipefail
+          mkdir -p /tmp/recordings
+          tag=pam2fa
+          rm -f "/tmp/${tag}.rc"
+          sudo -E env "PATH=$PATH" "HOME=$HOME" \
+            timeout -k 5 1800 asciinema rec -q "/tmp/recordings/${tag}.cast" \
+            -c "bash -o pipefail -c 'bash -x scripts/testenv/pam2fa-live-fire.sh 2>&1 | tee /tmp/${tag}.log; rc=\${PIPESTATUS[0]}; echo \$rc > /tmp/${tag}.rc; exit \$rc'" || true
+          sudo chown "$(id -u):$(id -g)" "/tmp/recordings/${tag}.cast" "/tmp/${tag}.log" 2>/dev/null || true
+          src_rc="$(sudo cat "/tmp/${tag}.rc" 2>/dev/null || echo 1)"
+          sudo chown "$(id -u):$(id -g)" "/tmp/${tag}.rc" 2>/dev/null || true
+          if [ "$src_rc" = "0" ]; then
+            echo "===== ${tag}: PASS ====="
+          else
+            echo "===== ${tag}: FAIL (rc=$src_rc) ====="
+            exit 1
+          fi
+
+      - name: 录屏脱敏闸（老板令：随包录屏先打码再上传）
+        if: always()
+        run: |
+          set -e
+          shopt -s nullglob
+          for f in /tmp/recordings/*.cast; do python3 scripts/sanitize-cast.py "$f"; done
+      - name: 上传证据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pam2fa-evidence
+          path: |
+            /tmp/*.log
+            /tmp/recordings/*.cast
+          if-no-files-found: ignore
