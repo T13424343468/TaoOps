@@ -1,0 +1,92 @@
++ set -euo pipefail
++++ dirname scripts/testenv/pam2fa-live-fire.sh
+++ cd scripts/testenv
+++ pwd
++ BASE=/home/runner/work/TaoOps/TaoOps/scripts/testenv
+++ cd /home/runner/work/TaoOps/TaoOps/scripts/testenv/../..
+++ pwd
++ SRC=/home/runner/work/TaoOps/TaoOps
++ GO=/root/workspace/.local/go/bin/go
+++ date +%Y%m%d-%H%M%S
++ OUT=/home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-pam2fa-20261203-060750.log
+++ dirname /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-pam2fa-20261203-060750.log
++ mkdir -p /home/runner/work/TaoOps/TaoOps/docs/reviews
+++ id -u
++ '[' 0 = 0 ']'
++ PAM_FILE=/etc/pam.d/sshd
+++ mktemp
++ BACKUP=/tmp/tmp.oeYHQYklhW
++ cp /etc/pam.d/sshd /tmp/tmp.oeYHQYklhW
++ trap restore EXIT
++ log '== FR-B9-5 PAM 2FA 装包复验开始 =='
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-pam2fa-20261203-060750.log
+++ date '+%F %T'
++ echo '[2026-12-03 06:07:50] == FR-B9-5 PAM 2FA 装包复验开始 =='
+[2026-12-03 06:07:50] == FR-B9-5 PAM 2FA 装包复验开始 ==
++ log '安装 libpam-google-authenticator（真实装包）'
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-pam2fa-20261203-060750.log
+++ date '+%F %T'
++ echo '[2026-12-03 06:07:50] 安装 libpam-google-authenticator（真实装包）'
+[2026-12-03 06:07:50] 安装 libpam-google-authenticator（真实装包）
++ export DEBIAN_FRONTEND=noninteractive
++ DEBIAN_FRONTEND=noninteractive
++ apt-get install -y -qq libpam-google-authenticator
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-pam2fa-20261203-060750.log
+Selecting previously unselected package libpam-google-authenticator.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 214436 files and directories currently installed.)
+Preparing to unpack .../libpam-google-authenticator_20250213-1.11-0.1build1_amd64v3.deb ...
+Unpacking libpam-google-authenticator (20250213-1.11-0.1build1) ...
+Selecting previously unselected package libqrencode4:amd64.
+Preparing to unpack .../libqrencode4_4.1.1-2build1_amd64v3.deb ...
+Unpacking libqrencode4:amd64 (4.1.1-2build1) ...
+Setting up libqrencode4:amd64 (4.1.1-2build1) ...
+Setting up libpam-google-authenticator (20250213-1.11-0.1build1) ...
+Processing triggers for man-db (2.13.1-1build1) ...
+Not building database; man-db/auto-update is not 'true'.
+Processing triggers for libc-bin (2.43-2ubuntu2.7) ...
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart hosted-compute-agent.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-pam2fa-20261203-060750.log
++ ls -l /usr/lib/x86_64-linux-gnu/security/pam_google_authenticator.so
+-rw-r--r-- 1 root root 43264 Feb  3  2026 /usr/lib/x86_64-linux-gnu/security/pam_google_authenticator.so
++ log '执行 PAM 2FA 实弹全链（Go test，真实 PAM 栈写入与回滚）'
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-pam2fa-20261203-060750.log
+++ date '+%F %T'
++ echo '[2026-12-03 06:07:52] 执行 PAM 2FA 实弹全链（Go test，真实 PAM 栈写入与回滚）'
+[2026-12-03 06:07:52] 执行 PAM 2FA 实弹全链（Go test，真实 PAM 栈写入与回滚）
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-pam2fa-20261203-060750.log
++ cd /home/runner/work/TaoOps/TaoOps/agent
+++ dirname /root/workspace/.local/go/bin/go
++ export PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin GOPROXY=https://goproxy.cn,direct
++ PATH=/root/workspace/.local/go/bin:/home/runner/go/bin:/opt/hostedtoolcache/go/1.23.12/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ GOPROXY=https://goproxy.cn,direct
++ export TAOOPS_PAM_LIVE=1 TAOOPS_PAM_LIVE_PAM_PATH=/etc/pam.d/sshd
++ TAOOPS_PAM_LIVE=1
++ TAOOPS_PAM_LIVE_PAM_PATH=/etc/pam.d/sshd
++ /root/workspace/.local/go/bin/go test -v -run TestPam2faLiveFire ./internal/modules/sshmgr/
+=== RUN   TestPam2faLiveFire
+--- PASS: TestPam2faLiveFire (0.03s)
+PASS
+ok  	taoops/agent/internal/modules/sshmgr	0.032s
++ grep -q -- '--- PASS' /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-pam2fa-20261203-060750.log
++ log '== FR-B9-5 PAM 2FA 装包复验结束，LIVE-FIRE-OK =='
++ tee -a /home/runner/work/TaoOps/TaoOps/docs/reviews/live-fire-pam2fa-20261203-060750.log
+++ date '+%F %T'
++ echo '[2026-12-03 06:07:57] == FR-B9-5 PAM 2FA 装包复验结束，LIVE-FIRE-OK =='
+[2026-12-03 06:07:57] == FR-B9-5 PAM 2FA 装包复验结束，LIVE-FIRE-OK ==
++ echo LIVE-FIRE-OK
++ restore
++ '[' -f /tmp/tmp.oeYHQYklhW ']'
++ cp /tmp/tmp.oeYHQYklhW /etc/pam.d/sshd
++ rm -f /tmp/tmp.oeYHQYklhW
