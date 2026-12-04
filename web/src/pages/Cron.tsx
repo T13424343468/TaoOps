@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card, Drawer, Form, Input, Popconfirm, Select, Space, Table, Typography, message } from "antd";
 import { api } from "../api/client";
+import { useRefreshOnTabActivate } from "../hooks/useRefreshOnTabActivate";
 
 // 计划任务页（真连 POST /api/nodes/{id}/cron，backlog B2 切真）。
 // 任务列表/新增/删除/立即执行/执行日志，走 cron.manage 通道；list/logs 只读，add/remove/run 限 Operator+。
@@ -88,6 +89,8 @@ export default function Cron() {
   }, [nodeId]);
 
   useEffect(() => { refresh(); }, [refresh]);
+  // 同型隐患修复（老板令 2026-12-04「必须修」）：切回页签重拉计划任务。
+  useRefreshOnTabActivate("/cron", refresh);
 
   const onAdd = async () => {
     const values = await form.validateFields();

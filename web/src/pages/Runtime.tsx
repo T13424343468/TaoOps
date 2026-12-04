@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Switch, Table, Tabs, Tag, Typography, message } from "antd";
 import { api } from "../api/client";
+import { useRefreshOnTabActivate } from "../hooks/useRefreshOnTabActivate";
 
 // 运行时页（FR-B1-4 项目生命周期 + FR-B1-7/B9-3 进程守护）：真连 POST /api/nodes/{id}/runtime。
 // project_* 操作走 runtime.projects 通道，其余走 runtime.guard（后端 RuntimePolicy 分级：
@@ -123,6 +124,8 @@ export default function Runtime() {
   }, [nodeId, msg]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+  // 同型隐患修复（老板令 2026-12-04「必须修」）：切回页签重拉运行时与守护规则。
+  useRefreshOnTabActivate("/runtime", refresh);
 
   const run = async (req: Record<string, unknown>, okText: string) => {
     try {

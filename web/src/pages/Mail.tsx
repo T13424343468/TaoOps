@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card, Descriptions, Form, Input, Modal, Popconfirm, Select, Space, Table, Typography, message } from "antd";
 import { api } from "../api/client";
+import { useRefreshOnTabActivate } from "../hooks/useRefreshOnTabActivate";
 
 // 邮局页（FR-B11-1）：真连 POST /api/nodes/{id}/mail，走 mail.manage 通道。
 // status/accounts_list 只读；setup/account_add/account_remove/dkim_gen/relay_test 限 Admin。
@@ -99,6 +100,8 @@ export default function Mail() {
   }, [nodeId]);
 
   useEffect(() => { refresh(); }, [refresh]);
+  // 同型隐患修复（老板令 2026-12-04「必须修」）：切回页签重拉邮局状态。
+  useRefreshOnTabActivate("/mail", refresh);
 
   const runOp = async (req: Record<string, unknown>, okMsg: string) => {
     try {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Button, Card, Checkbox, Descriptions, Form, Input, InputNumber, Popconfirm, Select, Space, Table, Tag, Typography, message } from "antd";
 import { api } from "../api/client";
+import { useRefreshOnTabActivate } from "../hooks/useRefreshOnTabActivate";
 
 // FR-A15 MySQL 主从复制（真连 POST /api/nodes/{id}/db，契约 §13）。
 // 主库授权（密码仅展示一次）、从库配置（变更前自动备份 my.cnf）、
@@ -96,6 +97,9 @@ export default function DbReplicaPage() {
 
   useEffect(() => { void loadNodes(); }, [loadNodes]);
   useEffect(() => { void loadStatus(nodeId); void loadGrants(nodeId); }, [nodeId, loadStatus, loadGrants]);
+  // 同型隐患修复（老板令 2026-12-04「必须修」）：切回页签重拉复制状态与授权。
+  const refreshReplica = useCallback(() => { void loadNodes(); if (nodeId) { void loadStatus(nodeId); void loadGrants(nodeId); } }, [loadNodes, loadStatus, loadGrants, nodeId]);
+  useRefreshOnTabActivate("/db-replica", refreshReplica);
 
   const runGrantOp = async (req: Record<string, unknown>, ok: string) => {
     if (!nodeId) { msg.warning("先选择节点"); return; }

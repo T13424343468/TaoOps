@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Button, Card, Form, Input, InputNumber, Popconfirm, Select, Space, Table, Tag, Typography, message } from "antd";
 import { api } from "../api/client";
+import { useRefreshOnTabActivate } from "../hooks/useRefreshOnTabActivate";
 
 // FR-A13 节点间备份：备份列表（真连 backup.manage op=list）、跨节点发送
 // （op=send 异步 + send_status 轮询）、中转流量统计（GET /api/relay/stats）。
@@ -116,6 +117,9 @@ export default function BackupPage() {
 
   useEffect(() => { void loadNodes(); void loadStats(); }, [loadNodes, loadStats]);
   useEffect(() => { void loadBackups(nodeId); void loadPolicies(nodeId); }, [nodeId, loadBackups, loadPolicies]);
+  // 同型隐患修复（老板令 2026-12-04「必须修」）：切回页签重拉备份与策略。
+  const refreshBackup = useCallback(() => { void loadNodes(); void loadStats(); if (nodeId) { void loadBackups(nodeId); void loadPolicies(nodeId); } }, [loadNodes, loadStats, loadBackups, loadPolicies, nodeId]);
+  useRefreshOnTabActivate("/backup", refreshBackup);
 
   const runPolicyOp = async (req: Record<string, unknown>, ok: string) => {
     if (!nodeId) { msg.warning("先选择节点"); return; }

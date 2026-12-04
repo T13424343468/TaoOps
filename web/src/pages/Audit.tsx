@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Button, Card, Table, Tabs, Tag, Typography, message } from "antd";
 import { api } from "../api/client";
+import { useRefreshOnTabActivate } from "../hooks/useRefreshOnTabActivate";
 
 interface AuditEntry {
   seq: number;
@@ -37,13 +38,17 @@ export default function AuditPage() {
   const [chain, setChain] = useState<{ valid: boolean; broken_at_seq: number | null } | null>(null);
   const [msg, contextHolder] = message.useMessage();
 
-  useEffect(() => {
+  const loadAll = useCallback(() => {
     api<AuditEntry[]>("/api/audit").then(setEntries).catch(() => {});
     api<AuthUserRow[]>("/api/auth/users").then(setUsers).catch(() => {});
     api<LockoutRow[]>("/api/auth/lockouts").then(setLockouts).catch(() => {});
     api<SecEvent[]>("/api/sec/events").then(setSecEvents).catch(() => {});
     api<{ valid: boolean; broken_at_seq: number | null }>("/api/audit/verify").then(setChain).catch(() => {});
   }, []);
+
+  useEffect(() => { loadAll(); }, [loadAll]);
+  // 同型隐患修复（老板令 2026-12-04「必须修」）：切回页签重拉审计与安全事件。
+  useRefreshOnTabActivate("/audit", loadAll);
 
   const auditTable = (
     <>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Button, Card, Select, Space, Table, Tag, Typography, message } from "antd";
 import { api } from "../api/client";
+import { useRefreshOnTabActivate } from "../hooks/useRefreshOnTabActivate";
 
 // 多机批量下发页（FR-A30，PRD v1.4）：真连 POST /api/batch。
 // 白名单逐 op 枚举纯只读（后端硬编码）；并发 ≤5；限频 6 批/分钟/用户；
@@ -48,9 +49,13 @@ export default function Nodes() {
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<BatchResult | null>(null);
 
-  useEffect(() => {
-    api<NodeView[]>("/api/nodes").then(setNodes);
+  const loadNodes = useCallback(async () => {
+    try { setNodes(await api<NodeView[]>("/api/nodes")); } catch { /* 静默：面板可能未接节点 */ }
   }, []);
+
+  useEffect(() => { void loadNodes(); }, [loadNodes]);
+  // 同型隐患修复（老板令 2026-12-04「必须修」）：切回页签重拉节点列表。
+  useRefreshOnTabActivate("/nodes", loadNodes);
 
   const online = nodes.filter((n) => n.commandConnected);
 

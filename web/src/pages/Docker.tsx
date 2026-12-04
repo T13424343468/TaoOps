@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert, Button, Card, Form, Input, Modal, Popconfirm, Select, Space, Table, Tag, Typography, message } from "antd";
 import { api } from "../api/client";
 import { TerminalBlock } from "../components/ui";
+import { useRefreshOnTabActivate } from "../hooks/useRefreshOnTabActivate";
 
 // Docker 管理页（真连 POST /api/nodes/{id}/docker，契约 §6 + backlog A + FR-B3-1~4）。
 // 容器生命周期/日志/命令、镜像拉取/删除、镜像加速器配置（daemon.json，
@@ -228,6 +229,9 @@ export default function DockerPage() {
 
   useEffect(() => { void loadNodes(); }, [loadNodes]);
   useEffect(() => { void loadAll(nodeId); }, [nodeId, loadAll]);
+  // 同型隐患修复（老板令 2026-12-04「必须修」）：切回页签重拉容器与站点。
+  const refreshDocker = useCallback(() => { void loadNodes(); if (nodeId) void loadAll(nodeId); }, [loadNodes, loadAll, nodeId]);
+  useRefreshOnTabActivate("/docker", refreshDocker);
 
   const run = async (req: Record<string, unknown>, ok: string) => {
     if (!nodeId) { msg.warning("先选择节点"); return; }

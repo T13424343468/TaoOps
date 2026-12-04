@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Card, Radio, Select, Space, Table, Typography } from "antd";
 import * as echarts from "echarts";
+import { useRefreshOnTabActivate } from "../hooks/useRefreshOnTabActivate";
 import { api } from "../api/client";
 
 // FR-A23 资源实时监控：节点详情实时曲线（真连 GET /api/nodes/{id}/metrics，
@@ -82,6 +83,12 @@ export default function MetricsPage() {
 
   useEffect(() => { void loadNodes(); }, [loadNodes]);
   useEffect(() => { void loadMetrics(nodeId, hours); void loadProcs(nodeId); }, [nodeId, hours, loadMetrics, loadProcs]);
+  // 同型隐患修复（老板令 2026-12-04「必须修」）：切回页签重拉节点与当前采样/进程。
+  const refreshMetrics = useCallback(() => {
+    void loadNodes();
+    if (nodeId) { void loadMetrics(nodeId, hours); void loadProcs(nodeId); }
+  }, [loadNodes, loadMetrics, loadProcs, nodeId, hours]);
+  useRefreshOnTabActivate("/monitor", refreshMetrics);
 
   // 节点详情曲线：CPU% 与内存%两条线。容器无宽度（测试环境/隐藏）时跳过初始化。
   useEffect(() => {

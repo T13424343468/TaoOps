@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Input, Select, Space, Switch, Table, Tag, Typography, message } from "antd";
+import { useRefreshOnTabActivate } from "../hooks/useRefreshOnTabActivate";
 import {
   ApiOutlined,
   BookOutlined,
@@ -146,7 +147,7 @@ export default function TermPage() {
   // 缺陷②修复（老板令 2026-12-03）：节点下拉接真实 /api/nodes，替换 mockNodes() 硬编码假数据。
   const [nodes, setNodes] = useState<{ nodeId: string; hostname: string }[]>([]);
   const [nodeId, setNodeId] = useState("");
-  useEffect(() => {
+  const loadNodes = useCallback(() => {
     api<{ nodeId: string; hostname: string }[]>("/api/nodes")
       .then((list) => {
         setNodes(list);
@@ -154,6 +155,9 @@ export default function TermPage() {
       })
       .catch(() => setNodes([]));
   }, []);
+  useEffect(() => { loadNodes(); }, [loadNodes]);
+  // 同型隐患修复（老板令 2026-12-04「必须修」）：切回页签重拉节点列表（保留当前选中）。
+  useRefreshOnTabActivate("/term", loadNodes);
   const [lines, setLines] = useState<string[]>([]);
   const [input, setInput] = useState("");
   const [connected, setConnected] = useState(false);

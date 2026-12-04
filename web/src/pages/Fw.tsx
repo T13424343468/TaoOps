@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card, Form, InputNumber, Popconfirm, Select, Space, Table, Tag, Typography, message } from "antd";
 import { api } from "../api/client";
+import { useRefreshOnTabActivate } from "../hooks/useRefreshOnTabActivate";
 
 // 主机防火墙与防篡改页（backlog F3）：真连 POST /api/nodes/{id}/fw 与 /api/nodes/{id}/tamperguard。
 // fw：audit 只读，allow/deny/remove/rollback 限 Operator+（后端 FwPolicy 分级）。
@@ -106,6 +107,8 @@ export default function Fw() {
   }, [nodeId, msg]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+  // 同型隐患修复（老板令 2026-12-04「必须修」）：切回页签重拉防火墙与防篡改。
+  useRefreshOnTabActivate("/fw", refresh);
 
   const runFw = async (req: Record<string, unknown>, okText: string) => {
     try {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Button, Card, Form, Input, InputNumber, Popconfirm, Select, Space, Table, Tag, Typography, message } from "antd";
 import { api } from "../api/client";
+import { useRefreshOnTabActivate } from "../hooks/useRefreshOnTabActivate";
 
 // FR-A17 日志清理（真连 POST /api/nodes/{id}/logclean，契约 §12）。
 // 规则按路径/大小/年龄匹配，命中文件先 gzip 归档（保留 7 天）再删；
@@ -69,6 +70,9 @@ export default function LogCleanPage() {
 
   useEffect(() => { void loadNodes(); }, [loadNodes]);
   useEffect(() => { void loadRules(nodeId); }, [nodeId, loadRules]);
+  // 同型隐患修复（老板令 2026-12-04「必须修」）：切回页签重拉清理规则。
+  const refreshClean = useCallback(() => { void loadNodes(); if (nodeId) void loadRules(nodeId); }, [loadNodes, loadRules, nodeId]);
+  useRefreshOnTabActivate("/logclean", refreshClean);
 
   const run = async (req: Record<string, unknown>, ok: string) => {
     if (!nodeId) { msg.warning("先选择节点"); return; }

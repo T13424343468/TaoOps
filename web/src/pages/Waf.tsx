@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Button, Card, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Switch, Table, Typography, message } from "antd";
 import { api } from "../api/client";
+import { useRefreshOnTabActivate } from "../hooks/useRefreshOnTabActivate";
 
 export interface WafRule {
   id: string;
@@ -41,6 +42,9 @@ export default function WafPage() {
   }, []);
 
   useEffect(() => { load().catch((e) => msg.error(`加载失败: ${e.message}`)); }, [load, msg]);
+  // 同型隐患修复（老板令 2026-12-04「必须修」）：切回页签重拉规则与事件。
+  const refreshWaf = useCallback(() => { load().catch(() => {}); }, [load]);
+  useRefreshOnTabActivate("/waf", refreshWaf);
 
   const save = async () => {
     const v = form.getFieldsValue();

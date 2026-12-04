@@ -4,6 +4,7 @@ import {
   Tabs, Tag, Typography, message,
 } from "antd";
 import { api } from "../api/client";
+import { useRefreshOnTabActivate } from "../hooks/useRefreshOnTabActivate";
 
 // FR-A28 K8s 集成：集群接入（kubeconfig 粘贴，连接测试通过才接入）、
 // 节点/工作负载/Pod/事件只读视图、扩缩容/重启/滚动更新进度、模板一键部署到集群。
@@ -153,6 +154,9 @@ export default function K8sPage() {
 
   useEffect(() => { loadClusters(); }, [loadClusters]);
   useEffect(() => { loadClusterData(current); }, [current, loadClusterData]);
+  // 同型隐患修复（老板令 2026-12-04「必须修」）：切回页签重拉集群与工作负载。
+  const refreshK8s = useCallback(() => { void loadClusters(); if (current) void loadClusterData(current); }, [loadClusters, loadClusterData, current]);
+  useRefreshOnTabActivate("/k8s", refreshK8s);
 
   const addCluster = async (values: { name: string; kubeconfig: string }) => {
     setBusy(true);
