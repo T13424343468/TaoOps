@@ -1,0 +1,78 @@
+# FR-B8-1 90 天保留真测（老板令 2026-12-04「马上测」）：
+# 每日以真实时钟 tick 一次（产品 TrendStore.Add → PruneIfNeeded 真实清理），
+# 状态提交到 retention-90d 分支；首 tick 满 90 天后自动 verify 并留证。
+# 加速验证（时钟 +91 天，run 46670510447）已证逻辑正确；本测补真时效。
+name: retention-90d
+
+on:
+  schedule:
+    - cron: '17 21 * * *'   # 每日 21:17 UTC（北京 05:17）
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'tick | verify'
+        default: 'tick'
+
+permissions:
+  contents: write
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: 检出状态分支
+        uses: actions/checkout@v4
+        with:
+          ref: retention-90d
+          fetch-depth: 0
+
+      - name: 检出产品源码（master）
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          path: src
+
+      - name: 安装 .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: 编译真测工具
+        run: dotnet build src/tools/retention90d/retention90d.csproj -v q --nologo
+
+      - name: 每日 tick（真实时钟写入 + 产品保留清理）
+        run: |
+          dotnet src/tools/retention90d/bin/Debug/net10.0/retention90d.dll tick retention-90d-state | tee -a retention-90d-state/tick.log
+
+      - name: 满 90 天自动核验
+        id: verify
+        run: |
+          ELAPSED=$(python3 - <<'PY'
+          import json, time
+          first = min(json.loads(l)["ts"] for l in open("retention-90d-state/meta.jsonl"))
+          print((time.time() - first/1000) / 86400)
+          PY
+          )
+          echo "elapsed=$ELAPSED" >> "$GITHUB_OUTPUT"
+          if python3 -c "exit 0 if float('$ELAPSED') >= 90 else 1"; then
+            dotnet src/tools/retention90d/bin/Debug/net10.0/retention90d.dll verify retention-90d-state | tee verify-result.log
+          else
+            echo "elapsed ${ELAPSED}d < 90d, verify deferred (real-time test in progress)"
+          fi
+
+      - name: 上传核验证据（满 90 天后每日留证）
+        if: steps.verify.outputs.elapsed != '' && steps.verify.outputs.elapsed >= 90
+        uses: actions/upload-artifact@v4
+        with:
+          name: retention-90d-verify-${{ github.run_id }}
+          path: verify-result.log
+          if-no-files-found: ignore
+
+      - name: 提交状态回分支
+        run: |
+          git config user.name "retention-90d-bot"
+          git config user.email "retention-90d@taoops.local"
+          git add retention-90d-state
+          git commit -m "tick $(date -u '+%Y-%m-%dT%H:%M:%SZ')" || echo "no changes"
+          git push origin retention-90d
