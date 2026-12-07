@@ -132,6 +132,13 @@ func tailFile(ctx context.Context, send func(*pb.LogChunk) error, nodeID, path s
 	}
 	defer f.Close()
 
+	// 缺陷修复（补测发现，老板令 2026-12-07）：open 后读位置在 0，回放场景
+	// （文件已存在、tailLines>0，offset=size）下增量读取会从文件头重读旧字节，
+	// 把头部内容当增量推给中控。对齐到 offset 后再轮询。
+	if _, err := f.Seek(offset, io.SeekStart); err != nil {
+		return
+	}
+
 	for {
 		select {
 		case <-ctx.Done():
