@@ -41,9 +41,17 @@ function clusterReply(url: string, init?: RequestInit) {
   return Promise.resolve({});
 }
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
   Modal.destroyAll(); // 清理静态 Modal.confirm 残留
+  // React 19 延迟提交回调会读取 window.event（react-dom-client scheduleCallback）；
+  // 若残任务留到 jsdom 环境拆除后执行，抛 ReferenceError: window is not defined，
+  // vitest 计为 unhandled error 致退出码 1（CI full-test run 47859518501 实证 4 次，
+  // 151/151 用例仍全过）。在环境仍存活时排空调度器残任务。
+  for (let i = 0; i < 6; i++) {
+    // setTimeout 让出事件循环，调度器经 setImmediate 入队的残任务在 check 阶段执行
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  }
 });
 
 beforeEach(() => {
