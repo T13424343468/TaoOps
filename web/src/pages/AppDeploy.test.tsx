@@ -121,7 +121,7 @@ describe("AppDeployPage", () => {
     await waitFor(() => {
       expect(deployBody).toMatchObject({ op: "deploy", app: "shop", template: "wordpress" });
     });
-    expect((deployBody as { env?: Record<string, string> }).env).toEqual({ A: "1", B: "2" });
+    expect((deployBody as unknown as { env?: Record<string, string> } | null)?.env).toEqual({ A: "1", B: "2" });
   });
 
   it("upgrade submits upgrade op for the app", async () => {
