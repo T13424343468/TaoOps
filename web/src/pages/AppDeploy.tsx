@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Button, Card, Form, Input, Modal, Select, Space, Table, Tag, Typography, message } from "antd";
 import { api } from "../api/client";
+import { useRefreshOnTabActivate } from "../hooks/useRefreshOnTabActivate";
 
 // FR-A24 应用一键部署：模板库（真连 GET 经 /api/nodes/{id}/apps
 // op=templates）、已部署应用列表（op=list）、部署/升级/删除
@@ -85,6 +86,9 @@ export default function AppDeployPage() {
 
   useEffect(() => { loadNodes(); }, [loadNodes]);
   useEffect(() => { loadAll(nodeId); }, [nodeId, loadAll]);
+
+  const refreshApps = useCallback(() => { void loadNodes(); void loadAll(nodeId); }, [loadNodes, loadAll, nodeId]);
+  useRefreshOnTabActivate("/apps", refreshApps);
 
   const runOp = async (op: string, app: string, extra?: Record<string, unknown>, okMsg?: string) => {
     if (!nodeId) return;

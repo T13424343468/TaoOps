@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card, Form, Input, Popconfirm, Select, Space, Table, Tag, message } from "antd";
 import { api } from "../api/client";
+import { useRefreshOnTabActivate } from "../hooks/useRefreshOnTabActivate";
 
 // 环境变量（运行环境）页（真连 POST /api/nodes/{id}/env，backlog B2 切真）。
 // 运行环境探测/离线导入/安装，走 env.manage 通道；detect 只读，import/install 限 Operator+。
@@ -39,13 +40,12 @@ export default function Env() {
   const [rows, setRows] = useState<EnvRow[]>(KNOWN_ENVIRONMENTS.map((env) => ({ env, installed: null, detecting: false })));
   const [form] = Form.useForm();
 
-  useEffect(() => {
-    api<NodeView[]>("/api/nodes").then((list) => {
-      setNodes(list);
-      const first = list.find((n) => n.commandConnected) ?? list[0];
-      if (first) setNodeId(first.nodeId);
-    }).catch(() => message.error("节点列表加载失败"));
+  const loadNodes = useCallback(async () => {
+    const list = await api<NodeView[]>("/api/nodes");
+    setNodes(list);
+    setNodeId((cur) => cur || list.find((n) => n.commandConnected)?.nodeId || list[0]?.nodeId || "");
   }, []);
+  useEffect(() => { void loadNodes(); }, [loadNodes]);
 
   const detect = useCallback(async (env: string) => {
     if (!nodeId) return;
@@ -73,6 +73,9 @@ export default function Env() {
   }, [detect]);
 
   useEffect(() => { detectAll(); }, [detectAll]);
+
+  const refreshEnv = useCallback(() => { void loadNodes(); detectAll(); }, [loadNodes, detectAll]);
+  useRefreshOnTabActivate("/env", refreshEnv);
 
   const onInstall = async (env: string) => {
     try {

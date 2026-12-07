@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Button, Card, Descriptions, Form, Input, Select, Space, Steps, Typography, message } from "antd";
 import { api } from "../api/client";
+import { useRefreshOnTabActivate } from "../hooks/useRefreshOnTabActivate";
 
 // FR-A14 一键迁移：precheck（预检报告）→ pack（打包 + 迁移清单）→
 // backup.manage op=send（经 §7 中转，轮询 send_status）→ 目标端 restore
@@ -54,6 +55,8 @@ export default function MigratePage() {
   }, []);
 
   useEffect(() => { void loadNodes(); }, [loadNodes]);
+
+  useRefreshOnTabActivate("/migrate", loadNodes);
 
   const precheck = async (values: { sourcePath: string; targetPath: string; force?: boolean }) => {
     if (!sourceNode) { msg.warning("先选择源节点"); return; }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card, Form, Input, InputNumber, Popconfirm, Select, Space, Table, message } from "antd";
 import { api } from "../api/client";
+import { useRefreshOnTabActivate } from "../hooks/useRefreshOnTabActivate";
 
 // FTP 页（真连 POST /api/nodes/{id}/ftp，backlog B2 切真）。
 // 账号清单/新增/删除/目录授权与回收/连接测试，走 ftp.manage 通道；list/test 只读，adduser/deluser/grant/revoke 限 Operator+。
@@ -50,13 +51,12 @@ export default function Ftp() {
   const [form] = Form.useForm();
   const [testForm] = Form.useForm();
 
-  useEffect(() => {
-    api<NodeView[]>("/api/nodes").then((list) => {
-      setNodes(list);
-      const first = list.find((n) => n.commandConnected) ?? list[0];
-      if (first) setNodeId(first.nodeId);
-    }).catch(() => message.error("节点列表加载失败"));
+  const loadNodes = useCallback(async () => {
+    const list = await api<NodeView[]>("/api/nodes");
+    setNodes(list);
+    setNodeId((cur) => cur || list.find((n) => n.commandConnected)?.nodeId || list[0]?.nodeId || "");
   }, []);
+  useEffect(() => { void loadNodes(); }, [loadNodes]);
 
   const refresh = useCallback(async () => {
     if (!nodeId) return;
@@ -72,6 +72,9 @@ export default function Ftp() {
   }, [nodeId]);
 
   useEffect(() => { refresh(); }, [refresh]);
+
+  const refreshFtp = useCallback(() => { void loadNodes(); void refresh(); }, [loadNodes, refresh]);
+  useRefreshOnTabActivate("/ftp", refreshFtp);
 
   const onAddUser = async () => {
     const values = await form.validateFields();

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card, Form, Input, Select, Space, Table, Tag, Typography, message } from "antd";
 import { api } from "../api/client";
+import { useRefreshOnTabActivate } from "../hooks/useRefreshOnTabActivate";
 
 // GEO 地区限制页（FR-B5-5）：真连 POST /api/nodes/{id}/geoip。
 // rules/match_test/report 只读（ReadOnly+），reload/set_rules 限 Operator+（后端 GeoIpPolicy 分级）。
@@ -107,13 +108,12 @@ export default function Geo() {
   const [rulesForm] = Form.useForm();
   const [msg, contextHolder] = message.useMessage();
 
-  useEffect(() => {
-    api<NodeView[]>("/api/nodes").then((list) => {
-      setNodes(list);
-      const first = list.find((n) => n.commandConnected) ?? list[0];
-      if (first) setNodeId(first.nodeId);
-    }).catch(() => msg.error("节点列表加载失败"));
-  }, [msg]);
+  const loadNodes = useCallback(async () => {
+    const list = await api<NodeView[]>("/api/nodes");
+    setNodes(list);
+    setNodeId((cur) => cur || list.find((n) => n.commandConnected)?.nodeId || list[0]?.nodeId || "");
+  }, []);
+  useEffect(() => { void loadNodes(); }, [loadNodes]);
 
   const refresh = useCallback(async () => {
     if (!nodeId) return;
@@ -131,6 +131,9 @@ export default function Geo() {
   }, [nodeId, msg]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  const refreshGeo = useCallback(() => { void loadNodes(); void refresh(); }, [loadNodes, refresh]);
+  useRefreshOnTabActivate("/geo", refreshGeo);
 
   const onMatchTest = async () => {
     const v = await testForm.validateFields();

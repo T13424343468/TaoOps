@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Button, Card, Checkbox, Descriptions, Form, Input, Popconfirm, Select, Space, Steps, Typography, message } from "antd";
 import { api } from "../api/client";
+import { useRefreshOnTabActivate } from "../hooks/useRefreshOnTabActivate";
 
 // 升级页（真连 POST /api/nodes/{id}/migrate，backlog B2 切真）。
 // 离线升级三步：precheck（预检）→ pack（打包）→ restore（目标端还原，confirm 门）。
@@ -37,13 +38,14 @@ export default function Upgrade() {
   const [preForm] = Form.useForm();
   const [restoreForm] = Form.useForm();
 
-  useEffect(() => {
-    api<NodeView[]>("/api/nodes").then((list) => {
-      setNodes(list);
-      const first = list.find((n) => n.commandConnected) ?? list[0];
-      if (first) setSourceNode(first.nodeId);
-    }).catch(() => message.error("节点列表加载失败"));
+  const loadNodes = useCallback(async () => {
+    const list = await api<NodeView[]>("/api/nodes");
+    setNodes(list);
+    setSourceNode((cur) => cur || list.find((n) => n.commandConnected)?.nodeId || list[0]?.nodeId || "");
   }, []);
+  useEffect(() => { void loadNodes(); }, [loadNodes]);
+
+  useRefreshOnTabActivate("/upgrade", loadNodes);
 
   const precheck = useCallback(async () => {
     if (!sourceNode) { message.warning("先选择源节点"); return; }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Button, Card, Form, Input, InputNumber, Select, Space, Table, Tag, Typography, message } from "antd";
 import { api } from "../api/client";
+import { useRefreshOnTabActivate } from "../hooks/useRefreshOnTabActivate";
 
 // FR-A18 负载均衡：Nginx upstream 组管理（真连 POST /api/nodes/{id}/lb，
 // 契约 §9）。list 看组与健康状态；add 加后端（host 正则/端口/权重校验在
@@ -75,6 +76,9 @@ export default function LbPage() {
 
   useEffect(() => { void loadNodes(); }, [loadNodes]);
   useEffect(() => { void loadGroups(nodeId); }, [nodeId, loadGroups]);
+
+  const refreshLb = useCallback(() => { void loadNodes(); void loadGroups(nodeId); }, [loadNodes, loadGroups, nodeId]);
+  useRefreshOnTabActivate("/lb", refreshLb);
 
   const run = async (req: Record<string, unknown>, ok: string) => {
     if (!nodeId) { msg.warning("先选择节点"); return; }

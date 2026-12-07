@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Button, Card, Empty, Select, Space, Spin, Typography, message } from "antd";
 import { api } from "../api/client";
+import { useRefreshOnTabActivate } from "../hooks/useRefreshOnTabActivate";
 
 // AI 运维建议页（FR-A29，PRD v1.4）：真连 GET /api/advice/{id}（本地规则引擎）。
 // 深度分析 POST /api/advice/{id}/analyze（外接模式，Operator+，需 Admin 配置端点）。
@@ -29,13 +30,12 @@ export default function Ai() {
   const [analyzing, setAnalyzing] = useState(false);
   const [analysis, setAnalysis] = useState<string>("");
 
-  useEffect(() => {
-    api<NodeView[]>("/api/nodes").then((list) => {
-      setNodes(list);
-      const firstOnline = list.find((n) => n.commandConnected);
-      if (firstOnline) setNodeId(firstOnline.nodeId);
-    });
+  const loadNodes = useCallback(async () => {
+    const list = await api<NodeView[]>("/api/nodes");
+    setNodes(list);
+    setNodeId((cur) => cur || list.find((n) => n.commandConnected)?.nodeId || "");
   }, []);
+  useEffect(() => { void loadNodes(); }, [loadNodes]);
 
   const load = useCallback(async (id: string) => {
     if (!id) return;
@@ -55,6 +55,9 @@ export default function Ai() {
   useEffect(() => {
     if (nodeId) void load(nodeId);
   }, [nodeId, load]);
+
+  const refreshAi = useCallback(() => { void loadNodes(); if (nodeId) void load(nodeId); }, [loadNodes, load, nodeId]);
+  useRefreshOnTabActivate("/ai", refreshAi);
 
   const analyze = async () => {
     if (!nodeId) return;

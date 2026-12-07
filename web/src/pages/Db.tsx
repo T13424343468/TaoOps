@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Button, Card, Form, Input, Modal, Popconfirm, Select, Space, Table, Tag, Typography, message } from "antd";
 import { api } from "../api/client";
+import { useRefreshOnTabActivate } from "../hooks/useRefreshOnTabActivate";
 
 // 数据库页（真连 POST /api/nodes/{id}/db/ops，backlog B2 切真）。
 // 库备份清单/建库/删库/备份/还原，走 db.manage 通道；backups 只读，create/drop/backup/restore 限 Operator+。
@@ -78,13 +79,12 @@ export default function Db() {
   const [pmaDeploying, setPmaDeploying] = useState(false);
   const [pmaEntry, setPmaEntry] = useState<PmaEntry | null>(null);
 
-  useEffect(() => {
-    api<NodeView[]>("/api/nodes").then((list) => {
-      setNodes(list);
-      const first = list.find((n) => n.commandConnected) ?? list[0];
-      if (first) setNodeId(first.nodeId);
-    }).catch(() => message.error("节点列表加载失败"));
+  const loadNodes = useCallback(async () => {
+    const list = await api<NodeView[]>("/api/nodes");
+    setNodes(list);
+    setNodeId((cur) => cur || list.find((n) => n.commandConnected)?.nodeId || list[0]?.nodeId || "");
   }, []);
+  useEffect(() => { void loadNodes(); }, [loadNodes]);
 
   const refreshPma = useCallback(async () => {
     if (!nodeId) return;
@@ -157,6 +157,9 @@ export default function Db() {
   }, [nodeId, engine]);
 
   useEffect(() => { refresh(); }, [refresh]);
+
+  const refreshDb = useCallback(() => { void loadNodes(); void refreshPma(); void refresh(); }, [loadNodes, refreshPma, refresh]);
+  useRefreshOnTabActivate("/db", refreshDb);
 
   const runOp = async (op: string, extra: Record<string, unknown>, okText: string) => {
     try {

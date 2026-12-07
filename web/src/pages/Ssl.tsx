@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Button, Card, Form, Input, InputNumber, Popconfirm, Select, Space, Table, Tag, Typography, message } from "antd";
 import { api } from "../api/client";
+import { useRefreshOnTabActivate } from "../hooks/useRefreshOnTabActivate";
 
 // FR-A21 SSL 证书管理（真连 POST /api/nodes/{id}/ssl，契约 §14）。
 // Let's Encrypt 签发/续期（80 端口预检）、证书上传、自签兜底、清单与到期展示；
@@ -145,6 +146,9 @@ export default function SslPage() {
   }, [msg]);
 
   useEffect(() => { void loadAcme(); }, [loadAcme]);
+
+  const refreshSsl = useCallback(() => { void loadNodes(); void loadCerts(nodeId); void loadAcme(); }, [loadNodes, loadCerts, loadAcme, nodeId]);
+  useRefreshOnTabActivate("/ssl", refreshSsl);
 
   const addProvider = async (values: { name: string; providerType: string; accessKey: string; secretKey?: string }) => {
     try {

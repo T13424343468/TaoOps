@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Button, Card, Drawer, Input, Popconfirm, Select, Space, Table, Tag, Typography, Upload, message } from "antd";
 import { UploadOutlined, DownloadOutlined, DeleteOutlined } from "@ant-design/icons";
 import { api } from "../api/client";
+import { useRefreshOnTabActivate } from "../hooks/useRefreshOnTabActivate";
 
 // FR-A25 在线文件编辑器（真连）：目录浏览走 files.manage op=list（通用 cmd 通道），
 // 文本编辑走专用端点 /api/nodes/{id}/files/edit（file_read/file_write，均限 Operator+）。
@@ -212,6 +213,9 @@ export default function FilesPage() {
 
   useEffect(() => { void loadNodes(); }, [loadNodes]);
   useEffect(() => { void loadDir(nodeId, dir); }, [nodeId, dir, loadDir]);
+
+  const refreshFiles = useCallback(() => { void loadNodes(); void loadDir(nodeId, dir); }, [loadNodes, loadDir, nodeId, dir]);
+  useRefreshOnTabActivate("/files", refreshFiles);
 
   const openEditor = async (name: string) => {
     const p = dir === "/" ? `/${name}` : `${dir}/${name}`;

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card, Drawer, Form, Input, InputNumber, Popconfirm, Select, Space, Table, Tag, Typography, message } from "antd";
 import { api } from "../api/client";
+import { useRefreshOnTabActivate } from "../hooks/useRefreshOnTabActivate";
 
 // 网站页（真连 POST /api/nodes/{id}/site，backlog B2 切真）。
 // 站点列表/新增/编辑/删除/备份列表，走 site.manage 通道；list/backups 只读，create/update/delete 限 Operator+。
@@ -72,13 +73,12 @@ export default function Site() {
   const [phpVersions, setPhpVersions] = useState<string[]>([]);
   const [phpCurrent, setPhpCurrent] = useState<string>("");
 
-  useEffect(() => {
-    api<NodeView[]>("/api/nodes").then((list) => {
-      setNodes(list);
-      const first = list.find((n) => n.commandConnected) ?? list[0];
-      if (first) setNodeId(first.nodeId);
-    }).catch(() => message.error("节点列表加载失败"));
+  const loadNodes = useCallback(async () => {
+    const list = await api<NodeView[]>("/api/nodes");
+    setNodes(list);
+    setNodeId((cur) => cur || list.find((n) => n.commandConnected)?.nodeId || list[0]?.nodeId || "");
   }, []);
+  useEffect(() => { void loadNodes(); }, [loadNodes]);
 
   const refresh = useCallback(async () => {
     if (!nodeId) return;
@@ -116,6 +116,9 @@ export default function Site() {
   }, [nodeId]);
 
   useEffect(() => { refreshWebserver(); }, [refreshWebserver]);
+
+  const refreshSite = useCallback(() => { void loadNodes(); void refresh(); void refreshWebserver(); }, [loadNodes, refresh, refreshWebserver]);
+  useRefreshOnTabActivate("/site", refreshSite);
 
   const onPhpSwitch = async (version: string) => {
     try {
